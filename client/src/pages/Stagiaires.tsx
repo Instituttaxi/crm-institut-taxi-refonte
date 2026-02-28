@@ -1,11 +1,13 @@
 import {
-  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight
+  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Trash2
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import SlideOver from "@/components/SlideOver";
-import StagiaireSlideOver, { type Stagiaire } from "@/components/StagiaireSlideOver";
+import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "@/components/StagiaireSlideOver";
 import StagiaireFormModal from "@/components/StagiaireFormModal";
+import { trpc } from "@/lib/trpc";
 
 const financementColors: Record<string, { color: string; bg: string }> = {
   CPF:              { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -16,54 +18,100 @@ const financementColors: Record<string, { color: string; bg: string }> = {
 };
 
 const cmaColors: Record<string, { color: string; bg: string }> = {
-  "Validé CMA":       { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-  "Payé traitement":  { color: "oklch(0.40 0.12 270)", bg: "oklch(0.96 0.04 270)" },
-  "En attente":       { color: "oklch(0.50 0.17 70)",  bg: "oklch(0.97 0.04 70)" },
-  "Dossier complexe": { color: "oklch(0.45 0.20 25)",  bg: "oklch(0.97 0.04 25)" },
-  "Non initié":       { color: "oklch(0.44 0 0)",      bg: "oklch(0.87 0 0)" },
+  "Validé CMA":      { color: "white", bg: "oklch(0.40 0.15 145)" },
+  "Payé traitement": { color: "white", bg: "oklch(0.40 0.12 270)" },
+  "En attente":      { color: "oklch(0.44 0 0)", bg: "oklch(0.50 0.17 70)" },
+  "Dossier complexe":{ color: "white", bg: "oklch(0.45 0.20 25)" },
+  "Non initié":      { color: "oklch(0.44 0 0)", bg: "oklch(0.87 0 0)" },
 };
 
-const initialStagiaires: Stagiaire[] = [
-  { id: 1, initials: "HT", name: "Hanene TOUATI", phone: "06 12 34 56 78", email: "h.touati@email.com", ville: "L'île Saint-Denis", financement: "CPF", formations: 1, inscrit: "28/02/2026", statutCMA: "En attente", numeroCMA: "—", montantTotal: 1350, paiements: [{ date: "24/02/2026", montant: 500, mode: "Virement", ref: "VIR-001" }], customFields: [] },
-  { id: 2, initials: "AC", name: "Ablasou CINDY", phone: "07 23 45 67 89", email: "a.cindy@email.com", ville: "Montreuil", financement: "Pôle Emploi", formations: 1, inscrit: "27/02/2026", statutCMA: "Validé CMA", numeroCMA: "CMA-2026-042", montantTotal: 0, paiements: [], customFields: [] },
-  { id: 3, initials: "YL", name: "Youssef LAGTAR", phone: "07 45 67 89 01", email: "y.lagtar@email.com", ville: "Gennevilliers", financement: "Autofinancement", formations: 2, inscrit: "25/02/2026", statutCMA: "Payé traitement", numeroCMA: "CMA-2026-038", montantTotal: 1350, paiements: [{ date: "20/02/2026", montant: 1350, mode: "Virement", ref: "VIR-002" }], customFields: [] },
-  { id: 4, initials: "JC", name: "Jamel CHATIR", phone: "06 56 78 90 12", email: "j.chatir@gmail.com", ville: "", financement: "Autofinancement", formations: 1, inscrit: "24/02/2026", statutCMA: "Non initié", montantTotal: 1350, paiements: [], customFields: [] },
-  { id: 5, initials: "KK", name: "Karim KATI", phone: "06 67 89 01 23", email: "k.kati@gmail.com", ville: "", financement: "Autofinancement", formations: 1, inscrit: "24/02/2026", statutCMA: "Dossier complexe", numeroCMA: "CMA-2026-031", montantTotal: 1350, paiements: [{ date: "15/02/2026", montant: 675, mode: "CB", ref: "CB-003" }], customFields: [] },
-  { id: 6, initials: "HD", name: "Houssein DIFTAR", phone: "—", email: "h.diftar@hotmail.com", ville: "95110", financement: "OPCO", formations: 1, inscrit: "24/02/2026", statutCMA: "En attente", montantTotal: 1350, paiements: [], customFields: [] },
-  { id: 7, initials: "DO", name: "Didier OURMAN", phone: "02 34 56 78 90", email: "d.ourman@gmail.com", ville: "", financement: "—", formations: 1, inscrit: "24/02/2026", statutCMA: "Validé CMA", numeroCMA: "CMA-2026-025", montantTotal: 1350, paiements: [{ date: "10/02/2026", montant: 1350, mode: "Chèque", ref: "CHQ-004" }], customFields: [] },
-];
+function getInitials(name: string) {
+  return name.trim().split(/\s+/).map(w => w[0]?.toUpperCase() || "").slice(0, 2).join("");
+}
+
+function toUIStagiaire(s: any): UIStagiaire {
+  return {
+    id: s.id,
+    initials: getInitials(`${s.prenom ?? ""} ${s.nom}`.trim()),
+    name: `${s.prenom ?? ""} ${s.nom}`.trim(),
+    phone: s.phone,
+    email: s.email ?? "",
+    ville: s.ville ?? "",
+    financement: s.financement ?? "—",
+    formations: s.formation ? 1 : 0,
+    inscrit: s.createdAt ? new Date(s.createdAt).toLocaleDateString("fr-FR") : "",
+    statutCMA: s.statutCMA ?? "Non initié",
+    numeroCMA: s.numeroCMA ?? undefined,
+    datePaiementCMA: s.datePaiementCMA ?? undefined,
+    dateEnvoiCMA: s.dateEnvoiCMA ?? undefined,
+    dateValidationCMA: s.dateValidationCMA ?? undefined,
+    montantTotal: Number(s.montantTotal ?? 0),
+    montantPaye: s.montantPaye ?? 0,
+    paiements: s.paiements ?? [],
+    notes: s.notes ?? "",
+    customFields: (s.customFields as any) ?? [],
+  };
+}
 
 export default function Stagiaires() {
   const [search, setSearch] = useState("");
   const [filterFinancement, setFilterFinancement] = useState("Tous");
   const [filterCMA, setFilterCMA] = useState("Tous");
-  const [stagiaires, setStagiaires] = useState<Stagiaire[]>(initialStagiaires);
-  const [selectedStagiaire, setSelectedStagiaire] = useState<Stagiaire | null>(null);
+  const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
-  const [nextId, setNextId] = useState(200);
 
-  const handleAddStagiaire = (data: Omit<Stagiaire, "id">) => {
-    setStagiaires(prev => [{ ...data, id: nextId }, ...prev]);
-    setNextId(n => n + 1);
-  };
+  const utils = trpc.useUtils();
 
-  const filtered = stagiaires.filter(s => {
-    const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.email.toLowerCase().includes(search.toLowerCase());
-    const matchFin = filterFinancement === "Tous" || s.financement === filterFinancement;
-    const matchCMA = filterCMA === "Tous" || s.statutCMA === filterCMA;
-    return matchSearch && matchFin && matchCMA;
+  const { data: rawStagiaires = [], isLoading } = trpc.stagiaires.list.useQuery({ search: search || undefined });
+
+  const createMutation = trpc.stagiaires.create.useMutation({
+    onSuccess: () => { utils.stagiaires.list.invalidate(); },
+    onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
-  const kpiData = [
-    { label: "Total stagiaires", value: stagiaires.length, icon: Users, color: "var(--brand-navy)", bg: "oklch(0.96 0.02 255)" },
-    { label: "CMA validés", value: stagiaires.filter(s => s.statutCMA === "Validé CMA").length, icon: FileCheck, color: "var(--color-success)", bg: "var(--color-success-bg)" },
-    { label: "CMA en attente", value: stagiaires.filter(s => s.statutCMA === "En attente" || s.statutCMA === "Non initié").length, icon: FileCheck, color: "var(--color-warning)", bg: "var(--color-warning-bg)" },
-    { label: "Financements actifs", value: stagiaires.filter(s => s.financement !== "—").length, icon: CreditCard, color: "var(--color-info)", bg: "var(--color-info-bg)" },
-  ];
+  const deleteMutation = trpc.stagiaires.delete.useMutation({
+    onSuccess: () => { utils.stagiaires.list.invalidate(); toast.success("Stagiaire supprimé"); },
+    onError: (e) => toast.error(`Erreur : ${e.message}`),
+  });
+
+  const stagiaires = rawStagiaires.map(toUIStagiaire);
+
+  const filtered = stagiaires.filter(s => {
+    const matchFinancement = filterFinancement === "Tous" || s.financement === filterFinancement;
+    const matchCMA = filterCMA === "Tous" || s.statutCMA === filterCMA;
+    return matchFinancement && matchCMA;
+  });
+
+  const handleAddStagiaire = async (data: Omit<UIStagiaire, "id">) => {
+    const nameParts = data.name.trim().split(/\s+/);
+    const prenom = nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : undefined;
+    const nom = nameParts[nameParts.length - 1];
+    const today = new Date().toLocaleDateString("fr-FR");
+    const firstPaiement = data.paiements?.[0];
+    await createMutation.mutateAsync({
+      nom,
+      prenom,
+      phone: data.phone,
+      email: data.email || undefined,
+      ville: data.ville || undefined,
+      formation: data.formations > 0 ? "Formation" : undefined,
+      financement: data.financement,
+      montantTotal: data.montantTotal ?? 0,
+      statutCMA: data.statutCMA ?? "Non initié",
+      numeroCMA: data.numeroCMA || undefined,
+      notes: data.notes || undefined,
+      customFields: data.customFields ?? [],
+      acompte: firstPaiement && firstPaiement.montant > 0 ? {
+        montant: firstPaiement.montant,
+        mode: firstPaiement.mode,
+        date: today,
+      } : undefined,
+    });
+    toast.success(`✓ Stagiaire ${data.name} ajouté !`);
+  };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="p-6 space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -82,13 +130,20 @@ export default function Stagiaires() {
 
       {/* KPI */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpiData.map(({ label, value, icon: Icon, color, bg }) => (
-          <div key={label} className="bg-card rounded-xl p-4 border border-border" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-2" style={{ backgroundColor: bg }}>
+        {[
+          { label: "Total stagiaires", value: stagiaires.length, icon: Users, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
+          { label: "CPF", value: stagiaires.filter(s => s.financement === "CPF").length, icon: CreditCard, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
+          { label: "CMA validés", value: stagiaires.filter(s => s.statutCMA === "Validé CMA").length, icon: FileCheck, color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+          { label: "CMA en attente", value: stagiaires.filter(s => s.statutCMA === "En attente").length, icon: FileCheck, color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+        ].map(({ label, value, icon: Icon, color, bg }) => (
+          <div key={label} className="bg-card rounded-xl p-4 flex items-center gap-3" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)" }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
               <Icon className="w-4 h-4" style={{ color }} />
             </div>
-            <div className="text-2xl font-bold text-foreground">{value}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{label}</div>
+            <div>
+              <div className="text-xl font-bold text-foreground">{value}</div>
+              <div className="text-xs text-muted-foreground">{label}</div>
+            </div>
           </div>
         ))}
       </div>
@@ -99,129 +154,144 @@ export default function Stagiaires() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Rechercher un stagiaire..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border bg-card focus:outline-none transition-colors"
+            placeholder="Rechercher un stagiaire..."
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
             style={{ borderColor: "var(--border)" }}
-            onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
-            onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
           />
         </div>
-
         <select
           value={filterFinancement}
           onChange={e => setFilterFinancement(e.target.value)}
-          className="px-3 py-2 text-sm rounded-xl border bg-card focus:outline-none"
+          className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
           style={{ borderColor: "var(--border)" }}
         >
           <option>Tous</option>
-          {["CPF", "Pôle Emploi", "Autofinancement", "OPCO"].map(f => <option key={f}>{f}</option>)}
+          {["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"].map(f => <option key={f}>{f}</option>)}
         </select>
-
         <select
           value={filterCMA}
           onChange={e => setFilterCMA(e.target.value)}
-          className="px-3 py-2 text-sm rounded-xl border bg-card focus:outline-none"
+          className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
           style={{ borderColor: "var(--border)" }}
         >
           <option>Tous</option>
-          {["Validé CMA", "Payé traitement", "En attente", "Dossier complexe", "Non initié"].map(c => <option key={c}>{c}</option>)}
+          {["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => <option key={s}>{s}</option>)}
         </select>
       </div>
 
-      {/* Table */}
-      <div className="bg-card rounded-2xl border border-border overflow-hidden" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-        <table className="w-full">
-          <thead>
-            <tr style={{ backgroundColor: "var(--muted)" }}>
-              <th className="w-1 px-0" />
-              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Stagiaire</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden md:table-cell">Financement</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">CMA</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">Paiement</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">Inscrit le</th>
-              <th className="w-8" />
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((s) => {
-              const finCfg = financementColors[s.financement] || financementColors["—"];
-              const cmaCfg = cmaColors[s.statutCMA || "Non initié"] || cmaColors["Non initié"];
-              const montantPaye = (s.paiements || []).reduce((sum, p) => sum + p.montant, 0);
-              const montantTotal = s.montantTotal || 0;
-              const pct = montantTotal > 0 ? Math.round((montantPaye / montantTotal) * 100) : 100;
-              const bandColor =
-                s.statutCMA === "Dossier complexe" ? "oklch(0.55 0.20 25)" :
-                s.statutCMA === "En attente" || s.statutCMA === "Non initié" ? "oklch(0.60 0.17 70)" :
-                "oklch(0.55 0.15 145)";
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <span className="ml-2 text-sm text-muted-foreground">Chargement...</span>
+        </div>
+      )}
 
-              return (
-                <tr
-                  key={s.id}
-                  onClick={() => setSelectedStagiaire(s)}
-                  className="cursor-pointer transition-colors border-t"
-                  style={{ borderColor: "var(--border)" }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = "var(--muted)"}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = ""}
-                >
-                  <td className="p-0 w-1">
-                    <div style={{ width: "4px", minHeight: "60px", backgroundColor: bandColor, borderRadius: "0 2px 2px 0" }} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                        style={{ background: "linear-gradient(135deg, oklch(0.40 0.15 145), oklch(0.55 0.15 145))" }}>
-                        {s.initials}
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-foreground">{s.name}</div>
-                        <div className="text-xs text-muted-foreground">{s.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold"
-                      style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
-                      {s.financement}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold"
-                      style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
-                      {s.statutCMA || "Non initié"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    {montantTotal > 0 ? (
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">{montantPaye.toLocaleString("fr-FR")} / {montantTotal.toLocaleString("fr-FR")} €</span>
-                          <span className="font-semibold" style={{ color: pct === 100 ? "var(--color-success)" : "var(--color-warning)" }}>{pct}%</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-muted overflow-hidden w-24">
-                          <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: pct === 100 ? "var(--color-success)" : "var(--brand-gold)" }} />
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Prise en charge</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="text-xs text-muted-foreground">{s.inscrit}</span>
-                  </td>
-                  <td className="px-3 py-3">
-                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                  </td>
+      {/* Tableau */}
+      {!isLoading && (
+        <div className="bg-card rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)" }}>
+          {filtered.length === 0 ? (
+            <div className="text-center py-16">
+              <GraduationCap className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-30" />
+              <p className="text-sm text-muted-foreground">Aucun stagiaire trouvé</p>
+              <button onClick={() => setShowFormModal(true)} className="mt-3 text-xs font-semibold" style={{ color: "var(--brand-navy)" }}>
+                + Ajouter le premier stagiaire
+              </button>
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr className="border-b" style={{ borderColor: "var(--border)" }}>
+                  {["Stagiaire", "Contact", "Financement", "CMA", "Paiement", "Inscrit le", ""].map(h => (
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{h}</th>
+                  ))}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {filtered.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground text-sm">Aucun stagiaire trouvé</div>
-        )}
-      </div>
+              </thead>
+              <tbody>
+                {filtered.map((s) => {
+                  const finCfg = financementColors[s.financement] || financementColors["—"];
+                  const cmaCfg = cmaColors[s.statutCMA ?? "Non initié"] || cmaColors["Non initié"];
+                  const montantPaye = s.montantPaye ?? 0;
+                  const montantTotal = s.montantTotal ?? 0;
+                  const pct = montantTotal > 0 ? Math.min(100, Math.round((montantPaye / montantTotal) * 100)) : 0;
+                  return (
+                    <tr
+                      key={s.id}
+                      onClick={() => setSelectedStagiaire(s)}
+                      className="border-b transition-colors cursor-pointer hover:bg-muted/40"
+                      style={{ borderColor: "var(--border)" }}
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                            style={{ background: "linear-gradient(135deg, oklch(0.35 0.10 145), oklch(0.50 0.14 145))" }}>
+                            {s.initials}
+                          </div>
+                          <div>
+                            <div className="text-sm font-semibold text-foreground">{s.name}</div>
+                            <div className="text-xs text-muted-foreground">{s.ville || "—"}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="text-sm text-foreground">{s.phone}</div>
+                        <div className="text-xs text-muted-foreground truncate max-w-32">{s.email || "—"}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
+                          style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
+                          {s.financement}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
+                          style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
+                          {s.statutCMA}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {montantTotal > 0 ? (
+                          <div className="w-24">
+                            <div className="flex justify-between text-xs mb-1">
+                              <span className="text-muted-foreground">{montantPaye}€</span>
+                              <span className="font-semibold text-foreground">{pct}%</span>
+                            </div>
+                            <div className="h-1.5 rounded-full" style={{ backgroundColor: "var(--border)" }}>
+                              <div className="h-full rounded-full transition-all"
+                                style={{ width: `${pct}%`, backgroundColor: pct === 100 ? "oklch(0.50 0.15 145)" : "oklch(0.55 0.18 85)" }} />
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{s.inscrit}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={e => { e.stopPropagation(); setSelectedStagiaire(s); }}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                          </button>
+                          <button
+                            onClick={e => { e.stopPropagation(); if (confirm("Supprimer ce stagiaire ?")) deleteMutation.mutate({ id: s.id }); }}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-red-500" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
 
       {/* Modal Nouveau Stagiaire */}
       <StagiaireFormModal

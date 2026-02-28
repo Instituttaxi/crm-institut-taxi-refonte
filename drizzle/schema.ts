@@ -1,17 +1,7 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, json } from "drizzle-orm/mysql-core";
 
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -25,4 +15,76 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+// ─── Prospects ───────────────────────────────────────────────────────────────
+
+export const prospects = mysqlTable("prospects", {
+  id: int("id").autoincrement().primaryKey(),
+  // Identité
+  nom: varchar("nom", { length: 128 }).notNull(),
+  prenom: varchar("prenom", { length: 128 }),
+  phone: varchar("phone", { length: 32 }).notNull(),
+  email: varchar("email", { length: 320 }),
+  ville: varchar("ville", { length: 128 }),
+  // Qualification
+  source: varchar("source", { length: 64 }).notNull(),
+  commercial: varchar("commercial", { length: 128 }),
+  formation: varchar("formation", { length: 128 }),
+  statut: varchar("statut", { length: 64 }).default("Nouveau").notNull(),
+  priorite: mysqlEnum("priorite", ["haute", "moyenne", "basse"]).default("moyenne").notNull(),
+  relance: varchar("relance", { length: 32 }).default("J+1"),
+  nbRelances: int("nbRelances").default(0).notNull(),
+  nbRepositionnements: int("nbRepositionnements").default(0).notNull(),
+  notes: text("notes"),
+  // Champs personnalisés (stockés en JSON)
+  customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Prospect = typeof prospects.$inferSelect;
+export type InsertProspect = typeof prospects.$inferInsert;
+
+// ─── Stagiaires ──────────────────────────────────────────────────────────────
+
+export const stagiaires = mysqlTable("stagiaires", {
+  id: int("id").autoincrement().primaryKey(),
+  // Identité
+  nom: varchar("nom", { length: 128 }).notNull(),
+  prenom: varchar("prenom", { length: 128 }),
+  phone: varchar("phone", { length: 32 }).notNull(),
+  email: varchar("email", { length: 320 }),
+  ville: varchar("ville", { length: 128 }),
+  // Formation & financement
+  formation: varchar("formation", { length: 128 }),
+  financement: varchar("financement", { length: 64 }).default("—").notNull(),
+  montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),
+  // CMA
+  statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié").notNull(),
+  numeroCMA: varchar("numeroCMA", { length: 64 }),
+  datePaiementCMA: varchar("datePaiementCMA", { length: 32 }),
+  dateEnvoiCMA: varchar("dateEnvoiCMA", { length: 32 }),
+  dateValidationCMA: varchar("dateValidationCMA", { length: 32 }),
+  // Divers
+  notes: text("notes"),
+  customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Stagiaire = typeof stagiaires.$inferSelect;
+export type InsertStagiaire = typeof stagiaires.$inferInsert;
+
+// ─── Paiements Stagiaires ─────────────────────────────────────────────────────
+
+export const paiementsStagiaires = mysqlTable("paiements_stagiaires", {
+  id: int("id").autoincrement().primaryKey(),
+  stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
+  date: varchar("date", { length: 32 }).notNull(),
+  montant: decimal("montant", { precision: 10, scale: 2 }).notNull(),
+  mode: varchar("mode", { length: 64 }).notNull(),
+  ref: varchar("ref", { length: 64 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PaiementStagiaire = typeof paiementsStagiaires.$inferSelect;
+export type InsertPaiementStagiaire = typeof paiementsStagiaires.$inferInsert;

@@ -57,3 +57,17 @@
 - [x] Modal "Nouveau stagiaire" : nom, téléphone, email, ville, financement, formation, date inscription, statut CMA
 - [x] Validation des champs obligatoires avec messages d'erreur
 - [x] Ajout instantané dans la liste après soumission
+
+## Phase 4 — Base de données
+
+- [x] Schéma Drizzle : table prospects (nom, téléphone, email, ville, source, commercial, formation, statut, priorité, relance, notes, champs custom)
+- [x] Schéma Drizzle : table stagiaires (nom, téléphone, email, ville, financement, formation, statut CMA, numéro CMA, montant total, notes, champs custom)
+- [x] Schéma Drizzle : table paiements_stagiaires (date, montant, mode, référence)
+- [x] Migration de la base de données (pnpm db:push)
+- [x] Helpers DB : CRUD prospects (list, create, update, delete)
+- [x] Helpers DB : CRUD stagiaires (list, create, update, delete)
+- [x] Procédures tRPC : prospects (list, create, updateStatus, delete)
+- [x] Procédures tRPC : stagiaires (list, create, updateCMA, addPaiement, delete)
+- [x] Frontend Prospects : remplacer les données statiques par trpc.prospects.list
+- [x] Frontend Stagiaires : remplacer les données statiques par trpc.stagiaires.list
+- [x] Tests vitest pour les procédures DB (8 tests)
