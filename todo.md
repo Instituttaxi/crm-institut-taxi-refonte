@@ -36,3 +36,17 @@
 
 ## Tests
 - [x] Tests vitest pour les procédures principales (4 tests passés)
+
+## Phase 2 — Fonctionnalités métier
+
+- [x] Refonte visuelle page Prospects (meilleur layout, cards, bandes priorité)
+- [x] Refonte visuelle page Stagiaires (meilleur layout, cards, infos complètes)
+- [x] Composant SlideOver réutilisable (panneau 480px depuis la droite)
+- [x] ProspectSlideOver : fiche complète prospect avec statut, relances, historique, bouton Inscrire
+- [x] StagiaireSlideOver : fiche complète avec bloc CMA, financement, paiements
+- [x] Vue Kanban pour les prospects (colonnes par statut)
+- [x] Module CMA : numéro, statut cliquable, dates, historique
+- [x] Module Financement : montant total/payé/reste, liste paiements, ajouter paiement
+- [x] Inscription express : prospect → stagiaire en un clic avec modale de confirmation
+- [x] Champs dynamiques configurables sur Prospects (ajout/suppression de champs)
+- [x] Champs dynamiques configurables sur Stagiaires (ajout/suppression de champs)
