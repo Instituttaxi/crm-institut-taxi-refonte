@@ -31,6 +31,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
+import GlobalSearch from "@/components/GlobalSearch";
 
 interface NavItem {
   label: string;
@@ -290,22 +291,9 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
         {/* Topbar */}
         <header className="h-14 flex items-center gap-4 px-6 border-b bg-card flex-shrink-0"
           style={{ borderColor: "var(--border)" }}>
-          {/* Search */}
+          {/* Search globale */}
           <div className="flex-1 max-w-md">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--muted-foreground)" }} />
-              <input
-                type="text"
-                placeholder="Rechercher un stagiaire, prospect… (Ctrl+K)"
-                className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border bg-background transition-colors focus:outline-none focus:ring-2"
-                style={{
-                  borderColor: "var(--border)",
-                  color: "var(--foreground)",
-                }}
-                onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
-                onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
-              />
-            </div>
+            <GlobalSearch />
           </div>
 
           {/* Right actions */}

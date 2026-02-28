@@ -242,6 +242,65 @@ export const appRouter = router({
         };
       }),
   }),
+
+  // ─── Recherche globale ────────────────────────────────────────────────────────
+  search: router({
+    global: protectedProcedure
+      .input(z.object({ query: z.string().min(2).max(100) }))
+      .query(async ({ input }) => {
+        const q = input.query.trim();
+        const [rawProspects, rawStagiaires] = await Promise.all([
+          listProspects(q),
+          listStagiaires(q),
+        ]);
+
+        const statusBadge: Record<string, { color: string; bg: string }> = {
+          "Nouveau":         { color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)" },
+          "Contacté":        { color: "oklch(0.40 0.15 240)",   bg: "oklch(0.96 0.04 240)" },
+          "Intéressé":       { color: "oklch(0.40 0.12 270)",   bg: "oklch(0.96 0.04 270)" },
+          "Inscrit":         { color: "oklch(0.40 0.15 145)",   bg: "oklch(0.94 0.05 145)" },
+          "Perdu":           { color: "oklch(0.45 0.20 25)",    bg: "oklch(0.97 0.04 25)" },
+        };
+
+        const cmaColors: Record<string, { color: string; bg: string }> = {
+          "Validé CMA":      { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+          "Non initié":      { color: "oklch(0.44 0 0)",       bg: "oklch(0.87 0 0)" },
+          "En attente":      { color: "oklch(0.50 0.17 70)",   bg: "oklch(0.97 0.04 70)" },
+        };
+
+        const prospects = rawProspects.slice(0, 5).map(p => {
+          const badge = statusBadge[p.statut] ?? statusBadge["Nouveau"];
+          return {
+            id: p.id,
+            type: "prospect" as const,
+            name: `${p.prenom ?? ""} ${p.nom}`.trim(),
+            phone: p.phone,
+            email: p.email ?? "",
+            subtitle: `${p.source} · ${p.formation ?? "—"}`,
+            badge: p.statut,
+            badgeColor: badge.color,
+            badgeBg: badge.bg,
+          };
+        });
+
+        const stagiaires = rawStagiaires.slice(0, 5).map(s => {
+          const cma = cmaColors[s.statutCMA ?? "Non initié"] ?? cmaColors["Non initié"];
+          return {
+            id: s.id,
+            type: "stagiaire" as const,
+            name: `${s.prenom ?? ""} ${s.nom}`.trim(),
+            phone: s.phone,
+            email: s.email ?? "",
+            subtitle: `${s.financement} · ${s.formation ?? "—"}`,
+            badge: s.statutCMA ?? "Non initié",
+            badgeColor: cma.color,
+            badgeBg: cma.bg,
+          };
+        });
+
+        return [...prospects, ...stagiaires];
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

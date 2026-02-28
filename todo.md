@@ -71,3 +71,14 @@
 - [x] Frontend Prospects : remplacer les données statiques par trpc.prospects.list
 - [x] Frontend Stagiaires : remplacer les données statiques par trpc.stagiaires.list
 - [x] Tests vitest pour les procédures DB (8 tests)
+
+## Phase 5 — Recherche globale
+
+- [x] Composant GlobalSearch : palette de commandes style Spotlight (modal centré)
+- [x] Raccourci clavier Ctrl+K pour ouvrir/fermer
+- [x] Recherche en temps réel prospects + stagiaires (debounce 300ms)
+- [x] Résultats groupés par catégorie (Prospects / Stagiaires) avec icônes
+- [x] Clic sur un résultat : navigation vers la page
+- [x] Procédure tRPC search.global (interroge prospects et stagiaires simultanément)
+- [x] Intégration dans CRMLayout (topbar)
+- [x] Tests vitest pour la procédure search.global (4 tests)
