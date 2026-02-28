@@ -141,3 +141,10 @@
 - [x] Suivi statut : Brouillon → Envoyé → Payé → Annulé
 - [x] KPI cards : total facturé, encaissé, en attente, en retard
 - [x] Tests vitest pour les procédures factures (8 tests)
+
+## Phase 11 — Bouton Créer facture depuis fiche stagiaire
+
+- [x] Bouton "Créer une facture" dans le SlideOver stagiaire (onglet Paiements ou header)
+- [x] Mini-formulaire pré-rempli : nom stagiaire, type financement → ligne de prestation auto
+- [x] Redirection vers Facturation après création avec confirmation toast
+- [x] Tests vitest pour la logique de pré-remplissage (46 tests au total)

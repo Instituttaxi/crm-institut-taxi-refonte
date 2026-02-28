@@ -1,7 +1,7 @@
 import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
   Plus, Edit2, Check, X, ChevronDown, AlertCircle, History,
-  CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2
+  CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -57,6 +57,7 @@ interface StagiaireSlideOverProps {
 export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlideOverProps) {
   const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions">("infos");
   const [showInscriptionModal, setShowInscriptionModal] = useState(false);
+  const [showFactureModal, setShowFactureModal] = useState(false);
   const [statutCMA, setStatutCMA] = useState(stagiaire?.statutCMA || "Non initié");
   const [showCMAStatuts, setShowCMAStatuts] = useState(false);
   const [showAddPaiement, setShowAddPaiement] = useState(false);
@@ -139,7 +140,17 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
           </button>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Bouton Créer facture */}
+        <button
+          onClick={() => setShowFactureModal(true)}
+          className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-colors border"
+          style={{ borderColor: "var(--brand-gold)", color: "oklch(0.50 0.18 85)", backgroundColor: "oklch(0.97 0.04 85)" }}
+        >
+          <Receipt className="w-3.5 h-3.5" />
+          Créer une facture
+        </button>
+
+        <div className="flex items-center gap-2 flex-wrap mt-2">
           {stagiaire.financement !== "—" && (
             <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
               {stagiaire.financement}
@@ -507,6 +518,186 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
             )}
           </>
         )}
+      </div>
+
+      {/* Modal Créer Facture pré-remplie */}
+      {showFactureModal && (
+        <FactureRapideModal
+          stagiaire={stagiaire}
+          onClose={() => setShowFactureModal(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Modal Facture Rapide ──────────────────────────────────────────────────────
+
+function FactureRapideModal({ stagiaire, onClose }: { stagiaire: Stagiaire; onClose: () => void }) {
+  const [type, setType] = useState<"facture" | "devis">("facture");
+  const [dateEmission] = useState(new Date().toISOString().split("T")[0]);
+  const [dateEcheance, setDateEcheance] = useState("");
+  const [description, setDescription] = useState(`Formation ${stagiaire.financement !== "—" ? stagiaire.financement + " - " : ""}Taxi/VTC`);
+  const [prixUnitaire, setPrixUnitaire] = useState(stagiaire.montantTotal || 1350);
+  const [tva, setTva] = useState(0);
+  const [notes, setNotes] = useState("");
+
+  const totalHT = prixUnitaire;
+  const totalTVA = prixUnitaire * (tva / 100);
+  const totalTTC = totalHT + totalTVA;
+
+  const createMutation = trpc.factures.create.useMutation({
+    onSuccess: ({ numero }) => {
+      toast.success(`${type === "facture" ? "Facture" : "Devis"} ${numero} créé(e) !`, {
+        description: "Retrouvez-la dans la section Facturation",
+        action: { label: "Voir", onClick: () => window.location.href = "/facturation" },
+      });
+      onClose();
+    },
+    onError: () => toast.error("Erreur lors de la création"),
+  });
+
+  const handleSubmit = () => {
+    createMutation.mutate({
+      type,
+      stagiaireId: stagiaire.id,
+      nomClient: stagiaire.name,
+      emailClient: stagiaire.email || undefined,
+      lignes: [{ description, quantite: 1, prixUnitaire, tva }],
+      remise: 0,
+      dateEmission,
+      dateEcheance: dateEcheance || undefined,
+      notes: notes || undefined,
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-md z-10">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold text-foreground">Créer un document</h3>
+            <p className="text-xs text-muted-foreground">Pour {stagiaire.name}</p>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted">
+            <X className="w-4 h-4 text-muted-foreground" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          {/* Type */}
+          <div className="grid grid-cols-2 gap-2">
+            {(["facture", "devis"] as const).map(t => (
+              <button
+                key={t}
+                onClick={() => setType(t)}
+                className="py-2.5 rounded-xl border-2 text-sm font-semibold capitalize transition-all"
+                style={{
+                  borderColor: type === t ? "var(--brand-navy)" : "var(--border)",
+                  backgroundColor: type === t ? "oklch(0.97 0.02 240)" : "transparent",
+                  color: type === t ? "var(--brand-navy)" : "var(--muted-foreground)",
+                }}
+              >
+                {t === "facture" ? "📄 Facture" : "📋 Devis"}
+              </button>
+            ))}
+          </div>
+
+          {/* Client (pré-rempli) */}
+          <div className="bg-muted/40 rounded-xl p-3 flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+              style={{ background: "linear-gradient(135deg, oklch(0.55 0.15 145), oklch(0.45 0.15 145))" }}
+            >
+              {stagiaire.initials}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{stagiaire.name}</p>
+              <p className="text-xs text-muted-foreground">{stagiaire.financement} · {stagiaire.email || "Pas d'email"}</p>
+            </div>
+          </div>
+
+          {/* Prestation */}
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">Description de la prestation</label>
+            <input
+              type="text" value={description} onChange={e => setDescription(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Montant HT (€)</label>
+              <input
+                type="number" min="0" step="0.01" value={prixUnitaire}
+                onChange={e => setPrixUnitaire(parseFloat(e.target.value) || 0)}
+                className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                style={{ borderColor: "var(--border)" }}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">TVA</label>
+              <select
+                value={tva} onChange={e => setTva(parseFloat(e.target.value))}
+                className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                style={{ borderColor: "var(--border)" }}
+              >
+                {[0, 5.5, 10, 20].map(t => <option key={t} value={t}>{t}%</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">Date d'échéance</label>
+            <input
+              type="date" value={dateEcheance} onChange={e => setDateEcheance(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </div>
+
+          {/* Résumé */}
+          <div className="bg-muted/40 rounded-xl p-3 space-y-1.5">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Total HT</span><span className="font-semibold text-foreground">{totalHT.toFixed(2)} €</span>
+            </div>
+            {tva > 0 && (
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>TVA ({tva}%)</span><span className="font-semibold text-foreground">{totalTVA.toFixed(2)} €</span>
+              </div>
+            )}
+            <div className="flex justify-between text-sm font-bold border-t border-border pt-1.5" style={{ color: "var(--brand-navy)" }}>
+              <span>Total TTC</span><span>{totalTTC.toFixed(2)} €</span>
+            </div>
+          </div>
+
+          <textarea
+            value={notes} onChange={e => setNotes(e.target.value)} rows={2}
+            placeholder="Notes (optionnel)..."
+            className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none resize-none"
+            style={{ borderColor: "var(--border)" }}
+          />
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-border flex gap-3">
+          <button onClick={onClose} className="flex-1 py-2.5 text-sm font-semibold rounded-xl border hover:bg-muted transition-colors" style={{ borderColor: "var(--border)" }}>
+            Annuler
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={createMutation.isPending}
+            className="flex-1 py-2.5 text-sm font-semibold rounded-xl text-white flex items-center justify-center gap-2 transition-colors"
+            style={{ backgroundColor: "var(--brand-navy)" }}
+          >
+            {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Receipt className="w-4 h-4" />}
+            Créer {type === "facture" ? "la facture" : "le devis"}
+          </button>
+        </div>
       </div>
     </div>
   );
