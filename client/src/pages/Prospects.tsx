@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import SlideOver from "@/components/SlideOver";
 import ProspectSlideOver, { type Prospect } from "@/components/ProspectSlideOver";
+import ProspectFormModal from "@/components/ProspectFormModal";
 
 const statusConfig: Record<string, { color: string; bg: string; dot: string }> = {
   "Nouveau":         { color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)",       dot: "oklch(0.60 0 0)" },
@@ -45,6 +46,8 @@ export default function Prospects() {
   const [selectedProspect, setSelectedProspect] = useState<Prospect | null>(null);
   const [showInscriptionModal, setShowInscriptionModal] = useState(false);
   const [inscriptionProspect, setInscriptionProspect] = useState<Prospect | null>(null);
+  const [showFormModal, setShowFormModal] = useState(false);
+  const [nextId, setNextId] = useState(100);
 
   const filtered = prospects.filter(p => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -53,6 +56,11 @@ export default function Prospects() {
     const matchStatus = filterStatus === "Tous" || p.status === filterStatus;
     return matchSearch && matchStatus;
   });
+
+  const handleAddProspect = (data: Omit<Prospect, "id">) => {
+    setProspects(prev => [{ ...data, id: nextId }, ...prev]);
+    setNextId(n => n + 1);
+  };
 
   const handleInscrire = (prospect: Prospect) => {
     setInscriptionProspect(prospect);
@@ -89,7 +97,7 @@ export default function Prospects() {
             <p className="text-xs text-muted-foreground">{filtered.length} prospect{filtered.length > 1 ? "s" : ""}</p>
           </div>
         </div>
-        <Button className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
+        <Button onClick={() => setShowFormModal(true)} className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
           <Plus className="w-4 h-4" /> Nouveau prospect
         </Button>
       </div>
@@ -290,6 +298,13 @@ export default function Prospects() {
           </div>
         </div>
       )}
+
+      {/* Modal Nouveau Prospect */}
+      <ProspectFormModal
+        open={showFormModal}
+        onClose={() => setShowFormModal(false)}
+        onSubmit={handleAddProspect}
+      />
 
       {/* SlideOver Prospect */}
       <SlideOver open={!!selectedProspect} onClose={() => setSelectedProspect(null)}>

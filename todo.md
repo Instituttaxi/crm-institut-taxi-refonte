@@ -50,3 +50,10 @@
 - [x] Inscription express : prospect → stagiaire en un clic avec modale de confirmation
 - [x] Champs dynamiques configurables sur Prospects (ajout/suppression de champs)
 - [x] Champs dynamiques configurables sur Stagiaires (ajout/suppression de champs)
+
+## Phase 3 — Formulaires de saisie
+
+- [x] Modal "Nouveau prospect" : nom, téléphone, email, ville, source, commercial, formation, priorité, notes
+- [x] Modal "Nouveau stagiaire" : nom, téléphone, email, ville, financement, formation, date inscription, statut CMA
+- [x] Validation des champs obligatoires avec messages d'erreur
+- [x] Ajout instantané dans la liste après soumission

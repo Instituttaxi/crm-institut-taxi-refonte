@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import SlideOver from "@/components/SlideOver";
 import StagiaireSlideOver, { type Stagiaire } from "@/components/StagiaireSlideOver";
+import StagiaireFormModal from "@/components/StagiaireFormModal";
 
 const financementColors: Record<string, { color: string; bg: string }> = {
   CPF:              { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -36,8 +37,15 @@ export default function Stagiaires() {
   const [search, setSearch] = useState("");
   const [filterFinancement, setFilterFinancement] = useState("Tous");
   const [filterCMA, setFilterCMA] = useState("Tous");
-  const [stagiaires] = useState<Stagiaire[]>(initialStagiaires);
+  const [stagiaires, setStagiaires] = useState<Stagiaire[]>(initialStagiaires);
   const [selectedStagiaire, setSelectedStagiaire] = useState<Stagiaire | null>(null);
+  const [showFormModal, setShowFormModal] = useState(false);
+  const [nextId, setNextId] = useState(200);
+
+  const handleAddStagiaire = (data: Omit<Stagiaire, "id">) => {
+    setStagiaires(prev => [{ ...data, id: nextId }, ...prev]);
+    setNextId(n => n + 1);
+  };
 
   const filtered = stagiaires.filter(s => {
     const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -67,7 +75,7 @@ export default function Stagiaires() {
             <p className="text-xs text-muted-foreground">{filtered.length} stagiaire{filtered.length > 1 ? "s" : ""}</p>
           </div>
         </div>
-        <Button className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
+        <Button onClick={() => setShowFormModal(true)} className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
           <Plus className="w-4 h-4" /> Nouveau stagiaire
         </Button>
       </div>
@@ -214,6 +222,13 @@ export default function Stagiaires() {
           <div className="text-center py-12 text-muted-foreground text-sm">Aucun stagiaire trouvé</div>
         )}
       </div>
+
+      {/* Modal Nouveau Stagiaire */}
+      <StagiaireFormModal
+        open={showFormModal}
+        onClose={() => setShowFormModal(false)}
+        onSubmit={handleAddStagiaire}
+      />
 
       {/* SlideOver Stagiaire */}
       <SlideOver open={!!selectedStagiaire} onClose={() => setSelectedStagiaire(null)}>
