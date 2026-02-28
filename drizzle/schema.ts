@@ -130,3 +130,34 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
 
 export type InscriptionSession = typeof inscriptionsSessions.$inferSelect;
 export type InsertInscriptionSession = typeof inscriptionsSessions.$inferInsert;
+
+// ─── Factures ──────────────────────────────────────────────────────────────────────────────
+
+export const factures = mysqlTable("factures", {
+  id: int("id").autoincrement().primaryKey(),
+  numero: varchar("numero", { length: 32 }).notNull().unique(), // ex: FAC-2026-001
+  type: mysqlEnum("type", ["devis", "facture"]).default("facture").notNull(),
+  statut: varchar("statut", { length: 32 }).default("Brouillon").notNull(), // Brouillon, Envoyé, Payé, Annulé
+  // Destinataire
+  stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
+  nomClient: varchar("nomClient", { length: 256 }).notNull(),
+  emailClient: varchar("emailClient", { length: 320 }),
+  adresseClient: text("adresseClient"),
+  // Contenu
+  lignes: json("lignes").$type<{ description: string; quantite: number; prixUnitaire: number; tva: number }[]>().notNull(),
+  remise: decimal("remise", { precision: 5, scale: 2 }).default("0"),
+  // Totaux (calculés et stockés)
+  totalHT: decimal("totalHT", { precision: 10, scale: 2 }).notNull(),
+  totalTVA: decimal("totalTVA", { precision: 10, scale: 2 }).notNull(),
+  totalTTC: decimal("totalTTC", { precision: 10, scale: 2 }).notNull(),
+  // Méta
+  dateEmission: varchar("dateEmission", { length: 32 }).notNull(),
+  dateEcheance: varchar("dateEcheance", { length: 32 }),
+  notes: text("notes"),
+  pdfUrl: text("pdfUrl"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Facture = typeof factures.$inferSelect;
+export type InsertFacture = typeof factures.$inferInsert;

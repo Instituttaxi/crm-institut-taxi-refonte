@@ -11,7 +11,10 @@ import {
   listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
   getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
+  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl,
 } from "./db";
+import { generateFacturePdf } from "./pdfService";
+import { storagePut } from "./storage";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -417,6 +420,86 @@ export const appRouter = router({
         });
 
         return [...prospects, ...stagiaires];
+      }),
+  }),
+
+  // ─── Factures ──────────────────────────────────────────────────────────────────────────────
+  factures: router({
+    list: protectedProcedure.query(async () => listFactures()),
+
+    stats: protectedProcedure.query(async () => getFactureStats()),
+
+    nextNumero: protectedProcedure
+      .input(z.object({ type: z.enum(["facture", "devis"]) }))
+      .query(async ({ input }) => getNextNumeroFacture(input.type)),
+
+    create: protectedProcedure
+      .input(z.object({
+        type: z.enum(["facture", "devis"]),
+        stagiaireId: z.number().optional(),
+        nomClient: z.string().min(1),
+        emailClient: z.string().optional(),
+        adresseClient: z.string().optional(),
+        lignes: z.array(z.object({
+          description: z.string(),
+          quantite: z.number(),
+          prixUnitaire: z.number(),
+          tva: z.number(),
+        })),
+        remise: z.number().default(0),
+        dateEmission: z.string(),
+        dateEcheance: z.string().optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const numero = await getNextNumeroFacture(input.type);
+        const totalHT = input.lignes.reduce((s, l) => s + l.quantite * l.prixUnitaire, 0) * (1 - input.remise / 100);
+        const totalTVA = input.lignes.reduce((s, l) => s + l.quantite * l.prixUnitaire * (l.tva / 100), 0);
+        const totalTTC = totalHT + totalTVA;
+        const { id } = await createFacture({
+          numero,
+          type: input.type,
+          statut: "Brouillon",
+          stagiaireId: input.stagiaireId ?? null,
+          nomClient: input.nomClient,
+          emailClient: input.emailClient ?? null,
+          adresseClient: input.adresseClient ?? null,
+          lignes: input.lignes,
+          remise: String(input.remise),
+          totalHT: String(totalHT.toFixed(2)),
+          totalTVA: String(totalTVA.toFixed(2)),
+          totalTTC: String(totalTTC.toFixed(2)),
+          dateEmission: input.dateEmission,
+          dateEcheance: input.dateEcheance ?? null,
+          notes: input.notes ?? null,
+        });
+        return { id, numero };
+      }),
+
+    updateStatut: protectedProcedure
+      .input(z.object({ id: z.number(), statut: z.string() }))
+      .mutation(async ({ input }) => {
+        await updateFactureStatut(input.id, input.statut);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteFacture(input.id);
+        return { success: true };
+      }),
+
+    generatePdf: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const facture = await getFactureById(input.id);
+        if (!facture) throw new Error("Facture introuvable");
+        const pdfBuffer = await generateFacturePdf(facture);
+        const key = `factures/${facture.numero}-${Date.now()}.pdf`;
+        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
+        await updateFacturePdfUrl(input.id, url);
+        return { url };
       }),
   }),
 });

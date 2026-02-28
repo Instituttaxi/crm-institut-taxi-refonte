@@ -7,6 +7,7 @@ import {
   paiementsStagiaires, InsertPaiementStagiaire,
   sessions, InsertSession, Session,
   inscriptionsSessions, InsertInscriptionSession,
+  factures, InsertFacture,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -389,4 +390,74 @@ export async function listSessionsDisponibles(stagiaireId: number) {
   const toutes = await db.select().from(sessions).orderBy(desc(sessions.dateDebut));
   // Filtrer côté JS pour éviter une requête NOT IN complexe
   return toutes.filter(s => !inscritIds.includes(s.id));
+}
+
+// ─── Factures ─────────────────────────────────────────────────────────────────
+
+export async function listFactures() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(factures).orderBy(desc(factures.createdAt));
+}
+
+export async function getFactureById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(factures).where(eq(factures.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createFacture(data: InsertFacture): Promise<{ id: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(factures).values(data);
+  return { id: Number(result[0].insertId) };
+}
+
+export async function updateFactureStatut(id: number, statut: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(factures).set({ statut }).where(eq(factures.id, id));
+}
+
+export async function updateFacturePdfUrl(id: number, pdfUrl: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(factures).set({ pdfUrl }).where(eq(factures.id, id));
+}
+
+export async function deleteFacture(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(factures).where(eq(factures.id, id));
+}
+
+export async function getNextNumeroFacture(type: "facture" | "devis"): Promise<string> {
+  const db = await getDb();
+  if (!db) return `${type === "facture" ? "FAC" : "DEV"}-2026-001`;
+  const prefix = type === "facture" ? "FAC" : "DEV";
+  const year = new Date().getFullYear();
+  const rows = await db.select({ numero: factures.numero })
+    .from(factures)
+    .where(eq(factures.type, type))
+    .orderBy(desc(factures.createdAt))
+    .limit(1);
+  if (rows.length === 0) return `${prefix}-${year}-001`;
+  const last = rows[0].numero;
+  const parts = last.split("-");
+  const lastNum = parseInt(parts[parts.length - 1] || "0", 10);
+  return `${prefix}-${year}-${String(lastNum + 1).padStart(3, "0")}`;
+}
+
+export async function getFactureStats() {
+  const db = await getDb();
+  if (!db) return { totalFacture: 0, totalEncaisse: 0, totalEnAttente: 0, totalEnRetard: 0 };
+  const rows = await db.select().from(factures);
+  const today = new Date().toISOString().split("T")[0];
+  return {
+    totalFacture: rows.reduce((s, f) => s + parseFloat(String(f.totalTTC) || "0"), 0),
+    totalEncaisse: rows.filter(f => f.statut === "Payé").reduce((s, f) => s + parseFloat(String(f.totalTTC) || "0"), 0),
+    totalEnAttente: rows.filter(f => f.statut === "Envoyé").reduce((s, f) => s + parseFloat(String(f.totalTTC) || "0"), 0),
+    totalEnRetard: rows.filter(f => f.statut === "Envoyé" && f.dateEcheance && f.dateEcheance < today).reduce((s, f) => s + parseFloat(String(f.totalTTC) || "0"), 0),
+  };
 }

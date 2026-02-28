@@ -87,7 +87,7 @@
 
 - [ ] Schéma Drizzle : table sessions (titre, type formation, date début/fin, lieu, formateur, capacité, statut)
 - [ ] Schéma Drizzle : table inscriptions_sessions (sessionId, stagiaireId, statut présence, notes)
-- [ ] Migration DB (pnpm db:push)
+- [x] Migration DB (pnpm db:push)
 - [ ] Helpers DB : CRUD sessions + inscriptions
 - [ ] Procédures tRPC : sessions (list, create, update, delete, getById)
 - [ ] Procédures tRPC : inscriptions (inscrire stagiaire, lister inscrits, marquer présence, désinscrire)
@@ -127,3 +127,17 @@
 - [x] Bouton "Inscrire à une session" → sélecteur de sessions disponibles
 - [x] Affichage statut présence par session (Inscrit / Présent / Absent)
 - [x] Tests vitest pour la procédure stagiaires.getSessions (38 tests au total)
+
+## Phase 10 — Facturation
+
+- [x] Schéma Drizzle : table factures (numéro, type devis/facture, stagiaire, montant, statut, lignes)
+- [x] Migration DB (pnpm db:push)
+- [x] Génération PDF côté serveur avec pdfkit (logo, entête organisme, lignes, TVA, total)
+- [x] Helpers DB : CRUD factures
+- [x] Procédures tRPC : factures.list, factures.create, factures.updateStatut, factures.generatePdf
+- [x] Page Facturation : liste avec filtres (devis/facture, statut, période)
+- [x] Formulaire "Nouvelle facture/devis" : sélection stagiaire, lignes de prestation, remise, TVA
+- [x] Bouton "Télécharger PDF" par document
+- [x] Suivi statut : Brouillon → Envoyé → Payé → Annulé
+- [x] KPI cards : total facturé, encaissé, en attente, en retard
+- [x] Tests vitest pour les procédures factures (8 tests)
