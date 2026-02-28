@@ -1,246 +1,244 @@
 import { useState } from "react";
-import { CalendarDays, Plus, Search, ChevronRight, Users, MapPin, Clock, BookOpen } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
+import {
+  Calendar, Plus, Search, Users, MapPin, Clock,
+  CheckCircle2, AlertCircle, PlayCircle, XCircle, PauseCircle,
+} from "lucide-react";
+import SessionFormModal from "@/components/SessionFormModal";
+import SessionSlideOver from "@/components/SessionSlideOver";
 
-const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
-  "En cours": { label: "En cours", color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-  "Planifiée": { label: "Planifiée", color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
-  "Terminée": { label: "Terminée", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
-  "Annulée": { label: "Annulée", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.04 25)" },
-  "Complète": { label: "Complète", color: "oklch(0.55 0.15 300)", bg: "oklch(0.96 0.04 300)" },
+const STATUT_CONFIG: Record<string, { color: string; bg: string; icon: React.ComponentType<{ className?: string }> }> = {
+  "Planifiée": { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)", icon: PauseCircle },
+  "En cours": { color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)", icon: PlayCircle },
+  "Terminée": { color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)", icon: CheckCircle2 },
+  "Annulée": { color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.03 25)", icon: XCircle },
+  "Complète": { color: "oklch(0.40 0.12 270)", bg: "oklch(0.96 0.04 270)", icon: AlertCircle },
 };
 
-const mockSessions = [
-  {
-    id: 1,
-    formation: "Init. Taxi",
-    code: "INIT-TAXI-001",
-    dateDebut: "03/03/2026",
-    dateFin: "14/03/2026",
-    lieu: "Gennevilliers",
-    inscrits: 6,
-    capacite: 8,
-    status: "Planifiée",
-    formateur: "M. Dupont",
-  },
-  {
-    id: 2,
-    formation: "Init. VTC",
-    code: "INIT-VTC-001",
-    dateDebut: "10/03/2026",
-    dateFin: "21/03/2026",
-    lieu: "Gennevilliers",
-    inscrits: 3,
-    capacite: 8,
-    status: "Planifiée",
-    formateur: "M. Dupont",
-  },
-  {
-    id: 3,
-    formation: "FCO Taxi",
-    code: "FCO-TAXI-001",
-    dateDebut: "17/03/2026",
-    dateFin: "18/03/2026",
-    lieu: "Gennevilliers",
-    inscrits: 5,
-    capacite: 10,
-    status: "Planifiée",
-    formateur: "Mme Martin",
-  },
-  {
-    id: 4,
-    formation: "Passerelle Taxi→VTC",
-    code: "PASS-001",
-    dateDebut: "24/03/2026",
-    dateFin: "25/03/2026",
-    lieu: "Gennevilliers",
-    inscrits: 1,
-    capacite: 6,
-    status: "Planifiée",
-    formateur: "M. Dupont",
-  },
-  {
-    id: 5,
-    formation: "Init. Taxi",
-    code: "INIT-TAXI-002",
-    dateDebut: "07/04/2026",
-    dateFin: "18/04/2026",
-    lieu: "Gennevilliers",
-    inscrits: 0,
-    capacite: 8,
-    status: "Planifiée",
-    formateur: "—",
-  },
-];
+function formatDate(d: string) {
+  return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
 
-const formationColors: Record<string, string> = {
-  "Init. Taxi": "var(--brand-navy)",
-  "Init. VTC": "var(--brand-gold)",
-  "FCO Taxi": "oklch(0.55 0.15 145)",
-  "Passerelle Taxi→VTC": "oklch(0.55 0.15 240)",
-};
+function formatDateLong(d: string) {
+  return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+const FILTRES_STATUT = ["Tous", "Planifiée", "En cours", "Terminée", "Annulée", "Complète"];
 
 export default function Sessions() {
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const [filtreStatut, setFiltreStatut] = useState("Tous");
+  const [showCreate, setShowCreate] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const filtered = mockSessions.filter((s) => {
-    const matchSearch = !search || s.formation.toLowerCase().includes(search.toLowerCase()) || s.code.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = !activeFilter || s.status === activeFilter;
-    return matchSearch && matchFilter;
+  const utils = trpc.useUtils();
+  const { data: sessions, isLoading } = trpc.sessions.list.useQuery();
+
+  const filtered = (sessions ?? []).filter(s => {
+    const matchSearch = !search.trim() ||
+      s.titre.toLowerCase().includes(search.toLowerCase()) ||
+      s.typeFormation.toLowerCase().includes(search.toLowerCase()) ||
+      (s.lieu ?? "").toLowerCase().includes(search.toLowerCase()) ||
+      (s.formateur ?? "").toLowerCase().includes(search.toLowerCase());
+    const matchStatut = filtreStatut === "Tous" || s.statut === filtreStatut;
+    return matchSearch && matchStatut;
   });
 
-  const kpis = [
-    { label: "Sessions planifiées", value: "5", color: "var(--color-info)", bg: "var(--color-info-bg)" },
-    { label: "En cours", value: "0", color: "var(--color-success)", bg: "var(--color-success-bg)" },
-    { label: "Terminées", value: "0", color: "var(--muted-foreground)", bg: "var(--muted)" },
-    { label: "Stagiaires inscrits", value: "15", color: "var(--brand-gold)", bg: "oklch(0.97 0.04 85)" },
-  ];
+  const total = sessions?.length ?? 0;
+  const planifiees = sessions?.filter(s => s.statut === "Planifiée").length ?? 0;
+  const enCours = sessions?.filter(s => s.statut === "En cours").length ?? 0;
+  const terminees = sessions?.filter(s => s.statut === "Terminée").length ?? 0;
+  const totalInscrits = sessions?.reduce((sum, s) => sum + (s.nbInscrits ?? 0), 0) ?? 0;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="p-6 space-y-6 max-w-screen-xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "var(--color-info-bg)" }}>
-            <CalendarDays className="w-4.5 h-4.5" style={{ color: "var(--color-info)" }} />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">Sessions</h1>
-            <p className="text-xs text-muted-foreground">{mockSessions.length} sessions</p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Sessions de formation</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {total} session{total > 1 ? "s" : ""} · {totalInscrits} stagiaire{totalInscrits > 1 ? "s" : ""} inscrit{totalInscrits > 1 ? "s" : ""}
+          </p>
         </div>
-        <Button className="text-sm font-semibold gap-2" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
-          <Plus className="w-4 h-4" /> Nouvelle session
-        </Button>
+        <button
+          onClick={() => setShowCreate(true)}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          style={{ backgroundColor: "var(--brand-navy)" }}
+        >
+          <Plus className="w-4 h-4" />
+          Nouvelle session
+        </button>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {kpis.map((k) => (
-          <div key={k.label} className="bg-card rounded-xl border border-border p-4" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-            <div className="text-2xl font-bold mb-1" style={{ color: k.color }}>{k.value}</div>
-            <div className="text-xs text-muted-foreground">{k.label}</div>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Total sessions", value: total, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
+          { label: "Planifiées", value: planifiees, color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+          { label: "En cours", value: enCours, color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
+          { label: "Terminées", value: terminees, color: "oklch(0.40 0.12 270)", bg: "oklch(0.96 0.04 270)" },
+        ].map(kpi => (
+          <div key={kpi.label} className="rounded-2xl p-4 flex items-center gap-3"
+            style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: kpi.bg }}>
+              <Calendar className="w-5 h-5" style={{ color: kpi.color }} />
+            </div>
+            <div>
+              <div className="text-xl font-bold text-foreground">{kpi.value}</div>
+              <div className="text-xs text-muted-foreground">{kpi.label}</div>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2">
-        {Object.keys(statusConfig).map((s) => {
-          const cfg = statusConfig[s];
-          const isActive = activeFilter === s;
-          return (
-            <button
-              key={s}
-              onClick={() => setActiveFilter(isActive ? null : s)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
-              style={{
-                backgroundColor: isActive ? cfg.bg : "transparent",
-                color: isActive ? cfg.color : "var(--muted-foreground)",
-                borderColor: isActive ? cfg.color : "var(--border)",
-              }}
-            >
-              {s}
-            </button>
-          );
-        })}
+      {/* Filtres */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Rechercher une session..."
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
+            style={{ borderColor: "var(--border)" }}
+          />
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {FILTRES_STATUT.map(f => {
+            const cfg = f !== "Tous" ? STATUT_CONFIG[f] : null;
+            const isActive = filtreStatut === f;
+            return (
+              <button key={f} onClick={() => setFiltreStatut(f)}
+                className="px-3 py-2 rounded-xl text-xs font-semibold transition-all border"
+                style={{
+                  backgroundColor: isActive ? (cfg?.bg ?? "var(--brand-navy)") : "transparent",
+                  color: isActive ? (cfg?.color ?? "white") : "var(--muted-foreground)",
+                  borderColor: isActive ? (cfg?.color ?? "var(--brand-navy)") : "var(--border)",
+                }}>
+                {f}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Sessions Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {filtered.map((session) => {
-          const cfg = statusConfig[session.status];
-          const fillPct = Math.round((session.inscrits / session.capacite) * 100);
-          const formColor = formationColors[session.formation] || "var(--brand-navy)";
+      {/* Liste */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="rounded-2xl h-48 animate-pulse" style={{ backgroundColor: "var(--muted)" }} />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="py-20 text-center">
+          <Calendar className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-30" />
+          <p className="text-base font-semibold text-foreground">Aucune session trouvée</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {search || filtreStatut !== "Tous"
+              ? "Modifiez vos filtres de recherche"
+              : "Créez votre première session de formation"}
+          </p>
+          {!search && filtreStatut === "Tous" && (
+            <button onClick={() => setShowCreate(true)}
+              className="mt-4 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
+              style={{ backgroundColor: "var(--brand-navy)" }}>
+              + Créer une session
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map(session => {
+            const cfg = STATUT_CONFIG[session.statut] ?? STATUT_CONFIG["Planifiée"];
+            const StatusIcon = cfg.icon;
+            const nbInscrits = session.nbInscrits ?? 0;
+            const tauxRemplissage = Math.round((nbInscrits / session.capaciteMax) * 100);
+            const isComplet = nbInscrits >= session.capaciteMax;
 
-          return (
-            <div
-              key={session.id}
-              className="bg-card rounded-xl border border-border p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: `${formColor}15` }}
-                  >
-                    <BookOpen className="w-4 h-4" style={{ color: formColor }} />
+            return (
+              <div key={session.id} onClick={() => setSelectedId(session.id)}
+                className="rounded-2xl p-5 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col gap-4"
+                style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
+
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-sm text-foreground line-clamp-2">{session.titre}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{session.typeFormation}</p>
                   </div>
-                  <div>
-                    <div className="font-semibold text-sm text-foreground">{session.formation}</div>
-                    <div className="text-xs text-muted-foreground">{session.code}</div>
-                  </div>
-                </div>
-                <span
-                  className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold flex-shrink-0"
-                  style={{ backgroundColor: cfg.bg, color: cfg.color }}
-                >
-                  {session.status}
-                </span>
-              </div>
-
-              {/* Details */}
-              <div className="space-y-1.5 mb-4">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-                  {session.dateDebut} → {session.dateFin}
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                  {session.lieu}
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Users className="w-3.5 h-3.5 flex-shrink-0" />
-                  {session.inscrits} / {session.capacite} inscrits
-                </div>
-              </div>
-
-              {/* Progress bar */}
-              <div className="mb-4">
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-muted-foreground">Remplissage</span>
-                  <span className="font-semibold" style={{
-                    color: fillPct >= 85 ? "var(--color-success)" : fillPct >= 50 ? "var(--color-warning)" : "var(--muted-foreground)"
-                  }}>
-                    {fillPct}%
+                  <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold flex-shrink-0"
+                    style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+                    <StatusIcon className="w-3 h-3" />
+                    {session.statut}
                   </span>
                 </div>
-                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${fillPct}%`,
-                      backgroundColor: fillPct >= 85 ? "var(--color-success)" : fillPct >= 50 ? "var(--color-warning)" : "var(--brand-navy)",
-                    }}
-                  />
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{formatDate(session.dateDebut)} → {formatDateLong(session.dateFin)}</span>
+                  </div>
+                  {session.heureDebut && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Clock className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{session.heureDebut} — {session.heureFin}</span>
+                    </div>
+                  )}
+                  {session.lieu && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span className="truncate">{session.lieu}</span>
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* Footer */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Formateur : {session.formateur}</span>
-                <button
-                  className="flex items-center gap-1 text-xs font-medium transition-colors px-2 py-1 rounded-lg"
-                  style={{ color: "var(--brand-navy)" }}
-                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = "oklch(0.27 0.08 255 / 0.08)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = "transparent"; }}
-                >
-                  Détails <ChevronRight className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <Users className="w-3.5 h-3.5" />
+                      <span>{nbInscrits} / {session.capaciteMax} inscrits</span>
+                    </div>
+                    <span className="font-semibold"
+                      style={{ color: isComplet ? "var(--color-danger)" : tauxRemplissage >= 80 ? "var(--color-warning)" : "oklch(0.40 0.15 145)" }}>
+                      {tauxRemplissage}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: "var(--muted)" }}>
+                    <div className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${Math.min(tauxRemplissage, 100)}%`,
+                        backgroundColor: isComplet ? "var(--color-danger)" :
+                          tauxRemplissage >= 80 ? "var(--color-warning)" : "oklch(0.40 0.15 145)",
+                      }} />
+                  </div>
+                </div>
 
-      {filtered.length === 0 && (
-        <div className="py-16 text-center text-muted-foreground">
-          <CalendarDays className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Aucune session trouvée</p>
+                {session.formateur && (
+                  <div className="text-xs text-muted-foreground border-t pt-3" style={{ borderColor: "var(--border)" }}>
+                    Formateur : <span className="font-medium text-foreground">{session.formateur}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
+      )}
+
+      <SessionFormModal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        onSuccess={() => utils.sessions.list.invalidate()}
+      />
+
+      {selectedId && (
+        <SessionSlideOver
+          sessionId={selectedId}
+          onClose={() => setSelectedId(null)}
+          onDeleted={() => {
+            setSelectedId(null);
+            utils.sessions.list.invalidate();
+          }}
+        />
       )}
     </div>
   );

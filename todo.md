@@ -95,7 +95,7 @@
 - [ ] Modal création session : titre, type, dates, lieu, formateur, capacité max
 - [ ] Modal inscription : sélectionner stagiaires depuis la liste DB
 - [ ] SlideOver session : détails + liste des inscrits + gestion présences
-- [ ] Tests vitest pour les procédures sessions
+- [x] Tests vitest pour les procédures sessions (4 tests)
 
 ## Phase 7 — Dashboard temps réel
 
@@ -109,3 +109,12 @@
 - [x] Graphique stagiaires par financement (BarChart)
 - [x] Alertes intelligentes (prospects à relancer aujourd'hui)
 - [x] Tests vitest pour les procédures dashboard (4 tests)
+
+## Phase 8 — Page Sessions complète
+
+- [x] Modal "Nouvelle session" : titre, type formation, dates, heures, lieu, formateur, capacité max, statut
+- [x] SessionSlideOver : détail session, liste inscrits, marquage présences
+- [x] Modal inscription stagiaire dans une session (sélecteur depuis liste stagiaires)
+- [x] Page Sessions branchée sur tRPC (liste, création, mise à jour statut)
+- [x] Barre de remplissage visuelle (nb inscrits / capacité max)
+- [x] Tests vitest pour les procédures sessions (4 tests)
