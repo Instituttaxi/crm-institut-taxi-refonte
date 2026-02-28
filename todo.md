@@ -118,3 +118,12 @@
 - [x] Page Sessions branchée sur tRPC (liste, création, mise à jour statut)
 - [x] Barre de remplissage visuelle (nb inscrits / capacité max)
 - [x] Tests vitest pour les procédures sessions (4 tests)
+
+## Phase 9 — Sessions dans fiche stagiaire
+
+- [x] Procédure tRPC stagiaires.getSessions (sessions d'un stagiaire)
+- [x] Procédure tRPC stagiaires.sessionsDisponibles (sessions où il n'est pas encore inscrit)
+- [x] Onglet "Sessions" dans StagiaireSlideOver : liste des sessions inscrites
+- [x] Bouton "Inscrire à une session" → sélecteur de sessions disponibles
+- [x] Affichage statut présence par session (Inscrit / Présent / Absent)
+- [x] Tests vitest pour la procédure stagiaires.getSessions (38 tests au total)

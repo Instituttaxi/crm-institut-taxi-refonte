@@ -1,10 +1,12 @@
 import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
-  Plus, Edit2, Check, X, ChevronDown, AlertCircle, History
+  Plus, Edit2, Check, X, ChevronDown, AlertCircle, History,
+  CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
 
 export interface Stagiaire {
   id: number;
@@ -53,7 +55,8 @@ interface StagiaireSlideOverProps {
 }
 
 export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement">("infos");
+  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions">("infos");
+  const [showInscriptionModal, setShowInscriptionModal] = useState(false);
   const [statutCMA, setStatutCMA] = useState(stagiaire?.statutCMA || "Non initié");
   const [showCMAStatuts, setShowCMAStatuts] = useState(false);
   const [showAddPaiement, setShowAddPaiement] = useState(false);
@@ -67,6 +70,28 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
     { date: "24/02/2026", montant: 500, mode: "Virement", ref: "VIR-001" },
   ]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
+
+  // tRPC queries pour les sessions
+  const { data: sessionsDuStagiaire, isLoading: loadingSessions, refetch: refetchSessions } =
+    trpc.stagiaires.getSessions.useQuery(
+      { stagiaireId: stagiaire?.id ?? 0 },
+      { enabled: !!stagiaire && activeTab === "sessions" }
+    );
+
+  const { data: sessionsDisponibles, isLoading: loadingDispo } =
+    trpc.stagiaires.sessionsDisponibles.useQuery(
+      { stagiaireId: stagiaire?.id ?? 0 },
+      { enabled: !!stagiaire && showInscriptionModal }
+    );
+
+  const inscrireMutation = trpc.sessions.inscrire.useMutation({
+    onSuccess: () => {
+      toast.success("Stagiaire inscrit à la session !");
+      setShowInscriptionModal(false);
+      refetchSessions();
+    },
+    onError: () => toast.error("Erreur lors de l'inscription"),
+  });
 
   if (!stagiaire) return null;
 
@@ -130,18 +155,18 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border px-5 flex-shrink-0">
-        {(["infos", "cma", "financement"] as const).map((tab) => (
+      <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
+        {(["infos", "cma", "financement", "sessions"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className="px-3 py-2.5 text-xs font-semibold capitalize border-b-2 -mb-px transition-all"
+            className="px-3 py-2.5 text-xs font-semibold capitalize border-b-2 -mb-px transition-all whitespace-nowrap"
             style={{
               borderColor: activeTab === tab ? "var(--brand-navy)" : "transparent",
               color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
             }}
           >
-            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : "Financement"}
+            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "financement" ? "Financement" : "Sessions"}
           </button>
         ))}
       </div>
@@ -348,6 +373,138 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
                 </div>
               )}
             </div>
+          </>
+        )}
+        {/* ── SESSIONS ── */}
+        {activeTab === "sessions" && (
+          <>
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sessions de formation</h4>
+              <button
+                onClick={() => setShowInscriptionModal(true)}
+                className="text-xs font-medium flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition-colors"
+                style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+              >
+                <Plus className="w-3 h-3" /> Inscrire
+              </button>
+            </div>
+
+            {loadingSessions ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin" style={{ color: "var(--brand-navy)" }} />
+              </div>
+            ) : !sessionsDuStagiaire || sessionsDuStagiaire.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-center">
+                <CalendarDays className="w-10 h-10 mb-3" style={{ color: "var(--muted-foreground)" }} />
+                <p className="text-sm font-medium text-foreground">Aucune session</p>
+                <p className="text-xs text-muted-foreground mt-1">Ce stagiaire n'est inscrit à aucune session.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sessionsDuStagiaire.map(({ inscription, session }) => {
+                  const statutColor = inscription.present
+                    ? "oklch(0.40 0.15 145)"
+                    : inscription.statutPresence === "Absent"
+                    ? "oklch(0.45 0.20 25)"
+                    : "oklch(0.40 0.15 240)";
+                  const statutBg = inscription.present
+                    ? "oklch(0.96 0.04 145)"
+                    : inscription.statutPresence === "Absent"
+                    ? "oklch(0.97 0.04 25)"
+                    : "oklch(0.96 0.04 240)";
+                  return (
+                    <div key={inscription.id} className="bg-muted/40 rounded-xl p-4">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">{session.titre}</p>
+                          <p className="text-xs text-muted-foreground">{session.typeFormation}</p>
+                        </div>
+                        <span
+                          className="px-2 py-0.5 rounded-full text-xs font-semibold flex-shrink-0"
+                          style={{ backgroundColor: statutBg, color: statutColor }}
+                        >
+                          {inscription.statutPresence || "Inscrit"}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <CalendarDays className="w-3 h-3" />
+                          {new Date(session.dateDebut).toLocaleDateString("fr-FR")} → {new Date(session.dateFin).toLocaleDateString("fr-FR")}
+                        </span>
+                        {session.lieu && (
+                          <span className="flex items-center gap-1">
+                            <MapPinIcon className="w-3 h-3" />
+                            {session.lieu}
+                          </span>
+                        )}
+                        {session.formateur && (
+                          <span className="flex items-center gap-1">
+                            <User className="w-3 h-3" />
+                            {session.formateur}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Modal inscription */}
+            {showInscriptionModal && (
+              <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                <div className="absolute inset-0 bg-black/40" onClick={() => setShowInscriptionModal(false)} />
+                <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-md p-6 z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-bold text-foreground">Inscrire à une session</h3>
+                    <button onClick={() => setShowInscriptionModal(false)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted">
+                      <X className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  </div>
+
+                  {loadingDispo ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-5 h-5 animate-spin" style={{ color: "var(--brand-navy)" }} />
+                    </div>
+                  ) : !sessionsDisponibles || sessionsDisponibles.length === 0 ? (
+                    <div className="text-center py-6">
+                      <CalendarDays className="w-8 h-8 mx-auto mb-2" style={{ color: "var(--muted-foreground)" }} />
+                      <p className="text-sm text-muted-foreground">Aucune session disponible.<br />Ce stagiaire est déjà inscrit à toutes les sessions.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                      {sessionsDisponibles.map(session => (
+                        <button
+                          key={session.id}
+                          onClick={() => inscrireMutation.mutate({ sessionId: session.id, stagiaireId: stagiaire.id })}
+                          disabled={inscrireMutation.isPending}
+                          className="w-full text-left p-3 rounded-xl border border-border hover:border-blue-300 hover:bg-blue-50 transition-all"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-semibold text-foreground">{session.titre}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(session.dateDebut).toLocaleDateString("fr-FR")} → {new Date(session.dateFin).toLocaleDateString("fr-FR")}
+                                {session.lieu ? ` · ${session.lieu}` : ""}
+                              </p>
+                            </div>
+                            <span
+                              className="text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0"
+                              style={{
+                                backgroundColor: session.statut === "En cours" ? "oklch(0.96 0.04 145)" : "oklch(0.96 0.04 240)",
+                                color: session.statut === "En cours" ? "oklch(0.40 0.15 145)" : "oklch(0.40 0.15 240)",
+                              }}
+                            >
+                              {session.statut}
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

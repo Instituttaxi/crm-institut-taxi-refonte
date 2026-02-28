@@ -362,3 +362,31 @@ export async function countInscriptionsBySession(sessionId: number): Promise<num
   const rows = await db.select().from(inscriptionsSessions).where(eq(inscriptionsSessions.sessionId, sessionId));
   return rows.length;
 }
+
+export async function getSessionsByStagiaire(stagiaireId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    inscription: inscriptionsSessions,
+    session: sessions,
+  })
+    .from(inscriptionsSessions)
+    .innerJoin(sessions, eq(inscriptionsSessions.sessionId, sessions.id))
+    .where(eq(inscriptionsSessions.stagiaireId, stagiaireId))
+    .orderBy(desc(sessions.dateDebut));
+}
+
+export async function listSessionsDisponibles(stagiaireId: number) {
+  // Retourne les sessions où le stagiaire n'est pas encore inscrit
+  const db = await getDb();
+  if (!db) return [];
+  // Récupérer les IDs des sessions où il est déjà inscrit
+  const inscriptions = await db.select({ sessionId: inscriptionsSessions.sessionId })
+    .from(inscriptionsSessions)
+    .where(eq(inscriptionsSessions.stagiaireId, stagiaireId));
+  const inscritIds = inscriptions.map(i => i.sessionId);
+  // Récupérer toutes les sessions
+  const toutes = await db.select().from(sessions).orderBy(desc(sessions.dateDebut));
+  // Filtrer côté JS pour éviter une requête NOT IN complexe
+  return toutes.filter(s => !inscritIds.includes(s.id));
+}

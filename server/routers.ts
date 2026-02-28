@@ -9,6 +9,7 @@ import {
   listPaiementsByStagiaire, createPaiement, sumPaiementsByStagiaire,
   listSessions, createSession, updateSession, deleteSession, getSessionById,
   listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
+  getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
 } from "./db";
 
@@ -218,6 +219,18 @@ export const appRouter = router({
       .input(z.object({ stagiaireId: z.number() }))
       .query(async ({ input }) => {
         return listPaiementsByStagiaire(input.stagiaireId);
+      }),
+
+    getSessions: protectedProcedure
+      .input(z.object({ stagiaireId: z.number() }))
+      .query(async ({ input }) => {
+        return getSessionsByStagiaire(input.stagiaireId);
+      }),
+
+    sessionsDisponibles: protectedProcedure
+      .input(z.object({ stagiaireId: z.number() }))
+      .query(async ({ input }) => {
+        return listSessionsDisponibles(input.stagiaireId);
       }),
 
     delete: protectedProcedure
