@@ -7,6 +7,9 @@ import {
   listProspects, createProspect, updateProspect, deleteProspect, getProspectById,
   listStagiaires, createStagiaire, updateStagiaire, deleteStagiaire, getStagiaireById,
   listPaiementsByStagiaire, createPaiement, sumPaiementsByStagiaire,
+  listSessions, createSession, updateSession, deleteSession, getSessionById,
+  listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
+  getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
 } from "./db";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
@@ -244,6 +247,108 @@ export const appRouter = router({
   }),
 
   // ─── Recherche globale ────────────────────────────────────────────────────────
+  // ─── Dashboard ────────────────────────────────────────────────────────
+  dashboard: router({
+    stats: protectedProcedure.query(async () => getDashboardStats()),
+    recentActivity: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }))
+      .query(async ({ input }) => getRecentActivity(input.limit ?? 10)),
+    prospectsParStatut: protectedProcedure.query(async () => getProspectsParStatut()),
+    stagiairesParFinancement: protectedProcedure.query(async () => getStagiairesParFinancement()),
+    alertesRelances: protectedProcedure.query(async () => getProspectsSansRelance()),
+  }),
+
+  // ─── Sessions ────────────────────────────────────────────────────────
+  sessions: router({
+    list: protectedProcedure.query(async () => {
+      const rows = await listSessions();
+      const withCount = await Promise.all(rows.map(async s => ({
+        ...s,
+        nbInscrits: await countInscriptionsBySession(s.id),
+      })));
+      return withCount;
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        titre: z.string().min(1),
+        typeFormation: z.string().min(1),
+        dateDebut: z.string(),
+        dateFin: z.string(),
+        heureDebut: z.string().optional(),
+        heureFin: z.string().optional(),
+        lieu: z.string().optional(),
+        formateur: z.string().optional(),
+        capaciteMax: z.number().default(12),
+        statut: z.string().default("Planifiée"),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return createSession({
+          ...input,
+          lieu: input.lieu ?? null,
+          formateur: input.formateur ?? null,
+          notes: input.notes ?? null,
+        });
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        data: z.object({
+          titre: z.string().optional(),
+          typeFormation: z.string().optional(),
+          dateDebut: z.string().optional(),
+          dateFin: z.string().optional(),
+          heureDebut: z.string().optional(),
+          heureFin: z.string().optional(),
+          lieu: z.string().optional(),
+          formateur: z.string().optional(),
+          capaciteMax: z.number().optional(),
+          statut: z.string().optional(),
+          notes: z.string().optional(),
+        }),
+      }))
+      .mutation(async ({ input }) => {
+        await updateSession(input.id, input.data);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteSession(input.id);
+        return { success: true };
+      }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const s = await getSessionById(input.id);
+        if (!s) return null;
+        const inscrits = await listInscriptionsBySession(s.id);
+        return { ...s, inscrits };
+      }),
+
+    inscrire: protectedProcedure
+      .input(z.object({ sessionId: z.number(), stagiaireId: z.number() }))
+      .mutation(async ({ input }) => inscrireStagiaire({ ...input, present: false, statutPresence: "Inscrit" })),
+
+    marquerPresence: protectedProcedure
+      .input(z.object({ inscriptionId: z.number(), present: z.boolean(), statutPresence: z.string() }))
+      .mutation(async ({ input }) => {
+        await updatePresence(input.inscriptionId, input.present, input.statutPresence);
+        return { success: true };
+      }),
+
+    desinscrire: protectedProcedure
+      .input(z.object({ inscriptionId: z.number() }))
+      .mutation(async ({ input }) => {
+        await desinscrireStagiaire(input.inscriptionId);
+        return { success: true };
+      }),
+  }),
+
   search: router({
     global: protectedProcedure
       .input(z.object({ query: z.string().min(2).max(100) }))

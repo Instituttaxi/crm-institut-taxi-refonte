@@ -1,331 +1,274 @@
-import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
 import {
-  UserSearch,
-  Users,
-  CalendarDays,
-  FileText,
-  TrendingUp,
-  TrendingDown,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  BarChart3,
-  Trophy,
-  Zap,
+  Users, TrendingUp, Award, AlertTriangle,
+  ArrowUpRight, ArrowDownRight, Minus, UserPlus, GraduationCap,
+  Phone, Calendar, UserCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Cell,
+  BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 
-// Mock data — will be replaced by tRPC queries
-const kpiData = [
-  {
-    label: "Prospects actifs",
-    value: "3",
-    trend: "+2",
-    trendUp: true,
-    icon: UserSearch,
-    color: "var(--color-info)",
-    bgColor: "var(--color-info-bg)",
-  },
-  {
-    label: "Signés ce mois",
-    value: "6",
-    trend: "+6",
-    trendUp: true,
-    icon: CheckCircle2,
-    color: "var(--color-success)",
-    bgColor: "var(--color-success-bg)",
-  },
-  {
-    label: "Stagiaires ce mois",
-    value: "15",
-    trend: "+15",
-    trendUp: true,
-    icon: Users,
-    color: "var(--brand-gold)",
-    bgColor: "oklch(0.97 0.04 85)",
-  },
-  {
-    label: "Sessions en cours",
-    value: "0",
-    trend: "0",
-    trendUp: false,
-    icon: CalendarDays,
-    color: "var(--color-warning)",
-    bgColor: "var(--color-warning-bg)",
-  },
-  {
-    label: "Documents générés",
-    value: "46",
-    trend: "+12",
-    trendUp: true,
-    icon: FileText,
-    color: "oklch(0.55 0.15 300)",
-    bgColor: "oklch(0.96 0.04 300)",
-  },
-];
+function formatEuro(n: number) {
+  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+}
 
-const inscriptionsData = [
-  { month: "Sep", inscriptions: 0 },
-  { month: "Oct", inscriptions: 2 },
-  { month: "Nov", inscriptions: 1 },
-  { month: "Déc", inscriptions: 3 },
-  { month: "Jan", inscriptions: 4 },
-  { month: "Fév", inscriptions: 15 },
-];
+function timeAgo(date: Date | string) {
+  const d = new Date(date);
+  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return "À l'instant";
+  if (diff < 3600) return `Il y a ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `Il y a ${Math.floor(diff / 3600)} h`;
+  return `Il y a ${Math.floor(diff / 86400)} j`;
+}
 
-const formationsData = [
-  { name: "Init. Taxi", ca: 8100, color: "var(--brand-navy)" },
-  { name: "Init. VTC", ca: 2700, color: "var(--brand-gold)" },
-  { name: "FCO Taxi", ca: 1145, color: "oklch(0.55 0.15 145)" },
-  { name: "Passerelle", ca: 600, color: "oklch(0.55 0.15 240)" },
-];
+function KpiCard({ icon: Icon, label, value, sub, trend, color, bg }: {
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  label: string; value: string | number; sub?: string;
+  trend?: "up" | "down" | "flat"; color: string; bg: string;
+}) {
+  const TrendIcon = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : Minus;
+  const trendColor = trend === "up" ? "oklch(0.40 0.15 145)" : trend === "down" ? "oklch(0.45 0.20 25)" : "oklch(0.55 0 0)";
+  return (
+    <div className="rounded-2xl p-5 flex flex-col gap-3" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+      <div className="flex items-center justify-between">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: bg }}>
+          <Icon className="w-5 h-5" style={{ color }} />
+        </div>
+        {trend && (
+          <div className="flex items-center gap-1 text-xs font-semibold" style={{ color: trendColor }}>
+            <TrendIcon className="w-3.5 h-3.5" />{sub}
+          </div>
+        )}
+      </div>
+      <div>
+        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <div className="text-sm text-muted-foreground mt-0.5">{label}</div>
+      </div>
+    </div>
+  );
+}
 
-const tabs = ["Vue générale", "Sessions", "Stagiaires", "Finances"];
+const STATUT_COLORS: Record<string, string> = {
+  "Nouveau": "#94a3b8", "Contacté": "#3b82f6", "Intéressé": "#8b5cf6",
+  "Inscrit": "#22c55e", "Perdu": "#ef4444", "Archivé": "#6b7280",
+};
+const FINANCEMENT_COLORS: Record<string, string> = {
+  "CPF": "#3b82f6", "Pôle Emploi": "#f59e0b", "Autofinancement": "#22c55e",
+  "OPCO": "#8b5cf6", "Autre": "#94a3b8",
+};
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState("Vue générale");
+  const [, navigate] = useLocation();
+  const { data: stats, isLoading: loadingStats } = trpc.dashboard.stats.useQuery();
+  const { data: activity, isLoading: loadingActivity } = trpc.dashboard.recentActivity.useQuery({ limit: 8 });
+  const { data: prospectsStatut } = trpc.dashboard.prospectsParStatut.useQuery();
+  const { data: stagiairesFinancement } = trpc.dashboard.stagiairesParFinancement.useQuery();
+  const { data: alertes } = trpc.dashboard.alertesRelances.useQuery();
+
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Page Header */}
+    <div className="p-6 space-y-6 max-w-screen-xl mx-auto">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-          </p>
+          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+          <p className="text-sm text-muted-foreground mt-0.5 capitalize">{today}</p>
         </div>
-        <Link href="/stagiaires">
-          <Button
-            className="text-sm font-semibold"
-            style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
-          >
-            + Nouveau stagiaire
-          </Button>
-        </Link>
+        <button
+          onClick={() => navigate("/stagiaires")}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          style={{ backgroundColor: "var(--brand-navy)" }}
+        >
+          <UserPlus className="w-4 h-4" />
+          + Nouveau stagiaire
+        </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {kpiData.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div
-              key={kpi.label}
-              className="bg-card rounded-xl p-4 border border-border transition-all duration-200 hover:-translate-y-0.5"
-              style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div
-                  className="w-9 h-9 rounded-lg flex items-center justify-center"
-                  style={{ backgroundColor: kpi.bgColor }}
-                >
-                  <Icon className="w-4.5 h-4.5" style={{ color: kpi.color }} />
-                </div>
-                <div
-                  className="flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-full"
-                  style={{
-                    backgroundColor: kpi.trendUp ? "var(--color-success-bg)" : "var(--color-warning-bg)",
-                    color: kpi.trendUp ? "var(--color-success)" : "var(--color-warning)",
-                  }}
-                >
-                  {kpi.trendUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                  {kpi.trend}
-                </div>
-              </div>
-              <div className="text-2xl font-bold text-foreground">{kpi.value}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">{kpi.label}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className="px-4 py-2 text-sm font-medium transition-all duration-150 border-b-2 -mb-px"
-            style={{
-              borderColor: activeTab === tab ? "var(--brand-navy)" : "transparent",
-              color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
-            }}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === "Vue générale" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Analyse stratégique */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4" style={{ color: "var(--brand-gold)" }} />
-                  <h3 className="font-semibold text-sm text-foreground">Analyse stratégique</h3>
-                </div>
-                <button
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
-                  style={{ backgroundColor: "var(--muted)", color: "var(--muted-foreground)" }}
-                >
-                  Sessions <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: "var(--color-danger-bg)" }}>
-                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: "var(--color-danger)" }} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold" style={{ color: "var(--color-danger)" }}>Urgences sessions</div>
-                    <div className="text-xs text-muted-foreground">Aucun élément</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: "var(--color-success-bg)" }}>
-                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: "var(--color-success)" }} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold" style={{ color: "var(--color-success)" }}>Sessions quasi pleines (&gt; 85%)</div>
-                    <div className="text-xs text-muted-foreground">Aucun élément</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: "var(--color-warning-bg)" }}>
-                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: "var(--color-warning)" }} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold" style={{ color: "var(--color-warning)" }}>Argent à sécuriser</div>
-                    <div className="text-xs text-muted-foreground">Bientôt</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: "var(--muted)" }}>
-                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: "var(--muted-foreground)" }} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-foreground">Relances prioritaires</div>
-                    <div className="text-xs text-muted-foreground">Bientôt</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Inscriptions chart */}
-            <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-              <div className="flex items-center gap-2 mb-4">
-                <BarChart3 className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
-                <h3 className="font-semibold text-sm text-foreground">Inscriptions — 6 derniers mois</h3>
-              </div>
-              <ResponsiveContainer width="100%" height={160}>
-                <AreaChart data={inscriptionsData} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-                  <defs>
-                    <linearGradient id="inscGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="oklch(0.27 0.08 255)" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="oklch(0.27 0.08 255)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.93 0 0)" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "oklch(0.57 0 0)" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "oklch(0.57 0 0)" }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid oklch(0.93 0 0)",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      boxShadow: "0 4px 6px oklch(0 0 0 / 0.08)",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="inscriptions"
-                    stroke="oklch(0.27 0.08 255)"
-                    strokeWidth={2}
-                    fill="url(#inscGradient)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Right column */}
-          <div className="space-y-4">
-            {/* Top formations */}
-            <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-              <div className="flex items-center gap-2 mb-4">
-                <Trophy className="w-4 h-4" style={{ color: "var(--brand-gold)" }} />
-                <h3 className="font-semibold text-sm text-foreground">Top formations</h3>
-              </div>
-              <ResponsiveContainer width="100%" height={140}>
-                <BarChart data={formationsData} margin={{ top: 0, right: 0, bottom: 0, left: -30 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.93 0 0)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: "oklch(0.57 0 0)" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "oklch(0.57 0 0)" }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid oklch(0.93 0 0)",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                    }}
-                    formatter={(v) => [`${v} €`, "CA"]}
-                  />
-                  <Bar dataKey="ca" radius={[4, 4, 0, 0]}>
-                    {formationsData.map((entry, index) => (
-                      <Cell key={index} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Quick stats */}
-            <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-              <h3 className="font-semibold text-sm text-foreground mb-4">Résumé financier</h3>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">CA encaissé</span>
-                  <span className="text-sm font-bold" style={{ color: "var(--color-success)" }}>9 590 €</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Facturation totale</span>
-                  <span className="text-sm font-semibold text-foreground">15 439 €</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Impayés</span>
-                  <span className="text-sm font-bold" style={{ color: "var(--color-danger)" }}>−2 661 €</span>
-                </div>
-                <div className="h-px bg-border my-1" />
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-foreground">CA potentiel</span>
-                  <span className="text-sm font-bold" style={{ color: "var(--brand-navy)" }}>39 000 €</span>
-                </div>
-              </div>
-            </div>
-          </div>
+      {loadingStats ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="rounded-2xl p-5 h-28 animate-pulse" style={{ backgroundColor: "var(--muted)" }} />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard icon={Users} label="Prospects actifs" value={stats?.prospectsActifs ?? 0}
+            sub={`+${stats?.nouveauxProspectsMois ?? 0} ce mois`} trend="up"
+            color="oklch(0.40 0.15 240)" bg="oklch(0.96 0.04 240)" />
+          <KpiCard icon={GraduationCap} label="Stagiaires inscrits" value={stats?.totalStagiaires ?? 0}
+            sub={`+${stats?.nouveauxStagiairesMois ?? 0} ce mois`} trend="up"
+            color="oklch(0.40 0.15 145)" bg="oklch(0.94 0.05 145)" />
+          <KpiCard icon={TrendingUp} label="CA encaissé" value={formatEuro(stats?.caEncaisse ?? 0)}
+            sub={`/ ${formatEuro(stats?.caTotal ?? 0)} total`} trend="flat"
+            color="oklch(0.50 0.17 70)" bg="oklch(0.97 0.04 70)" />
+          <KpiCard icon={Award} label="CMA validés" value={stats?.cmaValides ?? 0}
+            sub={`${stats?.cmaEnAttente ?? 0} en attente`}
+            trend={stats?.cmaEnAttente ? "down" : "flat"}
+            color="oklch(0.40 0.12 270)" bg="oklch(0.96 0.04 270)" />
         </div>
       )}
 
-      {activeTab !== "Vue générale" && (
-        <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <div className="text-center">
-            <BarChart3 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">Contenu de l'onglet "{activeTab}" à venir</p>
+      {/* Graphiques */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl p-5" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+          <h2 className="text-sm font-semibold text-foreground mb-4">Prospects par statut</h2>
+          {prospectsStatut && prospectsStatut.length > 0 ? (
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie data={prospectsStatut} dataKey="count" nameKey="statut"
+                  cx="50%" cy="50%" outerRadius={75} innerRadius={45} paddingAngle={3}>
+                  {prospectsStatut.map((entry, i) => (
+                    <Cell key={i} fill={STATUT_COLORS[entry.statut] ?? "#94a3b8"} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend iconType="circle" iconSize={8} />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[200px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <div className="w-8 h-8 opacity-20">★</div>
+              Aucun prospect enregistré
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl p-5" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+          <h2 className="text-sm font-semibold text-foreground mb-4">Stagiaires par financement</h2>
+          {stagiairesFinancement && stagiairesFinancement.length > 0 ? (
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={stagiairesFinancement} barSize={28}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="financement" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" name="Stagiaires" radius={[6, 6, 0, 0]}>
+                  {stagiairesFinancement.map((entry, i) => (
+                    <Cell key={i} fill={FINANCEMENT_COLORS[entry.financement] ?? "#94a3b8"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[200px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <div className="w-8 h-8 opacity-20">★</div>
+              Aucun stagiaire enregistré
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Activités récentes + Alertes */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Activités récentes */}
+        <div className="lg:col-span-2 rounded-2xl p-5" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-foreground">Activités récentes</h2>
+            <span className="text-xs text-muted-foreground">Derniers ajouts</span>
+          </div>
+          {loadingActivity ? (
+            <div className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-10 rounded-lg animate-pulse" style={{ backgroundColor: "var(--muted)" }} />
+              ))}
+            </div>
+          ) : activity && activity.length > 0 ? (
+            <div className="space-y-1">
+              {activity.map((item, i) => {
+                const isProspect = item.type === "prospect";
+                const Icon = isProspect ? UserPlus : GraduationCap;
+                const color = isProspect ? "oklch(0.40 0.15 240)" : "oklch(0.40 0.15 145)";
+                const bg = isProspect ? "oklch(0.96 0.04 240)" : "oklch(0.94 0.05 145)";
+                return (
+                  <div key={i}
+                    className="flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-colors"
+                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
+                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
+                    onClick={() => navigate(isProspect ? "/prospects" : "/stagiaires")}
+                  >
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
+                      <Icon className="w-4 h-4" style={{ color }} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-foreground truncate">{item.name}</div>
+                      <div className="text-xs text-muted-foreground truncate">{item.detail}</div>
+                    </div>
+                    <div className="flex-shrink-0 text-xs text-muted-foreground">{timeAgo(item.date)}</div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-10 text-center">
+              <div className="text-4xl mb-2 opacity-20">🎓</div>
+              <p className="text-sm text-muted-foreground">Aucune activité récente.</p>
+              <p className="text-xs text-muted-foreground mt-1">Ajoutez vos premiers prospects ou stagiaires !</p>
+            </div>
+          )}
+        </div>
+
+        {/* Alertes relances */}
+        <div className="rounded-2xl p-5 flex flex-col gap-3" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center gap-2 mb-1">
+            <AlertTriangle className="w-4 h-4" style={{ color: "oklch(0.50 0.17 70)" }} />
+            <h2 className="text-sm font-semibold text-foreground">Relances du jour</h2>
+          </div>
+          {alertes && alertes.length > 0 ? (
+            <div className="space-y-2">
+              {alertes.map((a, i) => (
+                <div key={i}
+                  className="flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer"
+                  style={{ backgroundColor: "oklch(0.97 0.04 70)" }}
+                  onClick={() => navigate("/prospects")}
+                >
+                  <Phone className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "oklch(0.50 0.17 70)" }} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-semibold text-foreground truncate">{a.name}</div>
+                    <div className="text-xs text-muted-foreground truncate">{a.phone}</div>
+                  </div>
+                </div>
+              ))}
+              <button onClick={() => navigate("/prospects")}
+                className="w-full text-xs text-center py-2 rounded-lg font-semibold"
+                style={{ color: "oklch(0.50 0.17 70)", backgroundColor: "oklch(0.97 0.04 70)" }}>
+                Voir tous les prospects →
+              </button>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center py-6 text-center">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
+                style={{ backgroundColor: "oklch(0.94 0.05 145)" }}>
+                <UserCheck className="w-5 h-5" style={{ color: "oklch(0.40 0.15 145)" }} />
+              </div>
+              <p className="text-sm font-semibold text-foreground">Tout est à jour !</p>
+              <p className="text-xs text-muted-foreground mt-1">Aucune relance urgente aujourd'hui</p>
+            </div>
+          )}
+
+          {/* Raccourcis */}
+          <div className="mt-auto pt-3 border-t space-y-1" style={{ borderColor: "var(--border)" }}>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Accès rapide</p>
+            {[
+              { label: "Nouveau prospect", href: "/prospects", icon: UserPlus },
+              { label: "Nouveau stagiaire", href: "/stagiaires", icon: GraduationCap },
+              { label: "Voir les sessions", href: "/sessions", icon: Calendar },
+            ].map(({ label, href, icon: Icon }) => (
+              <button key={href} onClick={() => navigate(href)}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left"
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
+                onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
+              >
+                <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-foreground">{label}</span>
+              </button>
+            ))}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

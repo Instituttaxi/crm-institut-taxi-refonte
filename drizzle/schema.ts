@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, json } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, json, boolean } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -88,3 +88,45 @@ export const paiementsStagiaires = mysqlTable("paiements_stagiaires", {
 
 export type PaiementStagiaire = typeof paiementsStagiaires.$inferSelect;
 export type InsertPaiementStagiaire = typeof paiementsStagiaires.$inferInsert;
+
+// ─── Sessions de formation ────────────────────────────────────────────────────────
+
+export const sessions = mysqlTable("sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  // Identification
+  titre: varchar("titre", { length: 256 }).notNull(),
+  typeFormation: varchar("typeFormation", { length: 128 }).notNull(), // "Initiale Taxi", "Initiale VTC", "FCO Taxi"...
+  // Dates
+  dateDebut: varchar("dateDebut", { length: 32 }).notNull(),
+  dateFin: varchar("dateFin", { length: 32 }).notNull(),
+  heureDebut: varchar("heureDebut", { length: 8 }).default("08:00"),
+  heureFin: varchar("heureFin", { length: 8 }).default("17:00"),
+  // Logistique
+  lieu: varchar("lieu", { length: 256 }),
+  formateur: varchar("formateur", { length: 128 }),
+  capaciteMax: int("capaciteMax").default(12).notNull(),
+  // Statut
+  statut: varchar("statut", { length: 64 }).default("Planifiée").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Session = typeof sessions.$inferSelect;
+export type InsertSession = typeof sessions.$inferInsert;
+
+// ─── Inscriptions Sessions ──────────────────────────────────────────────────────
+
+export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull().references(() => sessions.id, { onDelete: "cascade" }),
+  stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
+  // Présence
+  present: boolean("present").default(false).notNull(),
+  statutPresence: varchar("statutPresence", { length: 64 }).default("Inscrit").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type InscriptionSession = typeof inscriptionsSessions.$inferSelect;
+export type InsertInscriptionSession = typeof inscriptionsSessions.$inferInsert;

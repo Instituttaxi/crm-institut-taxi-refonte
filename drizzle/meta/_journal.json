@@ -15,6 +15,13 @@
       "when": 1772315507264,
       "tag": "0001_overrated_black_crow",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1772316080330,
+      "tag": "0002_loud_vapor",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,8 @@ import {
   prospects, InsertProspect, Prospect,
   stagiaires, InsertStagiaire, Stagiaire,
   paiementsStagiaires, InsertPaiementStagiaire,
+  sessions, InsertSession, Session,
+  inscriptionsSessions, InsertInscriptionSession,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -163,4 +165,200 @@ export async function sumPaiementsByStagiaire(stagiaireId: number): Promise<numb
   if (!db) return 0;
   const rows = await db.select().from(paiementsStagiaires).where(eq(paiementsStagiaires.stagiaireId, stagiaireId));
   return rows.reduce((sum, r) => sum + Number(r.montant), 0);
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+
+export async function getDashboardStats() {
+  const db = await getDb();
+  if (!db) return {
+    totalProspects: 0, prospectsActifs: 0, totalStagiaires: 0,
+    cmaValides: 0, cmaEnAttente: 0, caEncaisse: 0, caTotal: 0,
+    nouveauxProspectsMois: 0, nouveauxStagiairesMois: 0,
+  };
+
+  const [allProspects, allStagiaires, allPaiements] = await Promise.all([
+    db.select().from(prospects).orderBy(desc(prospects.createdAt)),
+    db.select().from(stagiaires).orderBy(desc(stagiaires.createdAt)),
+    db.select().from(paiementsStagiaires),
+  ]);
+
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const prospectsActifs = allProspects.filter(p =>
+    !["Inscrit", "Perdu", "Archivé"].includes(p.statut)
+  ).length;
+
+  const cmaValides = allStagiaires.filter(s => s.statutCMA === "Validé CMA").length;
+  const cmaEnAttente = allStagiaires.filter(s =>
+    ["En attente", "Payé traitement", "Dossier complexe"].includes(s.statutCMA ?? "")
+  ).length;
+
+  const caEncaisse = allPaiements.reduce((sum, p) => sum + Number(p.montant), 0);
+  const caTotal = allStagiaires.reduce((sum, s) => sum + Number(s.montantTotal ?? 0), 0);
+
+  const nouveauxProspectsMois = allProspects.filter(p =>
+    new Date(p.createdAt) >= startOfMonth
+  ).length;
+  const nouveauxStagiairesMois = allStagiaires.filter(s =>
+    new Date(s.createdAt) >= startOfMonth
+  ).length;
+
+  return {
+    totalProspects: allProspects.length,
+    prospectsActifs,
+    totalStagiaires: allStagiaires.length,
+    cmaValides,
+    cmaEnAttente,
+    caEncaisse,
+    caTotal,
+    nouveauxProspectsMois,
+    nouveauxStagiairesMois,
+  };
+}
+
+export async function getRecentActivity(limit = 10) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const [recentProspects, recentStagiaires] = await Promise.all([
+    db.select().from(prospects).orderBy(desc(prospects.createdAt)).limit(limit),
+    db.select().from(stagiaires).orderBy(desc(stagiaires.createdAt)).limit(limit),
+  ]);
+
+  const activities = [
+    ...recentProspects.map(p => ({
+      id: p.id,
+      type: "prospect" as const,
+      name: `${p.prenom ?? ""} ${p.nom}`.trim(),
+      detail: p.source,
+      statut: p.statut,
+      date: p.createdAt,
+    })),
+    ...recentStagiaires.map(s => ({
+      id: s.id,
+      type: "stagiaire" as const,
+      name: `${s.prenom ?? ""} ${s.nom}`.trim(),
+      detail: s.financement,
+      statut: s.statutCMA ?? "Non initié",
+      date: s.createdAt,
+    })),
+  ];
+
+  return activities
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, limit);
+}
+
+export async function getProspectsParStatut() {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select().from(prospects);
+  const counts: Record<string, number> = {};
+  for (const p of rows) {
+    counts[p.statut] = (counts[p.statut] ?? 0) + 1;
+  }
+  return Object.entries(counts).map(([statut, count]) => ({ statut, count }));
+}
+
+export async function getStagiairesParFinancement() {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select().from(stagiaires);
+  const counts: Record<string, number> = {};
+  for (const s of rows) {
+    const f = s.financement ?? "—";
+    counts[f] = (counts[f] ?? 0) + 1;
+  }
+  return Object.entries(counts).map(([financement, count]) => ({ financement, count }));
+}
+
+export async function getProspectsSansRelance() {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select().from(prospects)
+    .where(eq(prospects.relance, "Aujourd'hui"))
+    .orderBy(desc(prospects.createdAt))
+    .limit(5);
+  return rows.map(p => ({
+    id: p.id,
+    name: `${p.prenom ?? ""} ${p.nom}`.trim(),
+    phone: p.phone,
+    statut: p.statut,
+  }));
+}
+
+// ─── Sessions ─────────────────────────────────────────────────────────────────
+
+export async function listSessions(): Promise<Session[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(sessions).orderBy(desc(sessions.dateDebut));
+}
+
+export async function createSession(data: InsertSession): Promise<{ id: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(sessions).values(data);
+  return { id: Number(result[0].insertId) };
+}
+
+export async function updateSession(id: number, data: Partial<InsertSession>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(sessions).set(data).where(eq(sessions.id, id));
+}
+
+export async function deleteSession(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(sessions).where(eq(sessions.id, id));
+}
+
+export async function getSessionById(id: number): Promise<Session | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(sessions).where(eq(sessions.id, id)).limit(1);
+  return result[0];
+}
+
+// ─── Inscriptions Sessions ────────────────────────────────────────────────────
+
+export async function listInscriptionsBySession(sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    inscription: inscriptionsSessions,
+    stagiaire: stagiaires,
+  })
+    .from(inscriptionsSessions)
+    .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
+    .where(eq(inscriptionsSessions.sessionId, sessionId));
+}
+
+export async function inscrireStagiaire(data: InsertInscriptionSession): Promise<{ id: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(inscriptionsSessions).values(data);
+  return { id: Number(result[0].insertId) };
+}
+
+export async function updatePresence(id: number, present: boolean, statutPresence: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(inscriptionsSessions).set({ present, statutPresence }).where(eq(inscriptionsSessions.id, id));
+}
+
+export async function desinscrireStagiaire(inscriptionId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(inscriptionsSessions).where(eq(inscriptionsSessions.id, inscriptionId));
+}
+
+export async function countInscriptionsBySession(sessionId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db.select().from(inscriptionsSessions).where(eq(inscriptionsSessions.sessionId, sessionId));
+  return rows.length;
 }

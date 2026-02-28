@@ -82,3 +82,30 @@
 - [x] Procédure tRPC search.global (interroge prospects et stagiaires simultanément)
 - [x] Intégration dans CRMLayout (topbar)
 - [x] Tests vitest pour la procédure search.global (4 tests)
+
+## Phase 6 — Sessions de formation
+
+- [ ] Schéma Drizzle : table sessions (titre, type formation, date début/fin, lieu, formateur, capacité, statut)
+- [ ] Schéma Drizzle : table inscriptions_sessions (sessionId, stagiaireId, statut présence, notes)
+- [ ] Migration DB (pnpm db:push)
+- [ ] Helpers DB : CRUD sessions + inscriptions
+- [ ] Procédures tRPC : sessions (list, create, update, delete, getById)
+- [ ] Procédures tRPC : inscriptions (inscrire stagiaire, lister inscrits, marquer présence, désinscrire)
+- [ ] Page Sessions : liste des sessions avec cards visuelles (barre de remplissage, statut)
+- [ ] Modal création session : titre, type, dates, lieu, formateur, capacité max
+- [ ] Modal inscription : sélectionner stagiaires depuis la liste DB
+- [ ] SlideOver session : détails + liste des inscrits + gestion présences
+- [ ] Tests vitest pour les procédures sessions
+
+## Phase 7 — Dashboard temps réel
+
+- [x] Procédure tRPC dashboard.stats (KPI : nb prospects, stagiaires, CA encaissé, CMA validés)
+- [x] Procédure tRPC dashboard.recentActivity (10 dernières actions : nouveaux prospects/stagiaires)
+- [x] Procédure tRPC dashboard.prospectsParStatut (pour graphique en anneau)
+- [x] Procédure tRPC dashboard.stagiairesParFinancement (pour graphique barres)
+- [x] Page Dashboard : KPI cards branchées sur les vraies données
+- [x] Section activités récentes (timeline des derniers ajouts)
+- [x] Graphique prospects par statut (PieChart)
+- [x] Graphique stagiaires par financement (BarChart)
+- [x] Alertes intelligentes (prospects à relancer aujourd'hui)
+- [x] Tests vitest pour les procédures dashboard (4 tests)
