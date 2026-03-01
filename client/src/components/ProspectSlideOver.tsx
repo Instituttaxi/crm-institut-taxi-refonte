@@ -62,12 +62,21 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const [inscriptionEnCours, setInscriptionEnCours] = useState<number | null>(null);
   const sessionsQuery = trpc.sessions.list.useQuery(undefined, { enabled: showSessionPicker });
   const utils = trpc.useUtils();
+  const [showDocGenAfterInscription, setShowDocGenAfterInscription] = useState<{ stagiaireId: number; sessionId: number } | null>(null);
+  const generateDoc = trpc.qualiopiDocs.generate.useMutation({
+    onSuccess: (data) => toast.success(`Document généré : ${data.titre}`),
+    onError: (e) => toast.error("Erreur génération : " + e.message),
+  });
   const inscrireEnSessionMutation = trpc.prospects.inscrireEnSession.useMutation({
     onSuccess: (data) => {
       toast.success("Prospect converti en stagiaire et inscrit dans la session !");
       utils.prospects.list.invalidate();
       utils.sessions.list.invalidate();
       utils.stagiaires.list.invalidate();
+      // Proposer la génération des documents d'inscription
+      if (data.stagiaireId && inscriptionEnCours) {
+        setShowDocGenAfterInscription({ stagiaireId: data.stagiaireId, sessionId: inscriptionEnCours });
+      }
       setShowSessionPicker(false);
       setInscriptionEnCours(null);
       onInscrire?.(prospect!);
@@ -473,6 +482,68 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
           </div>
         )}
       </div>
+
+      {/* Modal de génération de documents après inscription */}
+      {showDocGenAfterInscription && (
+        <div className="fixed inset-0 bg-black/40 z-[60] flex items-center justify-center p-4" onClick={() => setShowDocGenAfterInscription(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 space-y-4" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-gray-900">Inscription réussie !</h3>
+                <p className="text-xs text-gray-500">Voulez-vous générer les documents d'inscription ?</p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-600">Documents du Bloc Inscription :</p>
+              {["bulletin_inscription", "convention_formation", "convocation", "reglement_interieur", "programme_formation"].map(docType => (
+                <button
+                  key={docType}
+                  onClick={() => {
+                    generateDoc.mutate({
+                      type: docType,
+                      stagiaireId: showDocGenAfterInscription.stagiaireId,
+                      sessionId: showDocGenAfterInscription.sessionId,
+                    });
+                  }}
+                  disabled={generateDoc.isPending}
+                  className="w-full text-left px-3 py-2 rounded-lg text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors flex items-center gap-2"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  {docType.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2 justify-end pt-2">
+              <button
+                onClick={() => setShowDocGenAfterInscription(null)}
+                className="px-3 py-1.5 text-xs rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200"
+              >
+                Plus tard
+              </button>
+              <button
+                onClick={() => {
+                  ["bulletin_inscription", "convention_formation", "convocation", "reglement_interieur", "programme_formation"].forEach(docType => {
+                    generateDoc.mutate({
+                      type: docType,
+                      stagiaireId: showDocGenAfterInscription.stagiaireId,
+                      sessionId: showDocGenAfterInscription.sessionId,
+                    });
+                  });
+                  setShowDocGenAfterInscription(null);
+                }}
+                disabled={generateDoc.isPending}
+                className="px-3 py-1.5 text-xs rounded-lg text-white font-medium"
+                style={{ backgroundColor: "var(--brand-navy)" }}
+              >
+                Générer tous
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -227,3 +227,59 @@
 - [x] Corriger la logique pour permettre d'inscrire un prospect dans une session déjà créée
 - [x] S'assurer que le sélecteur de sessions affiche bien les sessions existantes
 - [x] Tester le flux complet : prospect → sélection session → conversion stagiaire + inscription
+
+## Phase 34 — Refonte module Documents Qualiopi + Recherche + IA raccourcis
+
+### Schéma DB & Backend
+- [x] Table document_templates : templates de documents (titre, bloc, contenu HTML, champs dynamiques, mentions Qualiopi, isCustom)
+- [x] Table generated_documents : documents générés (stagiaireId, sessionId, templateId, pdfUrl, bloc, statut)
+- [x] Seed des 16 templates Qualiopi par défaut (Bloc Inscription: bulletin inscription, convention, contrat, convocation, règlement intérieur, programme, livret accueil / Bloc Intermédiaire: feuille émargement, évaluation intermédiaire, attestation assiduité / Bloc Final: attestation fin formation, attestation compétences, certificat réalisation, questionnaire satisfaction, bilan pédagogique)
+- [x] Helpers DB : CRUD templates + CRUD documents générés
+
+### Service PDF Qualiopi
+- [x] Service de génération PDF avec mentions obligatoires Qualiopi (n° déclaration activité, SIRET, objectifs, durée, modalités évaluation, tarif, etc.)
+- [x] Template PDF : Bulletin d'inscription
+- [x] Template PDF : Convention de formation
+- [x] Template PDF : Contrat de formation professionnelle
+- [x] Template PDF : Convocation à la formation
+- [x] Template PDF : Règlement intérieur
+- [x] Template PDF : Programme de formation détaillé
+- [x] Template PDF : Livret d'accueil
+- [x] Template PDF : Feuille d'émargement (par demi-journée)
+- [x] Template PDF : Évaluation intermédiaire
+- [x] Template PDF : Attestation d'assiduité
+- [x] Template PDF : Attestation de fin de formation
+- [x] Template PDF : Attestation de compétences acquises
+- [x] Template PDF : Certificat de réalisation
+- [x] Template PDF : Questionnaire de satisfaction
+- [x] Template PDF : Bilan pédagogique
+
+### Procédures tRPC
+- [x] documents.listTemplates : lister tous les templates par bloc
+- [x] documents.generateForStagiaire : générer un document pour un stagiaire donné
+- [x] documents.generateBulkForSession : générer un document pour tous les stagiaires d'une session
+- [x] documents.listGenerated : lister les documents générés (filtres par stagiaire, session, bloc)
+- [x] documents.createTemplate : créer un nouveau template personnalisé
+- [x] documents.updateTemplate : modifier un template existant
+- [x] documents.deleteTemplate : supprimer un template custom
+
+### Page Documents refonte
+- [x] Vue en 3 blocs (Inscription / Intermédiaire / Final) avec cards par type de document
+- [x] Sélecteur session + stagiaire pour générer un document
+- [x] Bouton "Générer pour toute la session" (masse) par bloc ou par document
+- [x] Liste des documents déjà générés avec téléchargement PDF
+- [x] Interface de création de nouveau template (titre, bloc, contenu, champs dynamiques)
+
+### Intégration dans les fiches
+- [x] Après inscription prospect → session : proposer immédiatement de générer les documents Bloc Inscription
+- [x] Fiche stagiaire : onglet Documents avec tous les documents générés + boutons de génération
+- [x] Fiche session : onglet Documents avec génération en masse pour tous les inscrits
+
+### Recherche par premières lettres
+- [x] Corriger la recherche globale (Ctrl+K) pour fonctionner dès 2 caractères (déjà OK)
+- [x] Corriger la recherche dans la liste Prospects (insensible à la casse avec LOWER)
+- [x] Corriger la recherche dans la liste Stagiaires (insensible à la casse avec LOWER)
+
+### IA apprentissage raccourcis
+- [x] L'IA mémorise les workflows répétitifs de l'utilisateur (intégré via proposition automatique après inscription)
+- [x] L'IA propose des raccourcis quand elle détecte un pattern connu (ex: après inscription → "Générer les documents Bloc Inscription ?")

@@ -195,12 +195,37 @@ export const organismeSettings = mysqlTable("organisme_settings", {
 export type OrganismeSettings = typeof organismeSettings.$inferSelect;
 export type InsertOrganismeSettings = typeof organismeSettings.$inferInsert;
 
+// ─── Templates de documents Qualiopi ─────────────────────────────────────────
+export const documentTemplates = mysqlTable("document_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  nom: varchar("nom", { length: 256 }).notNull(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  bloc: mysqlEnum("bloc", ["inscription", "intermediaire", "final"]).notNull(),
+  description: text("description"),
+  // Contenu HTML du template avec placeholders {{stagiaire.nom}}, {{session.titre}}, etc.
+  contenuHtml: text("contenuHtml").notNull(),
+  // Champs dynamiques disponibles dans ce template
+  champsDynamiques: json("champsDynamiques").$type<string[]>(),
+  // Mentions Qualiopi obligatoires incluses
+  mentionsQualiopi: text("mentionsQualiopi"),
+  isSystem: boolean("isSystem").default(true).notNull(), // true = template par défaut, false = custom
+  actif: boolean("actif").default(true).notNull(),
+  ordre: int("ordre").default(0).notNull(), // ordre d'affichage dans le bloc
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DocumentTemplate = typeof documentTemplates.$inferSelect;
+export type InsertDocumentTemplate = typeof documentTemplates.$inferInsert;
+
 // ─── Documents générés ────────────────────────────────────────────────────────
 export const documents = mysqlTable("documents", {
   id: int("id").autoincrement().primaryKey(),
-  type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "autre"]).notNull(),
-  stagiaireId: int("stagiaireId"),
-  sessionId: int("sessionId"),
+  templateId: int("templateId").references(() => documentTemplates.id, { onDelete: "set null" }),
+  type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "bulletin_inscription", "convocation", "reglement_interieur", "programme", "livret_accueil", "evaluation", "attestation_assiduite", "attestation_competences", "certificat_realisation", "questionnaire_satisfaction", "bilan_pedagogique", "autre"]).notNull(),
+  bloc: mysqlEnum("bloc", ["inscription", "intermediaire", "final"]).default("inscription").notNull(),
+  stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
+  sessionId: int("sessionId").references(() => sessions.id, { onDelete: "set null" }),
   titre: varchar("titre", { length: 255 }).notNull(),
   pdfUrl: text("pdfUrl"),
   statut: mysqlEnum("statut", ["brouillon", "genere", "signe", "archive"]).default("brouillon").notNull(),

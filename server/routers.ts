@@ -32,8 +32,11 @@ import {
   updateUserProfile, updateUserAvatar,
   getPreferencesUtilisateur, upsertPreferencesUtilisateur,
   updateSessionFlyer, getSessionFlyer,
+  listDocumentTemplates, getDocumentTemplate, createDocumentTemplate, updateDocumentTemplate, deleteDocumentTemplate,
+  listGeneratedDocuments, createGeneratedDocument, deleteGeneratedDocument, getGeneratedDocument,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
+import { generateQualiopiDocument, DOC_TYPE_INFO, type QualiopiDocType, type OrganismeData, type StagiaireData, type SessionData } from "./qualiopiDocService";
 import { iaChat, getIaSuggestions } from "./iaAssistant";
 import { storagePut } from "./storage";
 import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
@@ -1501,6 +1504,280 @@ export const appRouter = router({
         await markDossierCompleted(dossier.id);
         return { success: true };
       }),
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // DOCUMENTS QUALIOPI — Génération individuelle et en masse
+  // ═══════════════════════════════════════════════════════════════════════════
+  qualiopiDocs: router({
+    // Liste des types de documents disponibles
+    docTypes: protectedProcedure.query(() => {
+      return Object.entries(DOC_TYPE_INFO).map(([key, info]) => ({
+        type: key,
+        label: info.label,
+        bloc: info.bloc,
+        needsStagiaire: info.needsStagiaire,
+      }));
+    }),
+
+    // Générer un document individuel pour un stagiaire
+    generate: protectedProcedure
+      .input(z.object({
+        type: z.string(),
+        stagiaireId: z.number().optional(),
+        sessionId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const docType = input.type as QualiopiDocType;
+        const info = DOC_TYPE_INFO[docType];
+        if (!info) throw new TRPCError({ code: "BAD_REQUEST", message: "Type de document inconnu" });
+
+        // Récupérer les données nécessaires
+        const orgSettings = await getOrganismeSettings();
+        const org: OrganismeData = {
+          nom: orgSettings?.nom || "INSTITUT TAXI",
+          siret: orgSettings?.siret || "",
+          nda: orgSettings?.nda || "",
+          adresse: orgSettings?.adresse || "",
+          codePostal: orgSettings?.codePostal || "",
+          ville: orgSettings?.ville || "",
+          telephone: orgSettings?.telephone || "",
+          email: orgSettings?.email || "",
+          siteWeb: orgSettings?.siteWeb || "",
+        };
+
+        const session = await getSessionById(input.sessionId);
+        if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session introuvable" });
+
+        const sessionData: SessionData = {
+          id: session.id,
+          titre: session.titre,
+          typeFormation: session.typeFormation || "",
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          heureDebut: session.heureDebut,
+          heureFin: session.heureFin,
+          lieu: session.lieu,
+          formateur: session.formateur,
+          capaciteMax: session.capaciteMax || 30,
+        };
+
+        let stagiaireData: StagiaireData | null = null;
+        if (info.needsStagiaire) {
+          if (!input.stagiaireId) throw new TRPCError({ code: "BAD_REQUEST", message: "stagiaireId requis pour ce type de document" });
+          const stagiaire = await getStagiaireById(input.stagiaireId);
+          if (!stagiaire) throw new TRPCError({ code: "NOT_FOUND", message: "Stagiaire introuvable" });
+          stagiaireData = {
+            id: stagiaire.id,
+            nom: stagiaire.nom,
+            prenom: stagiaire.prenom,
+            phone: stagiaire.phone || "",
+            email: stagiaire.email,
+            ville: stagiaire.ville,
+            formation: stagiaire.formation,
+            financement: stagiaire.financement,
+            montantTotal: stagiaire.montantTotal,
+            dateInscription: (stagiaire as any).dateInscription || undefined,
+          };
+        }
+
+        // Compter les stagiaires pour le bilan pédagogique
+        let nbStagiaires = 0;
+        if (docType === "bilan_pedagogique") {
+          nbStagiaires = await countInscriptionsBySession(input.sessionId);
+        }
+
+        // Générer le PDF
+        const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org, nbStagiaires);
+
+        // Upload vers S3
+        const stagName = stagiaireData ? `_${stagiaireData.nom.replace(/\s/g, "_")}` : "";
+        const fileKey = `qualiopi/${session.id}/${docType}${stagName}_${Date.now()}.pdf`;
+        const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
+
+        // Sauvegarder en base
+        const docId = await createGeneratedDocument({
+          type: docType as any,
+          stagiaireId: input.stagiaireId ?? null,
+          sessionId: input.sessionId,
+          titre: `${info.label}${stagiaireData ? " — " + stagiaireData.nom : ""}`,
+          pdfUrl: url,
+          statut: "genere",
+          bloc: info.bloc,
+        } as any);
+
+        return { id: docId, url, titre: info.label };
+      }),
+
+    // Générer en masse pour tous les stagiaires d'une session
+    generateBulk: protectedProcedure
+      .input(z.object({
+        type: z.string(),
+        sessionId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const docType = input.type as QualiopiDocType;
+        const info = DOC_TYPE_INFO[docType];
+        if (!info) throw new TRPCError({ code: "BAD_REQUEST", message: "Type de document inconnu" });
+
+        const orgSettings = await getOrganismeSettings();
+        const org: OrganismeData = {
+          nom: orgSettings?.nom || "INSTITUT TAXI",
+          siret: orgSettings?.siret || "",
+          nda: orgSettings?.nda || "",
+          adresse: orgSettings?.adresse || "",
+          codePostal: orgSettings?.codePostal || "",
+          ville: orgSettings?.ville || "",
+          telephone: orgSettings?.telephone || "",
+          email: orgSettings?.email || "",
+          siteWeb: orgSettings?.siteWeb || "",
+        };
+
+        const session = await getSessionById(input.sessionId);
+        if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session introuvable" });
+
+        const sessionData: SessionData = {
+          id: session.id,
+          titre: session.titre,
+          typeFormation: session.typeFormation || "",
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          heureDebut: session.heureDebut,
+          heureFin: session.heureFin,
+          lieu: session.lieu,
+          formateur: session.formateur,
+          capaciteMax: session.capaciteMax || 30,
+        };
+
+        if (!info.needsStagiaire) {
+          // Document de session (pas besoin de stagiaire)
+          const nbStagiaires = await countInscriptionsBySession(input.sessionId);
+          const pdfBuffer = await generateQualiopiDocument(docType, null, sessionData, org, nbStagiaires);
+          const fileKey = `qualiopi/${session.id}/${docType}_session_${Date.now()}.pdf`;
+          const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
+          const docId = await createGeneratedDocument({
+            type: docType as any,
+            sessionId: input.sessionId,
+            titre: `${info.label} — ${session.titre}`,
+            pdfUrl: url,
+            statut: "genere",
+            bloc: info.bloc,
+          } as any);
+          return { generated: [{ id: docId, url, titre: info.label }], count: 1 };
+        }
+
+        // Récupérer tous les stagiaires inscrits
+        const inscriptions = await listInscriptionsBySession(input.sessionId);
+        if (inscriptions.length === 0) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Aucun stagiaire inscrit dans cette session" });
+        }
+
+        const results: { id: number; url: string; titre: string; stagiaireNom: string }[] = [];
+
+        for (const insc of inscriptions) {
+          const stagiaire = await getStagiaireById(insc.inscription.stagiaireId);
+          if (!stagiaire) continue;
+
+          const stagiaireData: StagiaireData = {
+            id: stagiaire.id,
+            nom: stagiaire.nom,
+            prenom: stagiaire.prenom,
+            phone: stagiaire.phone || "",
+            email: stagiaire.email,
+            ville: stagiaire.ville,
+            formation: stagiaire.formation,
+            financement: stagiaire.financement,
+            montantTotal: stagiaire.montantTotal,
+          };
+
+          const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org);
+          const fileKey = `qualiopi/${session.id}/${docType}_${stagiaire.nom.replace(/\s/g, "_")}_${Date.now()}.pdf`;
+          const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
+
+          const docId = await createGeneratedDocument({
+            type: docType as any,
+            stagiaireId: stagiaire.id,
+            sessionId: input.sessionId,
+            titre: `${info.label} — ${stagiaire.nom}`,
+            pdfUrl: url,
+            statut: "genere",
+            bloc: info.bloc,
+          } as any);
+
+          results.push({ id: docId, url, titre: info.label, stagiaireNom: `${stagiaire.prenom || ""} ${stagiaire.nom}`.trim() });
+        }
+
+        return { generated: results, count: results.length };
+      }),
+
+    // Lister les documents générés (filtrables)
+    list: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number().optional(),
+        sessionId: z.number().optional(),
+        bloc: z.enum(["inscription", "intermediaire", "final"]).optional(),
+      }).optional())
+      .query(async ({ input }) => {
+        return listGeneratedDocuments(input ?? {});
+      }),
+
+    // Supprimer un document généré
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteGeneratedDocument(input.id);
+        return { success: true };
+      }),
+
+    // ─── Templates personnalisés ─────────────────────────────────────────
+    templates: router({
+      list: protectedProcedure
+        .input(z.object({ bloc: z.enum(["inscription", "intermediaire", "final"]).optional() }).optional())
+        .query(async ({ input }) => {
+          return listDocumentTemplates(input?.bloc);
+        }),
+      get: protectedProcedure
+        .input(z.object({ id: z.number() }))
+        .query(async ({ input }) => {
+          return getDocumentTemplate(input.id);
+        }),
+      create: protectedProcedure
+        .input(z.object({
+          nom: z.string().min(1),
+          slug: z.string().min(1),
+          bloc: z.enum(["inscription", "intermediaire", "final"]),
+          description: z.string().optional(),
+          contenuHtml: z.string(),
+          champsVariables: z.string().optional(),
+          ordre: z.number().optional(),
+          actif: z.boolean().optional(),
+        }))
+        .mutation(async ({ input }) => {
+          const id = await createDocumentTemplate(input as any);
+          return { id };
+        }),
+      update: protectedProcedure
+        .input(z.object({
+          id: z.number(),
+          nom: z.string().optional(),
+          description: z.string().optional(),
+          contenuHtml: z.string().optional(),
+          champsVariables: z.string().optional(),
+          ordre: z.number().optional(),
+          actif: z.boolean().optional(),
+        }))
+        .mutation(async ({ input }) => {
+          const { id, ...data } = input;
+          await updateDocumentTemplate(id, data as any);
+          return { success: true };
+        }),
+      delete: protectedProcedure
+        .input(z.object({ id: z.number() }))
+        .mutation(async ({ input }) => {
+          await deleteDocumentTemplate(input.id);
+          return { success: true };
+        }),
+    }),
   }),
 });
 export type AppRouter = typeof appRouter;

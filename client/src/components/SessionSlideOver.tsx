@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
+  FileText, Download, Eye, Loader2, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -368,6 +369,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                   </div>
                 )}
               </div>
+
+              {/* Section Documents Qualiopi */}
+              <DocumentsSection sessionId={sessionId!} />
             </>
           ) : (
             <div className="py-12 text-center text-sm text-muted-foreground">Session introuvable</div>
@@ -461,6 +465,108 @@ function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; fl
         </button>
       )}
       <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleUpload} />
+    </div>
+  );
+}
+
+// ─── Documents Section (génération en masse par session) ─────────────────────
+function DocumentsSection({ sessionId }: { sessionId: number }) {
+  const [expanded, setExpanded] = useState(true);
+  const [generating, setGenerating] = useState<string | null>(null);
+
+  const { data: docs = [], refetch } = trpc.qualiopiDocs.list.useQuery({ sessionId });
+  const { data: docTypes = [] } = trpc.qualiopiDocs.docTypes.useQuery();
+
+  const generateBulk = trpc.qualiopiDocs.generateBulk.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.count} document(s) généré(s)`);
+      refetch();
+      setGenerating(null);
+    },
+    onError: (e) => { toast.error(e.message); setGenerating(null); },
+  });
+
+  const deleteDoc = trpc.qualiopiDocs.delete.useMutation({
+    onSuccess: () => { refetch(); toast.success("Document supprimé"); },
+  });
+
+  const BLOC_LABELS: Record<string, { label: string; color: string; bg: string }> = {
+    inscription: { label: "Inscription", color: "#2563eb", bg: "#eff6ff" },
+    intermediaire: { label: "Intermédiaire", color: "#7c3aed", bg: "#f5f3ff" },
+    final: { label: "Final", color: "#059669", bg: "#ecfdf5" },
+  };
+
+  return (
+    <div className="rounded-xl border border-border overflow-hidden">
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center gap-2 px-4 py-3 text-left bg-muted/50 hover:bg-muted transition-colors"
+      >
+        <FileText className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+        <span className="text-xs font-bold text-foreground flex-1">Documents Qualiopi</span>
+        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white" style={{ color: "var(--brand-navy)" }}>
+          {(docs as any[]).length} doc{(docs as any[]).length > 1 ? "s" : ""}
+        </span>
+        {expanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
+      </button>
+
+      {expanded && (
+        <div className="p-4 space-y-3">
+          {/* Boutons de génération en masse */}
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Générer en masse</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(docTypes as any[]).map((dt: any) => (
+                <button
+                  key={dt.type}
+                  onClick={() => {
+                    setGenerating(dt.type);
+                    generateBulk.mutate({ type: dt.type, sessionId });
+                  }}
+                  disabled={generateBulk.isPending}
+                  className="text-left px-2.5 py-1.5 rounded-lg text-[10px] border border-border hover:bg-muted transition-colors flex items-center gap-1.5"
+                >
+                  {generating === dt.type ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}
+                  <span className="truncate">{dt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Documents générés */}
+          {(docs as any[]).length > 0 && (
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Documents générés</p>
+              {(docs as any[]).map((doc: any) => {
+                const blocConf = BLOC_LABELS[doc.bloc] || BLOC_LABELS.inscription;
+                return (
+                  <div key={doc.id} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 transition-colors">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold" style={{ backgroundColor: blocConf.bg, color: blocConf.color }}>
+                      {blocConf.label}
+                    </span>
+                    <span className="text-xs text-foreground truncate flex-1">{doc.titre}</span>
+                    <div className="flex gap-0.5">
+                      {doc.pdfUrl && (
+                        <>
+                          <a href={doc.pdfUrl} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-muted">
+                            <Eye className="w-3 h-3 text-muted-foreground" />
+                          </a>
+                          <a href={doc.pdfUrl} download className="p-1 rounded hover:bg-muted">
+                            <Download className="w-3 h-3 text-muted-foreground" />
+                          </a>
+                        </>
+                      )}
+                      <button onClick={() => deleteDoc.mutate({ id: doc.id })} className="p-1 rounded hover:bg-muted">
+                        <Trash2 className="w-3 h-3 text-muted-foreground" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

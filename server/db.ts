@@ -9,7 +9,7 @@ import {
   inscriptionsSessions, InsertInscriptionSession,
   factures, InsertFacture,
   organismeSettings, InsertOrganismeSettings,
-  documents, InsertDocument,
+  documents, InsertDocument, Document as DbDocument,
   programmesSessions, InsertProgrammeSession,
   questionsQcm, InsertQuestionQcm,
   sousFichesStagiaires, InsertSousFicheStagiaire,
@@ -27,6 +27,7 @@ import {
   iaConversations, InsertIaConversation, IaConversation,
   prospectDossierLinks, InsertProspectDossierLink, ProspectDossierLink,
   prospectDocuments, InsertProspectDocument, ProspectDocument,
+  documentTemplates, InsertDocumentTemplate, DocumentTemplate,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -90,9 +91,14 @@ export async function listProspects(search?: string): Promise<Prospect[]> {
   if (!db) return [];
   const notArchived = isNull(prospects.archivedAt);
   if (search && search.trim()) {
-    const term = `%${search.trim()}%`;
+    const term = `%${search.trim().toLowerCase()}%`;
     return db.select().from(prospects)
-      .where(and(notArchived, or(like(prospects.nom, term), like(prospects.prenom, term), like(prospects.phone, term), like(prospects.email, term))))
+      .where(and(notArchived, or(
+        like(sql`LOWER(${prospects.nom})`, term),
+        like(sql`LOWER(${prospects.prenom})`, term),
+        like(prospects.phone, term),
+        like(sql`LOWER(${prospects.email})`, term)
+      )))
       .orderBy(desc(prospects.createdAt));
   }
   return db.select().from(prospects).where(notArchived).orderBy(desc(prospects.createdAt));
@@ -131,9 +137,14 @@ export async function listStagiaires(search?: string): Promise<Stagiaire[]> {
   if (!db) return [];
   const notArchived = isNull(stagiaires.archivedAt);
   if (search && search.trim()) {
-    const term = `%${search.trim()}%`;
+    const term = `%${search.trim().toLowerCase()}%`;
     return db.select().from(stagiaires)
-      .where(and(notArchived, or(like(stagiaires.nom, term), like(stagiaires.prenom, term), like(stagiaires.phone, term), like(stagiaires.email, term))))
+      .where(and(notArchived, or(
+        like(sql`LOWER(${stagiaires.nom})`, term),
+        like(sql`LOWER(${stagiaires.prenom})`, term),
+        like(stagiaires.phone, term),
+        like(sql`LOWER(${stagiaires.email})`, term)
+      )))
       .orderBy(desc(stagiaires.createdAt));
   }
   return db.select().from(stagiaires).where(notArchived).orderBy(desc(stagiaires.createdAt));
@@ -1230,4 +1241,89 @@ export async function getProspectDocuments(dossierId: number): Promise<ProspectD
 export async function getDocumentsByProspect(prospectId: number): Promise<ProspectDocument[]> {
   const db = await getDb();
   return db!.select().from(prospectDocuments).where(eq(prospectDocuments.prospectId, prospectId)).orderBy(desc(prospectDocuments.createdAt));
+}
+
+
+// ─── Document Templates Qualiopi ─────────────────────────────────────────────
+
+export async function listDocumentTemplates(bloc?: "inscription" | "intermediaire" | "final"): Promise<DocumentTemplate[]> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  if (bloc) {
+    return db.select().from(documentTemplates).where(eq(documentTemplates.bloc, bloc)).orderBy(documentTemplates.ordre);
+  }
+  return db.select().from(documentTemplates).orderBy(documentTemplates.bloc, documentTemplates.ordre);
+}
+
+export async function getDocumentTemplate(id: number): Promise<DocumentTemplate | null> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const rows = await db.select().from(documentTemplates).where(eq(documentTemplates.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function getDocumentTemplateBySlug(slug: string): Promise<DocumentTemplate | null> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const rows = await db.select().from(documentTemplates).where(eq(documentTemplates.slug, slug)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function createDocumentTemplate(data: InsertDocumentTemplate): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const result = await db.insert(documentTemplates).values(data);
+  return result[0].insertId;
+}
+
+export async function updateDocumentTemplate(id: number, data: Partial<InsertDocumentTemplate>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(documentTemplates).set(data).where(eq(documentTemplates.id, id));
+}
+
+export async function deleteDocumentTemplate(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(documentTemplates).where(eq(documentTemplates.id, id));
+}
+
+// ─── Documents générés (Qualiopi) ────────────────────────────────────────────
+
+export async function listGeneratedDocuments(filters?: {
+  stagiaireId?: number;
+  sessionId?: number;
+  bloc?: "inscription" | "intermediaire" | "final";
+  type?: string;
+}): Promise<DbDocument[]> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const conditions: any[] = [];
+  if (filters?.stagiaireId) conditions.push(eq(documents.stagiaireId, filters.stagiaireId));
+  if (filters?.sessionId) conditions.push(eq(documents.sessionId, filters.sessionId));
+  if (filters?.bloc) conditions.push(eq(documents.bloc, filters.bloc));
+  if (conditions.length > 0) {
+    return db.select().from(documents).where(and(...conditions)).orderBy(desc(documents.createdAt));
+  }
+  return db.select().from(documents).orderBy(desc(documents.createdAt));
+}
+
+export async function createGeneratedDocument(data: InsertDocument): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const result = await db.insert(documents).values(data);
+  return result[0].insertId;
+}
+
+export async function deleteGeneratedDocument(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(documents).where(eq(documents.id, id));
+}
+
+export async function getGeneratedDocument(id: number): Promise<DbDocument | null> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const rows = await db.select().from(documents).where(eq(documents.id, id)).limit(1);
+  return rows[0] ?? null;
 }
