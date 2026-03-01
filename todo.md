@@ -283,3 +283,33 @@
 ### IA apprentissage raccourcis
 - [x] L'IA mémorise les workflows répétitifs de l'utilisateur (intégré via proposition automatique après inscription)
 - [x] L'IA propose des raccourcis quand elle détecte un pattern connu (ex: après inscription → "Générer les documents Bloc Inscription ?")
+
+## Phase 35 — Tableau de bord Conformité Qualiopi
+
+### Backend
+- [ ] Procédure tRPC qualiopiDocs.conformite : calcul de conformité par session (docs générés vs docs requis par bloc)
+- [ ] Helper DB : compter les documents générés par session, par bloc, par type
+
+### Page Conformité Qualiopi
+- [ ] Vue d'ensemble : KPI globaux (sessions conformes, partiellement conformes, non conformes)
+- [ ] Liste des sessions avec indicateur visuel (vert = 100%, orange = partiel, rouge = 0%)
+- [ ] Détail par session : progression par bloc (Inscription, Intermédiaire, Final) avec barre de progression
+- [ ] Détail par bloc : liste des types de documents requis avec statut (généré/manquant) par stagiaire
+- [ ] Filtres : par statut de conformité, par session, par période
+- [ ] Intégrer la page dans la navigation sidebar
+
+## Phase 35 — Tableau de bord Conformité Qualiopi
+
+### Backend
+- [x] Procédure tRPC qualiopiDocs.conformite : scoring par session (docs générés vs docs requis par bloc et par stagiaire)
+- [x] Helper DB : compter documents générés par session/bloc/stagiaire
+
+### Page Conformité Qualiopi
+- [x] Vue d'ensemble : KPI (sessions conformes vert, partielles orange, non conformes rouge)
+- [x] Liste des sessions avec indicateur visuel vert/orange/rouge et score %
+- [x] Détail par session : progression par bloc (Inscription, Intermédiaire, Final) avec barre de progression
+- [x] Détail par stagiaire : quels documents générés, quels manquants
+- [x] Filtres par statut de conformité
+
+### Navigation
+- [x] Ajouter la page Conformité dans la sidebar (section Gestion)

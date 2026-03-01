@@ -1730,6 +1730,91 @@ export const appRouter = router({
       }),
 
     // ─── Templates personnalisés ─────────────────────────────────────────
+    // Conformité Qualiopi par session
+    conformite: protectedProcedure.query(async () => {
+      // Récupérer toutes les sessions
+      const allSessions = await listSessions();
+      // Doc types par bloc
+      const docTypesByBloc: Record<string, { type: string; label: string; needsStagiaire: boolean }[]> = {
+        inscription: [],
+        intermediaire: [],
+        final: [],
+      };
+      for (const [key, info] of Object.entries(DOC_TYPE_INFO)) {
+        docTypesByBloc[info.bloc].push({ type: key, label: info.label, needsStagiaire: info.needsStagiaire });
+      }
+
+      const results = await Promise.all(allSessions.map(async (session) => {
+        // Inscrits de la session
+        const inscrits = await listInscriptionsBySession(session.id);
+        const nbStagiaires = inscrits.length;
+
+        // Documents générés pour cette session
+        const docs = await listGeneratedDocuments({ sessionId: session.id });
+
+        // Calculer la conformité par bloc
+        const blocs = ["inscription", "intermediaire", "final"].map(bloc => {
+          const typesBloc = docTypesByBloc[bloc] || [];
+          // Docs qui nécessitent un stagiaire : requis = nbTypes * nbStagiaires
+          // Docs qui ne nécessitent PAS un stagiaire : requis = nbTypes * 1
+          const typesAvecStagiaire = typesBloc.filter(t => t.needsStagiaire);
+          const typesSansStagiaire = typesBloc.filter(t => !t.needsStagiaire);
+          const requis = (typesAvecStagiaire.length * Math.max(nbStagiaires, 1)) + typesSansStagiaire.length;
+          const docsBloc = docs.filter((d: any) => d.bloc === bloc);
+          const generes = docsBloc.length;
+
+          // Détail par type de document
+          const detailTypes = typesBloc.map(t => {
+            if (t.needsStagiaire) {
+              const docsType = docsBloc.filter((d: any) => d.type === t.type);
+              const stagiairesCouvert = new Set(docsType.map((d: any) => d.stagiaireId));
+              return {
+                type: t.type,
+                label: t.label,
+                needsStagiaire: true,
+                requis: Math.max(nbStagiaires, 1),
+                generes: stagiairesCouvert.size,
+                stagiairesManquants: inscrits
+                  .filter((i: any) => !stagiairesCouvert.has(i.stagiaireId))
+                  .map((i: any) => ({ id: i.stagiaireId, nom: i.stagiaireNom || "Stagiaire" })),
+              };
+            } else {
+              const docsType = docsBloc.filter((d: any) => d.type === t.type);
+              return {
+                type: t.type,
+                label: t.label,
+                needsStagiaire: false,
+                requis: 1,
+                generes: Math.min(docsType.length, 1),
+                stagiairesManquants: [],
+              };
+            }
+          });
+
+          const score = requis > 0 ? Math.round((generes / requis) * 100) : 100;
+          return { bloc, requis, generes, score: Math.min(score, 100), detailTypes };
+        });
+
+        const totalRequis = blocs.reduce((s, b) => s + b.requis, 0);
+        const totalGeneres = blocs.reduce((s, b) => s + b.generes, 0);
+        const scoreGlobal = totalRequis > 0 ? Math.round((totalGeneres / totalRequis) * 100) : 100;
+
+        return {
+          sessionId: session.id,
+          titre: session.titre,
+          typeFormation: session.typeFormation,
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          statut: session.statut,
+          nbStagiaires,
+          scoreGlobal: Math.min(scoreGlobal, 100),
+          blocs,
+        };
+      }));
+
+      return results;
+    }),
+
     templates: router({
       list: protectedProcedure
         .input(z.object({ bloc: z.enum(["inscription", "intermediaire", "final"]).optional() }).optional())

@@ -28,6 +28,7 @@ import Formations from "./pages/Formations";
 import Partenaires from "./pages/Partenaires";
 import Archives from "./pages/Archives";
 import Plannings from "./pages/Plannings";
+import ConformiteQualiopi from "./pages/ConformiteQualiopi";
 import DossierProspect from "./pages/DossierProspect";
 
 // Lucide icons for placeholder pages
@@ -84,6 +85,7 @@ function AppRoutes() {
           <Route path="/facturation" component={Facturation} />
           <Route path="/finances" component={Finances} />
           <Route path="/pedagogie" component={Pedagogie} />
+          <Route path="/conformite" component={ConformiteQualiopi} />
           <Route path="/partenaires" component={Partenaires} />
           <Route path="/formations">
             {() => <Formations />}
