@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import {
   ShieldCheck, ChevronDown, ChevronRight, CheckCircle2, AlertTriangle,
-  XCircle, Users, FileText, Loader2, Search, Filter,
+  XCircle, Users, FileText, Loader2, Search, Filter, Download,
   ClipboardList, BookOpen, GraduationCap, AlertCircle,
 } from "lucide-react";
 
@@ -171,6 +171,7 @@ export default function ConformiteQualiopi() {
   const [selectedSession, setSelectedSession] = useState<number | null>(null);
 
   const { data: conformiteData = [], isLoading } = trpc.qualiopiDocs.conformite.useQuery();
+  const exportPdf = trpc.qualiopiDocs.exportConformitePdf.useMutation();
 
   // Filtrage
   const filtered = useMemo(() => {
@@ -364,6 +365,25 @@ export default function ConformiteQualiopi() {
                         );
                       })()}
                     </div>
+                  </div>
+                  {/* Bouton Export PDF */}
+                  <div className="mt-3 flex justify-end">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-2 text-xs"
+                      disabled={exportPdf.isPending}
+                      onClick={() => {
+                        exportPdf.mutate({ sessionId: selectedSessionData.sessionId }, {
+                          onSuccess: (data: any) => {
+                            window.open(data.url, "_blank");
+                          },
+                        });
+                      }}
+                    >
+                      {exportPdf.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      Exporter le rapport PDF
+                    </Button>
                   </div>
                 </div>
 

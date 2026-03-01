@@ -1815,6 +1815,181 @@ export const appRouter = router({
       return results;
     }),
 
+    exportConformitePdf: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .mutation(async ({ input }) => {
+        const session = await getSessionById(input.sessionId);
+        if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session introuvable" });
+        const org = await getOrganismeSettings();
+        const inscrits = await listInscriptionsBySession(session.id);
+        const docs = await listGeneratedDocuments({ sessionId: session.id });
+        const nbStagiaires = inscrits.length;
+
+        // Calculer conformité par bloc
+        const docTypesByBloc: Record<string, { type: string; label: string; needsStagiaire: boolean }[]> = {
+          inscription: [], intermediaire: [], final: [],
+        };
+        for (const [key, info] of Object.entries(DOC_TYPE_INFO)) {
+          docTypesByBloc[info.bloc].push({ type: key, label: info.label, needsStagiaire: info.needsStagiaire });
+        }
+
+        const blocsData = ["inscription", "intermediaire", "final"].map(bloc => {
+          const typesBloc = docTypesByBloc[bloc] || [];
+          const typesAvecStagiaire = typesBloc.filter(t => t.needsStagiaire);
+          const typesSansStagiaire = typesBloc.filter(t => !t.needsStagiaire);
+          const requis = (typesAvecStagiaire.length * Math.max(nbStagiaires, 1)) + typesSansStagiaire.length;
+          const docsBloc = docs.filter((d: any) => d.bloc === bloc);
+          const generes = docsBloc.length;
+          const score = requis > 0 ? Math.round((generes / requis) * 100) : 100;
+
+          const detailTypes = typesBloc.map(t => {
+            if (t.needsStagiaire) {
+              const docsType = docsBloc.filter((d: any) => d.type === t.type);
+              const stagiairesCouvert = new Set(docsType.map((d: any) => d.stagiaireId));
+              return {
+                label: t.label,
+                requis: Math.max(nbStagiaires, 1),
+                generes: stagiairesCouvert.size,
+                manquants: inscrits.filter((i: any) => !stagiairesCouvert.has(i.stagiaireId)).map((i: any) => i.stagiaireNom || "Stagiaire"),
+              };
+            } else {
+              const docsType = docsBloc.filter((d: any) => d.type === t.type);
+              return { label: t.label, requis: 1, generes: Math.min(docsType.length, 1), manquants: [] as string[] };
+            }
+          });
+          return { bloc, score: Math.min(score, 100), requis, generes, detailTypes };
+        });
+
+        const totalRequis = blocsData.reduce((s, b) => s + b.requis, 0);
+        const totalGeneres = blocsData.reduce((s, b) => s + b.generes, 0);
+        const scoreGlobal = totalRequis > 0 ? Math.round((totalGeneres / totalRequis) * 100) : 100;
+
+        // Générer le PDF
+        const PDFDocument = (await import("pdfkit")).default;
+        const pdfDoc = new PDFDocument({ size: "A4", margin: 50 });
+        const chunks: Buffer[] = [];
+        pdfDoc.on("data", (chunk: Buffer) => chunks.push(chunk));
+
+        const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
+          pdfDoc.on("end", () => resolve(Buffer.concat(chunks)));
+          pdfDoc.on("error", reject);
+
+          const NAVY = "#1e2d5a";
+          const GOLD = "#f0b429";
+          const GREEN = "#16a34a";
+          const ORANGE = "#ea580c";
+          const RED = "#dc2626";
+          const GRAY = "#6b7280";
+
+          // En-tête
+          pdfDoc.rect(0, 0, 595, 100).fill(NAVY);
+          pdfDoc.fillColor("white").fontSize(20).text("Rapport de Conformité Qualiopi", 50, 30);
+          pdfDoc.fontSize(11).text(org?.nom || "Institut Taxi", 50, 58);
+          pdfDoc.fontSize(9).text(`Généré le ${new Date().toLocaleDateString("fr-FR")}`, 50, 76);
+
+          // Infos session
+          pdfDoc.fillColor(NAVY).fontSize(16).text(session.titre || "Session", 50, 120);
+          pdfDoc.fillColor(GRAY).fontSize(10);
+          const formations = session.typeFormation || "";
+          const dateD = session.dateDebut ? new Date(session.dateDebut).toLocaleDateString("fr-FR") : "";
+          const dateF = session.dateFin ? new Date(session.dateFin).toLocaleDateString("fr-FR") : "";
+          pdfDoc.text(`Formation : ${formations}  |  Du ${dateD} au ${dateF}  |  ${nbStagiaires} stagiaire(s)`, 50, 145);
+
+          // Score global
+          const scoreColor = scoreGlobal >= 100 ? GREEN : scoreGlobal > 0 ? ORANGE : RED;
+          const scoreLabel = scoreGlobal >= 100 ? "CONFORME" : scoreGlobal > 0 ? "PARTIELLE" : "NON CONFORME";
+          pdfDoc.rect(50, 170, 495, 50).lineWidth(1).strokeColor(scoreColor).stroke();
+          pdfDoc.fillColor(scoreColor).fontSize(22).text(`${Math.min(scoreGlobal, 100)}%`, 70, 180);
+          pdfDoc.fillColor(NAVY).fontSize(12).text(`Score global : ${scoreLabel}`, 150, 182);
+          pdfDoc.fillColor(GRAY).fontSize(9).text(`${totalGeneres} documents générés sur ${totalRequis} requis`, 150, 200);
+
+          let yPos = 240;
+          const blocLabels: Record<string, string> = { inscription: "Bloc Inscription", intermediaire: "Bloc Intermédiaire", final: "Bloc Final" };
+
+          for (const blocData of blocsData) {
+            if (yPos > 700) { pdfDoc.addPage(); yPos = 50; }
+
+            const bColor = blocData.score >= 100 ? GREEN : blocData.score > 0 ? ORANGE : RED;
+            pdfDoc.rect(50, yPos, 495, 24).fill(NAVY);
+            pdfDoc.fillColor("white").fontSize(11).text(`${blocLabels[blocData.bloc]}  —  ${blocData.score}%  (${blocData.generes}/${blocData.requis})`, 60, yPos + 6);
+            yPos += 30;
+
+            // En-tête tableau
+            pdfDoc.fillColor(GRAY).fontSize(8);
+            pdfDoc.text("Document", 60, yPos);
+            pdfDoc.text("Requis", 300, yPos);
+            pdfDoc.text("Générés", 350, yPos);
+            pdfDoc.text("Statut", 400, yPos);
+            pdfDoc.text("Manquants", 450, yPos);
+            yPos += 14;
+            pdfDoc.moveTo(50, yPos).lineTo(545, yPos).strokeColor("#e5e7eb").lineWidth(0.5).stroke();
+            yPos += 4;
+
+            for (const dt of blocData.detailTypes) {
+              if (yPos > 750) { pdfDoc.addPage(); yPos = 50; }
+              pdfDoc.fillColor(NAVY).fontSize(8).text(dt.label, 60, yPos, { width: 230 });
+              pdfDoc.fillColor(GRAY).text(String(dt.requis), 310, yPos);
+              const gColor = dt.generes >= dt.requis ? GREEN : dt.generes > 0 ? ORANGE : RED;
+              pdfDoc.fillColor(gColor).text(String(dt.generes), 360, yPos);
+              const statut = dt.generes >= dt.requis ? "OK" : dt.generes > 0 ? "Partiel" : "Manquant";
+              pdfDoc.fillColor(gColor).text(statut, 405, yPos);
+              if (dt.manquants.length > 0) {
+                pdfDoc.fillColor(RED).fontSize(7).text(dt.manquants.join(", "), 450, yPos, { width: 95 });
+              }
+              yPos += 16;
+            }
+            yPos += 10;
+          }
+
+          // Détail par stagiaire
+          if (inscrits.length > 0) {
+            if (yPos > 650) { pdfDoc.addPage(); yPos = 50; }
+            pdfDoc.rect(50, yPos, 495, 24).fill(NAVY);
+            pdfDoc.fillColor("white").fontSize(11).text("Détail par stagiaire", 60, yPos + 6);
+            yPos += 30;
+
+            for (const inscrit of inscrits) {
+              if (yPos > 730) { pdfDoc.addPage(); yPos = 50; }
+              const nom = (inscrit as any).stagiaireNom || "Stagiaire";
+              const stagDocs = docs.filter((d: any) => d.stagiaireId === (inscrit as any).stagiaireId);
+              const allPerStagiaire = Object.entries(DOC_TYPE_INFO).filter(([, v]) => v.needsStagiaire);
+              const totalReq = allPerStagiaire.length;
+              const totalGen = new Set(stagDocs.map((d: any) => d.type)).size;
+              const pct = totalReq > 0 ? Math.round((totalGen / totalReq) * 100) : 100;
+              const sColor = pct >= 100 ? GREEN : pct > 0 ? ORANGE : RED;
+
+              pdfDoc.fillColor(NAVY).fontSize(9).text(nom, 60, yPos);
+              pdfDoc.fillColor(sColor).text(`${pct}% (${totalGen}/${totalReq} documents)`, 250, yPos);
+
+              // Documents manquants
+              const typesGeneres = new Set(stagDocs.map((d: any) => d.type));
+              const manquants = allPerStagiaire.filter(([k]) => !typesGeneres.has(k)).map(([, v]) => v.label);
+              if (manquants.length > 0) {
+                yPos += 12;
+                pdfDoc.fillColor(RED).fontSize(7).text(`Manquants : ${manquants.join(", ")}`, 70, yPos, { width: 470 });
+              }
+              yPos += 16;
+            }
+          }
+
+          // Pied de page
+          if (yPos > 730) { pdfDoc.addPage(); yPos = 50; }
+          yPos += 20;
+          pdfDoc.moveTo(50, yPos).lineTo(545, yPos).strokeColor("#e5e7eb").lineWidth(0.5).stroke();
+          yPos += 10;
+          pdfDoc.fillColor(GRAY).fontSize(7);
+          if (org?.siret) pdfDoc.text(`SIRET : ${org.siret}`, 50, yPos);
+          if (org?.nda) pdfDoc.text(`N° Déclaration d'activité : ${org.nda}`, 250, yPos);
+          pdfDoc.text(`${org?.nom || "Institut Taxi"} — Rapport de conformité Qualiopi`, 50, yPos + 12);
+
+          pdfDoc.end();
+        });
+
+        const fileKey = `conformite/rapport-${session.id}-${Date.now()}.pdf`;
+        const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
+        return { url };
+      }),
+
     templates: router({
       list: protectedProcedure
         .input(z.object({ bloc: z.enum(["inscription", "intermediaire", "final"]).optional() }).optional())

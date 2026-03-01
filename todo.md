@@ -313,3 +313,15 @@
 
 ### Navigation
 - [x] Ajouter la page Conformité dans la sidebar (section Gestion)
+
+## Phase 36 — Export PDF conformité + Police sans-serif moderne
+
+### Police sans-serif moderne
+- [x] Ajouter la police Inter (Google Fonts) dans index.html (déjà présente, élargie à tous les poids)
+- [x] Mettre à jour index.css pour utiliser Inter comme --font-sans dans @theme inline
+- [x] Vérifier que la police s'applique sur tout le CRM (sidebar, pages, modales)
+
+### Export PDF rapport de conformité
+- [x] Créer une procédure tRPC pour générer le rapport PDF de conformité d'une session
+- [x] Le PDF contient : infos session, score global, détail par bloc, détail par stagiaire/document
+- [x] Ajouter un bouton "Exporter PDF" sur la page Conformité Qualiopi (quand une session est sélectionnée)
