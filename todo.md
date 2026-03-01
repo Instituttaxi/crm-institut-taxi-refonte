@@ -349,3 +349,8 @@
 - [x] Vérifier que la création de programme fonctionne (OK avec sélecteur session)
 - [x] Vérifier le backend (procédures tRPC pédagogie) — corrigé getProgrammesBySession pour sessionId=0
 - [x] Corriger les problèmes identifiés (ajout sélecteur session dans formulaire)
+
+## Phase 38 — Bug : page Utilisateurs vide
+- [x] Diagnostiquer pourquoi la page Utilisateurs est vide (c'était un PlaceholderPage)
+- [x] Créer la vraie page Utilisateurs avec gestion des comptes, rôles, KPI, recherche
+- [x] Remplacer le PlaceholderPage par le composant Utilisateurs dans App.tsx

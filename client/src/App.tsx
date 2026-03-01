@@ -32,8 +32,7 @@ import Plannings from "./pages/Plannings";
 import ConformiteQualiopi from "./pages/ConformiteQualiopi";
 import DossierProspect from "./pages/DossierProspect";
 
-import { UserCog } from "lucide-react";
-import PlaceholderPage from "./pages/Placeholder";
+import Utilisateurs from "./pages/Utilisateurs";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -91,9 +90,7 @@ function AppRoutes() {
           </Route>
           <Route path="/archivage" component={Archives} />
           <Route path="/ia" component={IntelligenceIA} />
-          <Route path="/utilisateurs">
-            {() => <PlaceholderPage title="Utilisateurs" subtitle="Gestion des comptes et rôles" icon={UserCog} color="var(--color-info)" bg="var(--color-info-bg)" />}
-          </Route>
+          <Route path="/utilisateurs" component={Utilisateurs} />
           <Route path="/migration" component={Migration} />
           <Route path="/parametres" component={Parametres} />
           <Route path="/404" component={NotFound} />
