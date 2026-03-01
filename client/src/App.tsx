@@ -22,6 +22,8 @@ import Parametres from "./pages/Parametres";
 import IntelligenceIA from "./pages/IntelligenceIA";
 import PlaceholderPage from "./pages/Placeholder";
 import Facturation from "./pages/Facturation";
+import Pedagogie from "./pages/Pedagogie";
+import DocumentsPage from "./pages/Documents";
 
 // Lucide icons for placeholder pages
 import {
@@ -80,14 +82,10 @@ function AppRoutes() {
           <Route path="/plannings">
             {() => <PlaceholderPage title="Plannings" subtitle="Calendrier des sessions" icon={Calendar} color="var(--color-info)" bg="var(--color-info-bg)" />}
           </Route>
-          <Route path="/documents">
-            {() => <PlaceholderPage title="Documents" subtitle="Gestion documentaire Qualiopi" icon={FileText} color="oklch(0.55 0.15 300)" bg="oklch(0.96 0.04 300)" />}
-          </Route>
+          <Route path="/documents" component={DocumentsPage} />
           <Route path="/facturation" component={Facturation} />
           <Route path="/finances" component={Finances} />
-          <Route path="/pedagogie">
-            {() => <PlaceholderPage title="Pédagogie" subtitle="Ressources et supports pédagogiques" icon={GraduationCap} color="var(--color-success)" bg="var(--color-success-bg)" />}
-          </Route>
+          <Route path="/pedagogie" component={Pedagogie} />
           <Route path="/partenaires">
             {() => <PlaceholderPage title="Partenaires" subtitle="Réseau de partenaires et prescripteurs" icon={Handshake} color="oklch(0.55 0.15 200)" bg="oklch(0.96 0.04 200)" />}
           </Route>

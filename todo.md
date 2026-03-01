@@ -148,3 +148,40 @@
 - [x] Mini-formulaire pré-rempli : nom stagiaire, type financement → ligne de prestation auto
 - [x] Redirection vers Facturation après création avec confirmation toast
 - [x] Tests vitest pour la logique de pré-remplissage (46 tests au total)
+
+## Phase 12 — Paramètres Organisme
+
+- [ ] Table `organisme_settings` en DB (logo_url, tampon_url, signature_url, siret, nda, raison_sociale, adresse, telephone, email, referent_handicap, mentions_legales)
+- [ ] Upload logo / tampon / signature vers S3
+- [ ] Page Paramètres Organisme avec formulaire complet
+- [ ] Helper `getOrganismeSettings()` utilisé dans la génération PDF
+
+## Phase 13 — Bloc Documents
+
+- [ ] Table `documents` en DB (type, stagiaire_id, session_id, statut, url_s3, signé, archivé, trace)
+- [ ] Contrat modulaire PDF : injection type formation + type financement
+- [ ] Feuille d'émargement PDF par session/jour
+- [ ] Attestation de fin de formation PDF
+- [ ] Attestation d'entrée en formation PDF
+- [ ] Gestion doublons : modal "Remplacer / Annuler / Télécharger existant"
+- [ ] Marquage : imprimé / signé / archivé
+- [ ] Export ZIP par session
+- [ ] Page Documents complète avec liste filtrée
+
+## Phase 14 — Bloc Pédagogie
+
+- [ ] Renommer "Pédagogie" en "Bloc Pédagogie" dans la sidebar
+- [ ] Tables : `programmes`, `modules_pedagogiques`, `sous_fiches_stagiaires`, `questions_qcm`
+- [ ] Programme pédagogique par type de formation (injecté automatiquement)
+- [ ] Sous-fiche pédagogique par stagiaire/session (test positionnement, évaluations, accessibilité)
+- [ ] QCM saisissable : créer/éditer questions par blocs avec volume configurable
+- [ ] Score automatique QCM + décision d'adaptation
+- [ ] Bouton accès direct sous-fiche depuis fiche stagiaire
+- [ ] Page Bloc Pédagogie complète
+
+## Phase 15 — Bloc Conformité Qualiopi
+
+- [ ] Score conformité par session (documentaire + pédagogique + clôture)
+- [ ] Affichage : Conforme / Partiellement conforme / Non conforme
+- [ ] Mise à jour automatique du score
+- [ ] Vue conformité dans la page Sessions

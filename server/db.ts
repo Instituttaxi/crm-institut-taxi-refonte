@@ -1,4 +1,4 @@
-import { eq, desc, like, or } from "drizzle-orm";
+import { eq, desc, like, or, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -8,6 +8,11 @@ import {
   sessions, InsertSession, Session,
   inscriptionsSessions, InsertInscriptionSession,
   factures, InsertFacture,
+  organismeSettings, InsertOrganismeSettings,
+  documents, InsertDocument,
+  programmesSessions, InsertProgrammeSession,
+  questionsQcm, InsertQuestionQcm,
+  sousFichesStagiaires, InsertSousFicheStagiaire,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -460,4 +465,114 @@ export async function getFactureStats() {
     totalEnAttente: rows.filter(f => f.statut === "Envoyé").reduce((s, f) => s + parseFloat(String(f.totalTTC) || "0"), 0),
     totalEnRetard: rows.filter(f => f.statut === "Envoyé" && f.dateEcheance && f.dateEcheance < today).reduce((s, f) => s + parseFloat(String(f.totalTTC) || "0"), 0),
   };
+}
+
+// ─── Organisme Settings ───────────────────────────────────────────────────────
+export async function getOrganismeSettings() {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(organismeSettings).limit(1);
+  return result[0] ?? null;
+}
+
+export async function upsertOrganismeSettings(data: Partial<InsertOrganismeSettings>) {
+  const db = await getDb();
+  if (!db) return;
+  const existing = await db.select().from(organismeSettings).limit(1);
+  if (existing.length > 0) {
+    await db.update(organismeSettings).set({ ...data, updatedAt: new Date() }).where(eq(organismeSettings.id, existing[0].id));
+  } else {
+    await db.insert(organismeSettings).values({ ...data } as InsertOrganismeSettings);
+  }
+}
+
+// ─── Documents ────────────────────────────────────────────────────────────────
+export async function getDocuments(filters?: { stagiaireId?: number; sessionId?: number; type?: string }) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [];
+  if (filters?.stagiaireId) conditions.push(eq(documents.stagiaireId, filters.stagiaireId));
+  if (filters?.sessionId) conditions.push(eq(documents.sessionId, filters.sessionId));
+  if (filters?.type) conditions.push(eq(documents.type, filters.type as any));
+  const query = db.select().from(documents).orderBy(desc(documents.createdAt));
+  return conditions.length > 0 ? query.where(and(...conditions)) : query;
+}
+
+export async function createDocument(data: InsertDocument) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(documents).values(data);
+  return result;
+}
+
+export async function updateDocumentStatut(id: number, statut: string) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(documents).set({ statut: statut as any, updatedAt: new Date() }).where(eq(documents.id, id));
+}
+
+// ─── Programmes Sessions ──────────────────────────────────────────────────────
+export async function getProgrammesBySession(sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(programmesSessions).where(eq(programmesSessions.sessionId, sessionId));
+}
+
+export async function createProgramme(data: InsertProgrammeSession) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(programmesSessions).values(data);
+  return result;
+}
+
+export async function updateProgramme(id: number, data: Partial<InsertProgrammeSession>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(programmesSessions).set({ ...data, updatedAt: new Date() }).where(eq(programmesSessions.id, id));
+}
+
+export async function deleteProgramme(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(programmesSessions).where(eq(programmesSessions.id, id));
+}
+
+// ─── Questions QCM ────────────────────────────────────────────────────────────
+export async function getQuestionsByProgramme(programmeId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(questionsQcm).where(eq(questionsQcm.programmeId, programmeId));
+}
+
+export async function createQuestion(data: InsertQuestionQcm) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(questionsQcm).values(data);
+  return result;
+}
+
+export async function updateQuestion(id: number, data: Partial<InsertQuestionQcm>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(questionsQcm).set(data).where(eq(questionsQcm.id, id));
+}
+
+export async function deleteQuestion(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(questionsQcm).where(eq(questionsQcm.id, id));
+}
+
+// ─── Sous-fiches Stagiaires ───────────────────────────────────────────────────
+export async function getSousFichesByStagiaire(stagiaireId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(sousFichesStagiaires).where(eq(sousFichesStagiaires.stagiaireId, stagiaireId)).orderBy(desc(sousFichesStagiaires.passedAt));
+}
+
+export async function createSousFiche(data: InsertSousFicheStagiaire) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(sousFichesStagiaires).values(data);
+  return result;
 }

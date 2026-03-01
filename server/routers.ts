@@ -12,6 +12,11 @@ import {
   getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
   listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl,
+  getOrganismeSettings, upsertOrganismeSettings,
+  getDocuments, createDocument, updateDocumentStatut,
+  getProgrammesBySession, createProgramme, updateProgramme, deleteProgramme,
+  getQuestionsByProgramme, createQuestion, updateQuestion, deleteQuestion,
+  getSousFichesByStagiaire, createSousFiche,
 } from "./db";
 import { generateFacturePdf } from "./pdfService";
 import { storagePut } from "./storage";
@@ -502,6 +507,169 @@ export const appRouter = router({
         return { url };
       }),
   }),
-});
 
+  organisme: router({
+    get: protectedProcedure.query(async () => {
+      return getOrganismeSettings();
+    }),
+    update: protectedProcedure
+      .input(z.object({
+        nom: z.string().optional(),
+        siret: z.string().optional(),
+        nda: z.string().optional(),
+        adresse: z.string().optional(),
+        codePostal: z.string().optional(),
+        ville: z.string().optional(),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        siteWeb: z.string().optional(),
+        logoUrl: z.string().optional(),
+        tamponsUrl: z.string().optional(),
+        signatureUrl: z.string().optional(),
+        tvaIntracommunautaire: z.string().optional(),
+        iban: z.string().optional(),
+        bic: z.string().optional(),
+        mentionsLegales: z.string().optional(),
+        certifications: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        await upsertOrganismeSettings(input);
+        return { success: true };
+      }),
+  }),
+
+  documents: router({
+    list: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number().optional(),
+        sessionId: z.number().optional(),
+        type: z.string().optional(),
+      }).optional())
+      .query(async ({ input }) => {
+        return getDocuments(input ?? {});
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        type: z.enum(["convention", "emargement", "attestation", "contrat", "autre"]),
+        stagiaireId: z.number().optional(),
+        sessionId: z.number().optional(),
+        titre: z.string().min(1),
+        pdfUrl: z.string().optional(),
+        statut: z.enum(["brouillon", "genere", "signe", "archive"]).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return createDocument(input as any);
+      }),
+    updateStatut: protectedProcedure
+      .input(z.object({ id: z.number(), statut: z.string() }))
+      .mutation(async ({ input }) => {
+        await updateDocumentStatut(input.id, input.statut);
+        return { success: true };
+      }),
+  }),
+
+  pedagogie: router({
+    getProgrammes: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        return getProgrammesBySession(input.sessionId);
+      }),
+    createProgramme: protectedProcedure
+      .input(z.object({
+        sessionId: z.number(),
+        titre: z.string().min(1),
+        objectifs: z.string().optional(),
+        contenu: z.string().optional(),
+        dureeHeures: z.number().optional(),
+        typeFormation: z.enum(["taxi", "vtc", "passerelle", "autre"]).optional(),
+        referenceReglementaire: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return createProgramme(input as any);
+      }),
+    updateProgramme: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        titre: z.string().optional(),
+        objectifs: z.string().optional(),
+        contenu: z.string().optional(),
+        dureeHeures: z.number().optional(),
+        referenceReglementaire: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateProgramme(id, data);
+        return { success: true };
+      }),
+    deleteProgramme: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteProgramme(input.id);
+        return { success: true };
+      }),
+    getQuestions: protectedProcedure
+      .input(z.object({ programmeId: z.number() }))
+      .query(async ({ input }) => {
+        return getQuestionsByProgramme(input.programmeId);
+      }),
+    createQuestion: protectedProcedure
+      .input(z.object({
+        programmeId: z.number().optional(),
+        module: z.string().optional(),
+        question: z.string().min(1),
+        choixA: z.string().min(1),
+        choixB: z.string().min(1),
+        choixC: z.string().optional(),
+        choixD: z.string().optional(),
+        bonneReponse: z.enum(["A", "B", "C", "D"]),
+        explication: z.string().optional(),
+        difficulte: z.enum(["facile", "moyen", "difficile"]).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return createQuestion(input as any);
+      }),
+    updateQuestion: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        question: z.string().optional(),
+        choixA: z.string().optional(),
+        choixB: z.string().optional(),
+        choixC: z.string().optional(),
+        choixD: z.string().optional(),
+        bonneReponse: z.enum(["A", "B", "C", "D"]).optional(),
+        explication: z.string().optional(),
+        difficulte: z.enum(["facile", "moyen", "difficile"]).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateQuestion(id, data);
+        return { success: true };
+      }),
+    deleteQuestion: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteQuestion(input.id);
+        return { success: true };
+      }),
+    getSousFiches: protectedProcedure
+      .input(z.object({ stagiaireId: z.number() }))
+      .query(async ({ input }) => {
+        return getSousFichesByStagiaire(input.stagiaireId);
+      }),
+    createSousFiche: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number(),
+        sessionId: z.number().optional(),
+        type: z.enum(["positionnement", "evaluation_mi", "evaluation_fin", "satisfaction"]),
+        score: z.number().optional(),
+        nbBonnesReponses: z.number().optional(),
+        nbQuestions: z.number().optional(),
+        reponses: z.string().optional(),
+        commentaire: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return createSousFiche(input as any);
+      }),
+  }),
+});
 export type AppRouter = typeof appRouter;

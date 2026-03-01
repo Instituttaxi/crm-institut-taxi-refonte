@@ -161,3 +161,99 @@ export const factures = mysqlTable("factures", {
 
 export type Facture = typeof factures.$inferSelect;
 export type InsertFacture = typeof factures.$inferInsert;
+
+// ─── Paramètres Organisme ─────────────────────────────────────────────────────
+export const organismeSettings = mysqlTable("organisme_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  nom: varchar("nom", { length: 255 }),
+  siret: varchar("siret", { length: 20 }),
+  nda: varchar("nda", { length: 50 }),
+  adresse: text("adresse"),
+  codePostal: varchar("codePostal", { length: 10 }),
+  ville: varchar("ville", { length: 100 }),
+  telephone: varchar("telephone", { length: 20 }),
+  email: varchar("email", { length: 255 }),
+  siteWeb: varchar("siteWeb", { length: 255 }),
+  logoUrl: text("logoUrl"),
+  tamponsUrl: text("tamponsUrl"),
+  signatureUrl: text("signatureUrl"),
+  tvaIntracommunautaire: varchar("tvaIntracommunautaire", { length: 30 }),
+  iban: varchar("iban", { length: 50 }),
+  bic: varchar("bic", { length: 20 }),
+  mentionsLegales: text("mentionsLegales"),
+  certifications: text("certifications"), // JSON array
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OrganismeSettings = typeof organismeSettings.$inferSelect;
+export type InsertOrganismeSettings = typeof organismeSettings.$inferInsert;
+
+// ─── Documents générés ────────────────────────────────────────────────────────
+export const documents = mysqlTable("documents", {
+  id: int("id").autoincrement().primaryKey(),
+  type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "autre"]).notNull(),
+  stagiaireId: int("stagiaireId"),
+  sessionId: int("sessionId"),
+  titre: varchar("titre", { length: 255 }).notNull(),
+  pdfUrl: text("pdfUrl"),
+  statut: mysqlEnum("statut", ["brouillon", "genere", "signe", "archive"]).default("brouillon").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = typeof documents.$inferInsert;
+
+// ─── Programmes pédagogiques par session ──────────────────────────────────────
+export const programmesSessions = mysqlTable("programmes_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(),
+  titre: varchar("titre", { length: 255 }).notNull(),
+  objectifs: text("objectifs"),
+  contenu: text("contenu"), // JSON array de modules
+  dureeHeures: int("dureeHeures"),
+  typeFormation: mysqlEnum("typeFormation", ["taxi", "vtc", "passerelle", "autre"]).default("taxi").notNull(),
+  referenceReglementaire: text("referenceReglementaire"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ProgrammeSession = typeof programmesSessions.$inferSelect;
+export type InsertProgrammeSession = typeof programmesSessions.$inferInsert;
+
+// ─── Questions QCM ────────────────────────────────────────────────────────────
+export const questionsQcm = mysqlTable("questions_qcm", {
+  id: int("id").autoincrement().primaryKey(),
+  programmeId: int("programmeId"),
+  module: varchar("module", { length: 255 }),
+  question: text("question").notNull(),
+  choixA: text("choixA").notNull(),
+  choixB: text("choixB").notNull(),
+  choixC: text("choixC"),
+  choixD: text("choixD"),
+  bonneReponse: mysqlEnum("bonneReponse", ["A", "B", "C", "D"]).notNull(),
+  explication: text("explication"),
+  difficulte: mysqlEnum("difficulte", ["facile", "moyen", "difficile"]).default("moyen"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type QuestionQcm = typeof questionsQcm.$inferSelect;
+export type InsertQuestionQcm = typeof questionsQcm.$inferInsert;
+
+// ─── Sous-fiches stagiaires (résultats QCM + évaluations) ────────────────────
+export const sousFichesStagiaires = mysqlTable("sous_fiches_stagiaires", {
+  id: int("id").autoincrement().primaryKey(),
+  stagiaireId: int("stagiaireId").notNull(),
+  sessionId: int("sessionId"),
+  type: mysqlEnum("type", ["positionnement", "evaluation_mi", "evaluation_fin", "satisfaction"]).notNull(),
+  score: int("score"), // sur 100
+  nbBonnesReponses: int("nbBonnesReponses"),
+  nbQuestions: int("nbQuestions"),
+  reponses: text("reponses"), // JSON
+  commentaire: text("commentaire"),
+  passedAt: timestamp("passedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type SousFicheStagiaire = typeof sousFichesStagiaires.$inferSelect;
+export type InsertSousFicheStagiaire = typeof sousFichesStagiaires.$inferInsert;
