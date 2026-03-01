@@ -211,3 +211,12 @@
 - [x] Envoi flyer + liste documents en one-shot avec génération de lien formulaire
 - [x] Formulaire prospect en ligne /dossier/:token (page publique sans auth)
 - [x] Le prospect dépose ses documents et appuie sur "Envoyer" → stockés sur S3 + DB
+
+## Phase 32 — Sessions multi-formations
+
+- [x] Modifier le champ typeFormation de la table sessions pour supporter plusieurs domaines (varchar 512)
+- [x] Mettre à jour les helpers DB pour les sessions multi-formations
+- [x] Mettre à jour le formulaire de création de session (cases à cocher multi-domaines)
+- [x] Mettre à jour l'affichage des sessions (badges multi-formations)
+- [x] Mettre à jour le SessionSlideOver pour afficher les formations multiples
+- [x] Titre de session auto-généré à partir des formations sélectionnées + dates

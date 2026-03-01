@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Calendar, MapPin, User, Users, Clock } from "lucide-react";
+import { X, Calendar, MapPin, User, Users, Clock, CheckSquare } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -12,6 +12,8 @@ const TYPES_FORMATION = [
   "Passerelle VTC→Taxi",
   "Passerelle Taxi→VTC",
   "Recyclage",
+  "VMDTR",
+  "Capacité de transport",
   "Autre",
 ];
 
@@ -37,12 +39,24 @@ interface SessionFormModalProps {
   };
 }
 
+function parseFormations(typeFormation: string): string[] {
+  if (!typeFormation) return [];
+  return typeFormation.split(",").map(s => s.trim()).filter(Boolean);
+}
+
+function formatFormations(selected: string[]): string {
+  return selected.join(", ");
+}
+
 export default function SessionFormModal({ open, onClose, onSuccess, session }: SessionFormModalProps) {
   const isEdit = !!session;
 
+  const [selectedFormations, setSelectedFormations] = useState<string[]>(
+    session?.typeFormation ? parseFormations(session.typeFormation) : ["Initiale Taxi"]
+  );
+
   const [form, setForm] = useState({
     titre: session?.titre ?? "",
-    typeFormation: session?.typeFormation ?? "Initiale Taxi",
     dateDebut: session?.dateDebut ?? "",
     dateFin: session?.dateFin ?? "",
     heureDebut: session?.heureDebut ?? "08:00",
@@ -77,6 +91,38 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
+  const generateAutoTitle = (formations: string[], dateDebut: string) => {
+    if (formations.length === 0) return "";
+    const formationsStr = formations.length <= 3
+      ? formations.join(" / ")
+      : formations.slice(0, 2).join(" / ") + ` +${formations.length - 2}`;
+    if (dateDebut) {
+      const d = new Date(dateDebut);
+      const mois = d.toLocaleDateString("fr-FR", { month: "long" });
+      const annee = d.getFullYear();
+      return `${formationsStr} — ${mois.charAt(0).toUpperCase() + mois.slice(1)} ${annee}`;
+    }
+    return formationsStr;
+  };
+
+  const toggleFormation = (type: string) => {
+    setSelectedFormations(prev => {
+      let next: string[];
+      if (prev.includes(type)) {
+        if (prev.length === 1) return prev;
+        next = prev.filter(t => t !== type);
+      } else {
+        next = [...prev, type];
+      }
+      // Auto-generate title if user hasn't manually edited it or it matches a previous auto-title
+      const currentAutoTitle = generateAutoTitle(prev, form.dateDebut);
+      if (!form.titre.trim() || form.titre === currentAutoTitle) {
+        setForm(f => ({ ...f, titre: generateAutoTitle(next, f.dateDebut) }));
+      }
+      return next;
+    });
+  };
+
   const validate = () => {
     const e: Record<string, string> = {};
     if (!form.titre.trim()) e.titre = "Le titre est requis";
@@ -85,6 +131,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (form.dateFin && form.dateDebut && form.dateFin < form.dateDebut)
       e.dateFin = "La date de fin doit être après la date de début";
     if (form.capaciteMax < 1) e.capaciteMax = "Capacité minimum : 1";
+    if (selectedFormations.length === 0) e.formations = "Sélectionnez au moins une formation";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -94,7 +141,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (!validate()) return;
     const payload = {
       titre: form.titre.trim(),
-      typeFormation: form.typeFormation,
+      typeFormation: formatFormations(selectedFormations),
       dateDebut: form.dateDebut,
       dateFin: form.dateFin,
       heureDebut: form.heureDebut || undefined,
@@ -112,8 +159,19 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     }
   };
 
-  const set = (field: string, value: string | number) =>
-    setForm(f => ({ ...f, [field]: value }));
+  const set = (field: string, value: string | number) => {
+    setForm(f => {
+      const next = { ...f, [field]: value };
+      // Auto-generate title when date changes
+      if (field === "dateDebut" && typeof value === "string") {
+        const currentAutoTitle = generateAutoTitle(selectedFormations, f.dateDebut);
+        if (!f.titre.trim() || f.titre === currentAutoTitle) {
+          next.titre = generateAutoTitle(selectedFormations, value);
+        }
+      }
+      return next;
+    });
+  };
 
   if (!open) return null;
 
@@ -124,7 +182,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-xl bg-background rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b" style={{ borderColor: "var(--border)" }}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center"
               style={{ backgroundColor: "oklch(0.96 0.04 240)" }}>
@@ -143,37 +201,70 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           {/* Titre */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-1.5 block">Titre de la session *</label>
             <input
               value={form.titre}
               onChange={e => set("titre", e.target.value)}
-              placeholder="Ex: Initiale Taxi — Promo Mars 2026"
+              placeholder="Ex: Promo Mars 2026"
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none transition-colors bg-background text-foreground"
               style={{ borderColor: errors.titre ? "var(--color-danger)" : "var(--border)" }}
             />
             {errors.titre && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.titre}</p>}
           </div>
 
-          {/* Type formation */}
+          {/* Formations multi-select */}
           <div>
-            <label className="text-xs font-semibold text-foreground mb-1.5 block">Type de formation *</label>
-            <select
-              value={form.typeFormation}
-              onChange={e => set("typeFormation", e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-              style={{ borderColor: "var(--border)" }}
-            >
-              {TYPES_FORMATION.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+            <label className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
+              <CheckSquare className="w-3.5 h-3.5" /> Formations * <span className="text-muted-foreground font-normal">(sélectionnez une ou plusieurs)</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {TYPES_FORMATION.map(type => {
+                const isSelected = selectedFormations.includes(type);
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => toggleFormation(type)}
+                    className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left"
+                    style={{
+                      borderColor: isSelected ? "var(--brand-navy)" : "var(--border)",
+                      backgroundColor: isSelected ? "oklch(0.95 0.03 240)" : "transparent",
+                      color: isSelected ? "var(--brand-navy)" : "var(--foreground)",
+                    }}
+                  >
+                    <div
+                      className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 transition-colors"
+                      style={{
+                        backgroundColor: isSelected ? "var(--brand-navy)" : "transparent",
+                        border: isSelected ? "none" : "2px solid var(--border)",
+                      }}
+                    >
+                      {isSelected && (
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    {type}
+                  </button>
+                );
+              })}
+            </div>
+            {errors.formations && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.formations}</p>}
+            {selectedFormations.length > 1 && (
+              <p className="text-xs text-muted-foreground mt-2">
+                {selectedFormations.length} formations sélectionnées : {formatFormations(selectedFormations)}
+              </p>
+            )}
           </div>
 
           {/* Dates */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" /> Date début *
               </label>
               <input
@@ -186,7 +277,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
               {errors.dateDebut && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.dateDebut}</p>}
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" /> Date fin *
               </label>
               <input
@@ -203,7 +294,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
           {/* Heures */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> Heure début
               </label>
               <input
@@ -215,7 +306,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> Heure fin
               </label>
               <input
@@ -231,7 +322,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
           {/* Lieu + Formateur */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5" /> Lieu
               </label>
               <input
@@ -243,7 +334,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" /> Formateur
               </label>
               <input
@@ -259,7 +350,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
           {/* Capacité + Statut */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5 block">
+              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5" /> Capacité max *
               </label>
               <input

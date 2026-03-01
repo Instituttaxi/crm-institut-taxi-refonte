@@ -99,7 +99,7 @@ export const sessions = mysqlTable("sessions", {
   id: int("id").autoincrement().primaryKey(),
   // Identification
   titre: varchar("titre", { length: 256 }).notNull(),
-  typeFormation: varchar("typeFormation", { length: 128 }).notNull(), // "Initiale Taxi", "Initiale VTC", "FCO Taxi"...
+  typeFormation: varchar("typeFormation", { length: 512 }).notNull(), // Comma-separated: "Initiale Taxi, Initiale VTC, FCO Taxi"...
   // Dates
   dateDebut: varchar("dateDebut", { length: 32 }).notNull(),
   dateFin: varchar("dateFin", { length: 32 }).notNull(),

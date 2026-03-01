@@ -122,7 +122,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
               <h2 className="font-semibold text-sm text-foreground line-clamp-1">
                 {isLoading ? "Chargement..." : session?.titre ?? "Session"}
               </h2>
-              <p className="text-xs text-muted-foreground">{session?.typeFormation}</p>
+              <div className="flex flex-wrap gap-1 mt-0.5">
+                {session?.typeFormation?.split(",").map((f: string) => f.trim()).filter(Boolean).map((f: string, i: number) => (
+                  <span key={i} className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium"
+                    style={{ backgroundColor: "oklch(0.95 0.03 240)", color: "oklch(0.40 0.12 240)" }}>
+                    {f}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">

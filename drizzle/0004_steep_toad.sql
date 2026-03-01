@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` MODIFY COLUMN `typeFormation` varchar(512) NOT NULL;
