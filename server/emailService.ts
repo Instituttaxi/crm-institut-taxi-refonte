@@ -125,3 +125,54 @@ export function buildPartenairesEmailHtml(
 </body>
 </html>`;
 }
+
+// ── Template HTML pour l'email planning ─────────────────────────────────────
+
+export function buildPlanningEmailHtml(
+  stagiaireNom: string,
+  organismeNom: string,
+  planningTitre: string,
+  typePlanning: "theorique" | "pratique",
+): string {
+  const typeLabel = typePlanning === "theorique" ? "théorique" : "pratique (conduite)";
+  const emoji = typePlanning === "theorique" ? "📅" : "🚗";
+  return `
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"></head>
+<body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+  <div style="background: linear-gradient(135deg, #1e2d5a, #2a3f7a); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
+    <h1 style="color: #f0b429; margin: 0; font-size: 24px;">${emoji} Planning ${typeLabel}</h1>
+    <p style="color: rgba(255,255,255,0.8); margin: 8px 0 0; font-size: 14px;">${organismeNom}</p>
+  </div>
+  <div style="background: #fff; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+    <p style="font-size: 16px; margin-bottom: 20px;">Bonjour <strong>${stagiaireNom}</strong>,</p>
+    <p style="line-height: 1.6;">
+      Veuillez trouver ci-joint votre <strong>planning ${typeLabel}</strong> :
+    </p>
+    <div style="background: #f0f4ff; border: 1px solid #dbeafe; padding: 15px; border-radius: 8px; margin: 20px 0; text-align: center;">
+      <p style="margin: 0; font-size: 18px; font-weight: bold; color: #1e2d5a;">${planningTitre}</p>
+    </div>
+    <p style="line-height: 1.6;">
+      Merci de prendre connaissance des dates et horaires indiqués. En cas d'empêchement, 
+      veuillez nous prévenir le plus tôt possible.
+    </p>
+    <div style="background: #f8f9fa; border-left: 4px solid #f0b429; padding: 15px; border-radius: 4px; margin: 20px 0;">
+      <p style="margin: 0; font-size: 14px; color: #666;">
+        📎 <strong>Pièce jointe :</strong> Planning ${typeLabel} (PDF)
+      </p>
+    </div>
+    <p style="line-height: 1.6;">
+      Nous restons à votre disposition pour toute question.
+    </p>
+    <p style="margin-top: 30px; color: #666; font-size: 14px;">
+      Cordialement,<br>
+      <strong>L'équipe ${organismeNom}</strong>
+    </p>
+  </div>
+  <p style="text-align: center; font-size: 11px; color: #999; margin-top: 20px;">
+    Cet email a été envoyé automatiquement depuis le CRM ${organismeNom}.
+  </p>
+</body>
+</html>`;
+}

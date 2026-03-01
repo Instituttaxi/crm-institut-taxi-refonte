@@ -28,7 +28,7 @@ import {
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { storagePut } from "./storage";
-import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
+import { sendEmail, buildPartenairesEmailHtml, buildPlanningEmailHtml } from "./emailService";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -1054,6 +1054,35 @@ export const appRouter = router({
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         return { url };
       }),
+    sendByEmail: protectedProcedure
+      .input(z.object({ id: z.number(), stagiaireIds: z.array(z.number()).min(1) }))
+      .mutation(async ({ input }) => {
+        const planning = await getPlanningTheoriqueById(input.id);
+        if (!planning) throw new Error("Planning introuvable");
+        const creneaux = await getCreneauxByPlanning(input.id);
+        const organisme = await getOrganismeSettings();
+        const orgNom = organisme?.nom ?? "Institut Taxi";
+        const pdfBuffer = await generatePlanningTheoriquePdf({
+          ...planning,
+          creneaux: creneaux as any,
+          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
+        });
+        let sent = 0;
+        const errors: string[] = [];
+        for (const sid of input.stagiaireIds) {
+          const stag = await getStagiaireById(sid);
+          if (!stag || !stag.email) { errors.push(stag?.nom ?? `ID ${sid}`); continue; }
+          const html = buildPlanningEmailHtml(stag.nom, orgNom, planning.titre, "theorique");
+          await sendEmail({
+            to: stag.email,
+            subject: `Planning théorique - ${planning.titre} - ${orgNom}`,
+            html,
+            attachments: [{ filename: `planning-theorique-${planning.titre.replace(/\s+/g, "-")}.pdf`, content: pdfBuffer, contentType: "application/pdf" }],
+          });
+          sent++;
+        }
+        return { success: true, sent, errors };
+      }),
   }),
   // ─── Plannings Pratiquess ───────────────────────────────────────────────────
   planningsPratiques: router({
@@ -1165,6 +1194,40 @@ export const appRouter = router({
         const key = `plannings/pratique-${input.id}-${Date.now()}.pdf`;
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         return { url };
+      }),
+    sendByEmail: protectedProcedure
+      .input(z.object({ id: z.number(), stagiaireIds: z.array(z.number()).min(1) }))
+      .mutation(async ({ input }) => {
+        const planning = await getPlanningPratiqueById(input.id);
+        if (!planning) throw new Error("Planning introuvable");
+        const creneaux = await getCreneauxPratiquesByPlanning(input.id);
+        const organisme = await getOrganismeSettings();
+        const orgNom = organisme?.nom ?? "Institut Taxi";
+        const pdfBuffer = await generatePlanningPratiquePdf({
+          titre: planning.titre,
+          lieu: planning.lieu ?? undefined,
+          adresse: planning.adresse ?? undefined,
+          formateurNom: planning.formateurNom ?? undefined,
+          formateurTelephone: planning.formateurTelephone ?? undefined,
+          dates: (planning.dates as string[]) ?? [],
+          creneaux: creneaux as any,
+          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
+        });
+        let sent = 0;
+        const errors: string[] = [];
+        for (const sid of input.stagiaireIds) {
+          const stag = await getStagiaireById(sid);
+          if (!stag || !stag.email) { errors.push(stag?.nom ?? `ID ${sid}`); continue; }
+          const html = buildPlanningEmailHtml(stag.nom, orgNom, planning.titre, "pratique");
+          await sendEmail({
+            to: stag.email,
+            subject: `Planning pratique (conduite) - ${planning.titre} - ${orgNom}`,
+            html,
+            attachments: [{ filename: `planning-pratique-${planning.titre.replace(/\s+/g, "-")}.pdf`, content: pdfBuffer, contentType: "application/pdf" }],
+          });
+          sent++;
+        }
+        return { success: true, sent, errors };
       }),
   }),
 });

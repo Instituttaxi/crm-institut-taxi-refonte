@@ -268,3 +268,13 @@
 - [x] Export PDF planning théorique (format paysage, semaines groupées, couleurs par type)
 - [x] Export PDF planning pratique (format paysage, créneaux + cases signature par date)
 - [x] Tests vitest pour les procédures plannings (5 tests, 68 tests total)
+## Phase 22 — Envoi plannings par email aux stagiaires
+
+- [x] Procédure tRPC : planningsTheoriques.sendByEmail (génère PDF + envoie aux stagiaires sélectionnés)
+- [x] Procédure tRPC : planningsPratiques.sendByEmail (génère PDF + envoie aux stagiaires sélectionnés)
+- [x] Modal sélection stagiaires destinataires (multi-sélection avec recherche, tout sélectionner)
+- [x] Bouton "Envoyer par email" dans la vue détail planning théorique
+- [x] Bouton "Envoyer par email" dans la vue détail planning pratique
+- [x] Email HTML professionnel avec PDF en pièce jointe (template dédié théorique/pratique)
+- [x] Envoi groupé à plusieurs stagiaires en une fois (boucle séquentielle)
+- [x] Toast confirmation envoi avec nombre de destinataires + avertissement sans email

@@ -11,8 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   Plus, Calendar, Sun, Moon, CalendarDays, Trash2, Edit, Eye, ChevronLeft,
-  Clock, MapPin, User, Phone, FileDown, Archive, Car, BookOpen
+  Clock, MapPin, User, Phone, FileDown, Archive, Car, BookOpen, Send, Mail, Search, Check
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -154,6 +155,7 @@ function PlanningTheoriqueTab() {
   const [showForm, setShowForm] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
+  const [showEmailModal, setShowEmailModal] = useState(false);
 
   const planningsQuery = trpc.planningsTheoriques.list.useQuery();
   const plannings = planningsQuery.data ?? [];
@@ -167,6 +169,14 @@ function PlanningTheoriqueTab() {
   const generatePdfTheo = trpc.planningsTheoriques.generatePdf.useMutation({
     onSuccess: (data) => { window.open(data.url, "_blank"); toast.success("PDF généré"); },
     onError: () => { toast.error("Erreur lors de la génération du PDF"); },
+  });
+  const sendByEmailTheo = trpc.planningsTheoriques.sendByEmail.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Planning envoyé à ${data.sent} stagiaire(s)`);
+      if (data.errors.length > 0) toast.warning(`Sans email : ${data.errors.join(", ")}`);
+      setShowEmailModal(false);
+    },
+    onError: (err) => toast.error(err.message),
   });
   const deleteMut = trpc.planningsTheoriques.delete.useMutation({
     onSuccess: () => { planningsQuery.refetch(); setSelectedId(null); toast.success("Planning archivé"); },
@@ -216,6 +226,9 @@ function PlanningTheoriqueTab() {
             generatePdfTheo.mutate({ id: selectedId });
           }} disabled={generatePdfTheo.isPending}>
             <FileDown className="h-4 w-4 mr-1" /> {generatePdfTheo.isPending ? "Génération..." : "PDF"}
+          </Button>
+          <Button variant="outline" size="sm" className="text-blue-600 hover:text-blue-700" onClick={() => setShowEmailModal(true)}>
+            <Send className="h-4 w-4 mr-1" /> Envoyer par email
           </Button>
           <Button variant="outline" size="sm" onClick={() => setEditId(selectedId)}>
             <Edit className="h-4 w-4 mr-1" /> Modifier
@@ -313,7 +326,7 @@ function PlanningTheoriqueTab() {
           );
         })}
 
-        {/* Modal édition */}
+         {/* Modal édition */}
         {editId && (
           <PlanningTheoriqueFormModal
             open={!!editId}
@@ -323,10 +336,20 @@ function PlanningTheoriqueTab() {
             initialData={detailQuery.data}
           />
         )}
+        {/* Modal envoi email */}
+        {showEmailModal && selectedId && (
+          <EmailStagiairesModal
+            open={showEmailModal}
+            onClose={() => setShowEmailModal(false)}
+            onSend={(stagiaireIds: number[]) => sendByEmailTheo.mutate({ id: selectedId, stagiaireIds })}
+            loading={sendByEmailTheo.isPending}
+            planningTitre={p.titre}
+            typePlanning="théorique"
+          />
+        )}
       </div>
     );
   }
-
   // Vue liste
   return (
     <div className="space-y-6">
@@ -629,6 +652,7 @@ function PlanningPratiqueTab() {
   const [showForm, setShowForm] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
+  const [showEmailModal, setShowEmailModal] = useState(false);
 
   const planningsQuery = trpc.planningsPratiques.list.useQuery();
   const plannings = planningsQuery.data ?? [];
@@ -642,6 +666,14 @@ function PlanningPratiqueTab() {
   const generatePdfPrat = trpc.planningsPratiques.generatePdf.useMutation({
     onSuccess: (data) => { window.open(data.url, "_blank"); toast.success("PDF généré"); },
     onError: () => { toast.error("Erreur lors de la génération du PDF"); },
+  });
+  const sendByEmailPrat = trpc.planningsPratiques.sendByEmail.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Planning envoyé à ${data.sent} stagiaire(s)`);
+      if (data.errors.length > 0) toast.warning(`Sans email : ${data.errors.join(", ")}`);
+      setShowEmailModal(false);
+    },
+    onError: (err) => toast.error(err.message),
   });
   const deleteMut = trpc.planningsPratiques.delete.useMutation({
     onSuccess: () => { planningsQuery.refetch(); setSelectedId(null); toast.success("Planning archivé"); },
@@ -675,6 +707,9 @@ function PlanningPratiqueTab() {
             generatePdfPrat.mutate({ id: selectedId });
           }} disabled={generatePdfPrat.isPending}>
             <FileDown className="h-4 w-4 mr-1" /> {generatePdfPrat.isPending ? "Génération..." : "PDF"}
+          </Button>
+          <Button variant="outline" size="sm" className="text-blue-600 hover:text-blue-700" onClick={() => setShowEmailModal(true)}>
+            <Send className="h-4 w-4 mr-1" /> Envoyer par email
           </Button>
           <Button variant="outline" size="sm" onClick={() => setEditId(selectedId)}>
             <Edit className="h-4 w-4 mr-1" /> Modifier
@@ -735,7 +770,7 @@ function PlanningPratiqueTab() {
           </CardContent>
         </Card>
 
-        {editId && (
+         {editId && (
           <PlanningPratiqueFormModal
             open={!!editId}
             onClose={() => setEditId(null)}
@@ -744,10 +779,19 @@ function PlanningPratiqueTab() {
             initialData={detailQuery.data}
           />
         )}
+        {showEmailModal && selectedId && (
+          <EmailStagiairesModal
+            open={showEmailModal}
+            onClose={() => setShowEmailModal(false)}
+            onSend={(stagiaireIds: number[]) => sendByEmailPrat.mutate({ id: selectedId, stagiaireIds })}
+            loading={sendByEmailPrat.isPending}
+            planningTitre={p.titre}
+            typePlanning="pratique (conduite)"
+          />
+        )}
       </div>
     );
   }
-
   // Vue liste
   return (
     <div className="space-y-6">
@@ -1035,6 +1079,140 @@ function PlanningPratiqueFormModal({
           <Button variant="outline" onClick={onClose}>Annuler</Button>
           <Button onClick={handleSubmit} disabled={loading || !titre || datesStr.length === 0} className="bg-green-600 hover:bg-green-700">
             {loading ? "Enregistrement..." : initialData ? "Mettre à jour" : "Créer le planning"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MODAL ENVOI EMAIL AUX STAGIAIRES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function EmailStagiairesModal({
+  open, onClose, onSend, loading, planningTitre, typePlanning,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSend: (stagiaireIds: number[]) => void;
+  loading: boolean;
+  planningTitre: string;
+  typePlanning: string;
+}) {
+  const [search, setSearch] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const stagiairesQuery = trpc.stagiaires.list.useQuery();
+  const stagiaires = stagiairesQuery.data ?? [];
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return stagiaires;
+    const q = search.toLowerCase();
+    return stagiaires.filter(s =>
+      s.nom.toLowerCase().includes(q) ||
+      (s.prenom && s.prenom.toLowerCase().includes(q)) ||
+      (s.email && s.email.toLowerCase().includes(q))
+    );
+  }, [stagiaires, search]);
+
+  const toggleId = (id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedIds.size === filtered.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map(s => s.id)));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5 text-blue-600" />
+            Envoyer le planning par email
+          </DialogTitle>
+          <p className="text-sm text-gray-500 mt-1">
+            Planning {typePlanning} : <strong>{planningTitre}</strong>
+          </p>
+        </DialogHeader>
+
+        {/* Recherche */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Rechercher un stagiaire..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        {/* Sélection rapide */}
+        <div className="flex items-center justify-between text-sm text-gray-500">
+          <button onClick={toggleAll} className="text-blue-600 hover:underline">
+            {selectedIds.size === filtered.length ? "Tout désélectionner" : "Tout sélectionner"}
+          </button>
+          <span>{selectedIds.size} stagiaire(s) sélectionné(s)</span>
+        </div>
+
+        {/* Liste des stagiaires */}
+        <div className="flex-1 overflow-y-auto border rounded-lg divide-y max-h-[300px]">
+          {filtered.length === 0 ? (
+            <div className="p-4 text-center text-gray-400 text-sm">Aucun stagiaire trouvé</div>
+          ) : (
+            filtered.map(s => (
+              <label
+                key={s.id}
+                className={`flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
+                  selectedIds.has(s.id) ? "bg-blue-50" : ""
+                }`}
+              >
+                <Checkbox
+                  checked={selectedIds.has(s.id)}
+                  onCheckedChange={() => toggleId(s.id)}
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {s.nom} {s.prenom ?? ""}
+                  </p>
+                  {s.email ? (
+                    <p className="text-xs text-gray-500 truncate">{s.email}</p>
+                  ) : (
+                    <p className="text-xs text-red-400">Pas d'email renseigné</p>
+                  )}
+                </div>
+                {s.email && (
+                  <Mail className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />
+                )}
+              </label>
+            ))
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Annuler</Button>
+          <Button
+            onClick={() => onSend(Array.from(selectedIds))}
+            disabled={loading || selectedIds.size === 0}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            {loading ? (
+              "Envoi en cours..."
+            ) : (
+              <>
+                <Send className="h-4 w-4 mr-2" />
+                Envoyer à {selectedIds.size} stagiaire(s)
+              </>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
