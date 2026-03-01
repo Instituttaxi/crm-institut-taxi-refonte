@@ -30,6 +30,7 @@ import {
   listAllUsers, countUsers, updateUserRole, deleteUser, getUserById,
   updateUserProfile, updateUserAvatar,
   getPreferencesUtilisateur, upsertPreferencesUtilisateur,
+  updateSessionFlyer, getSessionFlyer,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { iaChat, getIaSuggestions } from "./iaAssistant";
@@ -424,8 +425,29 @@ export const appRouter = router({
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         return { url };
       }),
+    uploadFlyer: protectedProcedure
+      .input(z.object({ sessionId: z.number(), flyerBase64: z.string(), fileName: z.string(), mimeType: z.string() }))
+      .mutation(async ({ input }) => {
+        const buffer = Buffer.from(input.flyerBase64, "base64");
+        const ext = input.fileName.split(".").pop() || "pdf";
+        const key = `flyers/session-${input.sessionId}-${Date.now()}.${ext}`;
+        const { url } = await storagePut(key, buffer, input.mimeType);
+        await updateSessionFlyer(input.sessionId, url);
+        return { url };
+      }),
+    deleteFlyer: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .mutation(async ({ input }) => {
+        await updateSessionFlyer(input.sessionId, null);
+        return { success: true };
+      }),
+    getFlyer: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        const url = await getSessionFlyer(input.sessionId);
+        return { flyerUrl: url };
+      }),
   }),
-
   search: router({
     global: protectedProcedure
       .input(z.object({ query: z.string().min(2).max(100) }))

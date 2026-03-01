@@ -106,11 +106,11 @@ export default function Plannings() {
   const [activeTab, setActiveTab] = useState<"theorique" | "pratique">("theorique");
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Plannings</h1>
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900">Plannings</h1>
           <p className="text-sm text-gray-500 mt-1">Gérez les plannings théoriques et pratiques de vos formations</p>
         </div>
       </div>
@@ -204,7 +204,7 @@ function PlanningTheoriqueTab() {
             <ChevronLeft className="h-4 w-4 mr-1" /> Retour
           </Button>
           <div className="flex-1">
-            <h2 className="text-xl font-bold text-gray-900">{p.titre}</h2>
+            <h2 className="text-base sm:text-xl font-bold text-gray-900">{p.titre}</h2>
             <p className="text-sm text-gray-500">
               Du {formatDateFr(p.dateDebut)} au {formatDateFr(p.dateFin)} — {p.heureDebut} à {p.heureFin}
             </p>
@@ -349,7 +349,7 @@ function PlanningTheoriqueTab() {
                   <Icon className={`h-5 w-5 ${conf.color}`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{count}</p>
+                  <p className="text-lg sm:text-2xl font-bold text-gray-900">{count}</p>
                   <p className="text-xs text-gray-600">Planning{count > 1 ? "s" : ""} {conf.label}</p>
                 </div>
               </CardContent>
@@ -663,7 +663,7 @@ function PlanningPratiqueTab() {
             <ChevronLeft className="h-4 w-4 mr-1" /> Retour
           </Button>
           <div className="flex-1">
-            <h2 className="text-xl font-bold text-gray-900">{p.titre}</h2>
+            <h2 className="text-base sm:text-xl font-bold text-gray-900">{p.titre}</h2>
             <div className="flex items-center gap-4 text-sm text-gray-500 mt-1">
               {p.lieu && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {p.lieu}</span>}
               {p.adresse && <span>{p.adresse}</span>}

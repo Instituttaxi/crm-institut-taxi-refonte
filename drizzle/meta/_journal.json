@@ -15,6 +15,13 @@
       "when": 1772366978226,
       "tag": "0001_jittery_puppet_master",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1772370082308,
+      "tag": "0002_noisy_jigsaw",
+      "breakpoints": true
     }
   ]
 }

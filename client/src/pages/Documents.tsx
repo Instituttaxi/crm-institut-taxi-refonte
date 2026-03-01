@@ -114,13 +114,13 @@ export default function DocumentsPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
             <FileText className="w-4.5 h-4.5" style={{ color: "var(--brand-navy)" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Documents</h1>
+            <h1 className="text-base sm:text-xl font-bold text-foreground">Documents</h1>
             <p className="text-xs text-muted-foreground">Conventions, émargements, attestations et contrats</p>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function DocumentsPage() {
           { label: "Archivés", value: stats.archives, color: "#9ca3af", bg: "#f9fafb" },
         ].map(({ label, value, color, bg }) => (
           <div key={label} className="bg-card rounded-xl border border-border p-4" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-            <div className="text-2xl font-bold" style={{ color }}>{value}</div>
+            <div className="text-lg sm:text-2xl font-bold" style={{ color }}>{value}</div>
             <div className="text-xs text-muted-foreground mt-0.5">{label}</div>
           </div>
         ))}

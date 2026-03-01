@@ -26,13 +26,13 @@ export default function Organisme() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
             <Building2 className="w-4.5 h-4.5" style={{ color: "var(--brand-navy)" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Mon Organisme</h1>
+            <h1 className="text-base sm:text-xl font-bold text-foreground">Mon Organisme</h1>
             <p className="text-xs text-muted-foreground">Informations de votre centre de formation</p>
           </div>
         </div>

@@ -339,7 +339,7 @@ function WelcomeScreen({
         </div>
       </div>
 
-      <h2 className="text-2xl font-bold text-foreground mb-2">
+      <h2 className="text-lg sm:text-2xl font-bold text-foreground mb-2">
         Bonjour, je suis votre assistant IA
       </h2>
       <p className="text-muted-foreground max-w-md mb-8">

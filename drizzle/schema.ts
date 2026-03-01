@@ -112,6 +112,7 @@ export const sessions = mysqlTable("sessions", {
   // Statut
   statut: varchar("statut", { length: 64 }).default("Planifiée").notNull(),
   notes: text("notes"),
+  flyerUrl: text("flyerUrl"),
   archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

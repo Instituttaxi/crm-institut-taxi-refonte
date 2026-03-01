@@ -151,7 +151,7 @@ export default function Parametres() {
           <Settings className="w-4.5 h-4.5" style={{ color: "var(--brand-navy)" }} />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-foreground">Paramètres</h1>
+          <h1 className="text-base sm:text-xl font-bold text-foreground">Paramètres</h1>
           <p className="text-xs text-muted-foreground">Personnalisez votre CRM, configurez les intégrations et gérez les utilisateurs</p>
         </div>
       </div>

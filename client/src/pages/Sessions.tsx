@@ -51,11 +51,11 @@ export default function Sessions() {
   const totalInscrits = sessions?.reduce((sum, s) => sum + (s.nbInscrits ?? 0), 0) ?? 0;
 
   return (
-    <div className="p-6 space-y-6 max-w-screen-xl mx-auto">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 max-w-screen-xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Sessions de formation</h1>
+          <h1 className="text-lg sm:text-2xl font-bold text-foreground">Sessions de formation</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {total} session{total > 1 ? "s" : ""} · {totalInscrits} stagiaire{totalInscrits > 1 ? "s" : ""} inscrit{totalInscrits > 1 ? "s" : ""}
           </p>
@@ -71,7 +71,7 @@ export default function Sessions() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "Total sessions", value: total, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
           { label: "Planifiées", value: planifiees, color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
@@ -85,7 +85,7 @@ export default function Sessions() {
               <Calendar className="w-5 h-5" style={{ color: kpi.color }} />
             </div>
             <div>
-              <div className="text-xl font-bold text-foreground">{kpi.value}</div>
+              <div className="text-base sm:text-xl font-bold text-foreground">{kpi.value}</div>
               <div className="text-xs text-muted-foreground">{kpi.label}</div>
             </div>
           </div>

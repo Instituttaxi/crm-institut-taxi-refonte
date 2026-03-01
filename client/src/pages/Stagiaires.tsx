@@ -111,15 +111,15 @@ export default function Stagiaires() {
   };
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "var(--color-success-bg)" }}>
             <GraduationCap className="w-4.5 h-4.5" style={{ color: "var(--color-success)" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Stagiaires</h1>
+            <h1 className="text-base sm:text-xl font-bold text-foreground">Stagiaires</h1>
             <p className="text-xs text-muted-foreground">{filtered.length} stagiaire{filtered.length > 1 ? "s" : ""}</p>
           </div>
         </div>
@@ -129,7 +129,7 @@ export default function Stagiaires() {
       </div>
 
       {/* KPI */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "Total stagiaires", value: stagiaires.length, icon: Users, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
           { label: "CPF", value: stagiaires.filter(s => s.financement === "CPF").length, icon: CreditCard, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -141,7 +141,7 @@ export default function Stagiaires() {
               <Icon className="w-4 h-4" style={{ color }} />
             </div>
             <div>
-              <div className="text-xl font-bold text-foreground">{value}</div>
+              <div className="text-base sm:text-xl font-bold text-foreground">{value}</div>
               <div className="text-xs text-muted-foreground">{label}</div>
             </div>
           </div>

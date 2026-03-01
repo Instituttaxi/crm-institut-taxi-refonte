@@ -188,3 +188,17 @@
 - [x] Dashboard : espacement trop large entre sections sur mobile → gap réduit
 - [x] CRMLayout : header mobile trop espacé, contenu coupé en haut → h-12, padding réduit
 - [x] Main content padding réduit à p-0 sur mobile
+
+## Phase 30 — Flyers commerciaux, bottom nav mobile, responsive pages
+
+- [x] Ajouter champ flyerUrl à la table sessions en DB
+- [x] Helper DB : upload/get flyer par session
+- [x] Procédure tRPC : session.uploadFlyer, session.getFlyer, session.deleteFlyer
+- [x] UI Sessions : bouton upload flyer dans la fiche session (upload, voir, supprimer, remplacer)
+- [x] Intégrer le flyer dans les emails de relance (flyerUrl disponible via session)
+- [x] Bottom navigation bar mobile (Dashboard, Prospects, Stagiaires, IA, Paramètres)
+- [x] Optimiser responsive mobile : page Prospects
+- [x] Optimiser responsive mobile : page Stagiaires
+- [x] Optimiser responsive mobile : page Facturation
+- [x] Optimiser responsive mobile : page Sessions
+- [x] Optimiser responsive mobile : autres pages (Documents, Plannings, Formations, Partenaires, Pédagogie, Archives, Finances, Organisme, IA, Paramètres)

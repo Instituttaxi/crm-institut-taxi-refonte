@@ -1177,3 +1177,15 @@ export async function clearIaConversations(userId: number) {
   if (!db) throw new Error("DB not available");
   await db.delete(iaConversations).where(eq(iaConversations.userId, userId));
 }
+
+// ─── Flyers Sessions ──────────────────────────────────────────────────────────
+
+export async function updateSessionFlyer(sessionId: number, flyerUrl: string | null): Promise<void> {
+  const db = await getDb();
+  await db!.update(sessions).set({ flyerUrl }).where(eq(sessions.id, sessionId));
+}
+export async function getSessionFlyer(sessionId: number): Promise<string | null> {
+  const db = await getDb();
+  const result = await db!.select({ flyerUrl: sessions.flyerUrl }).from(sessions).where(eq(sessions.id, sessionId)).limit(1);
+  return result[0]?.flyerUrl ?? null;
+}

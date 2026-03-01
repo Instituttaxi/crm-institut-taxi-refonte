@@ -29,7 +29,7 @@ export default function Finances() {
           <TrendingUp className="w-4.5 h-4.5" style={{ color: "var(--color-success)" }} />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-foreground">Finances</h1>
+          <h1 className="text-base sm:text-xl font-bold text-foreground">Finances</h1>
           <p className="text-xs text-muted-foreground">Vue d'ensemble financière</p>
         </div>
       </div>
@@ -51,7 +51,7 @@ export default function Finances() {
                 </div>
                 <span className="text-xs text-muted-foreground">{k.trend}</span>
               </div>
-              <div className="text-xl font-bold text-foreground">{k.value}</div>
+              <div className="text-base sm:text-xl font-bold text-foreground">{k.value}</div>
               <div className="text-xs text-muted-foreground mt-0.5">{k.label}</div>
             </div>
           );

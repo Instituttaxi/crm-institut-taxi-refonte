@@ -49,7 +49,7 @@ function DeleteConfirmModal({ item, onConfirm, onCancel }: {
             <p className="text-sm text-red-700 mt-0.5">Cette action est irréversible</p>
           </div>
         </div>
-        <div className="p-6 space-y-4">
+        <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4">
           <p className="text-sm text-gray-600">
             Vous êtes sur le point de supprimer définitivement <strong>{item.label}</strong> ({ENTITY_CONFIG[item.entity].label}).
             Cette action ne peut pas être annulée.
@@ -186,11 +186,11 @@ export default function Archives() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-3">
+          <h1 className="text-lg sm:text-2xl font-bold flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: "var(--muted)" }}>
               <Archive className="w-5 h-5 text-muted-foreground" />
             </div>
@@ -415,7 +415,7 @@ export default function Archives() {
                 <p className="text-sm text-red-700 mt-0.5">{selectedIds.size} élément{selectedIds.size > 1 ? "s" : ""} seront supprimés définitivement</p>
               </div>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4">
               <p className="text-sm text-gray-600">
                 Cette action est irréversible. Tous les éléments sélectionnés seront supprimés de la base de données.
               </p>

@@ -367,11 +367,11 @@ export default function Formations() {
   const dureeTotal = actives.reduce((s, f) => s + (f.dureeHeures ?? 0), 0);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: "var(--brand-navy)" }}>Catalogue de formations</h1>
+          <h1 className="text-lg sm:text-2xl font-bold" style={{ color: "var(--brand-navy)" }}>Catalogue de formations</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{formations.length} formation{formations.length > 1 ? "s" : ""} au catalogue</p>
         </div>
         <Button
@@ -396,7 +396,7 @@ export default function Formations() {
               <kpi.icon className="w-5 h-5" style={{ color: kpi.color }} />
             </div>
             <div>
-              <p className="text-xl font-bold" style={{ color: "var(--brand-navy)" }}>{kpi.value}</p>
+              <p className="text-base sm:text-xl font-bold" style={{ color: "var(--brand-navy)" }}>{kpi.value}</p>
               <p className="text-xs text-muted-foreground">{kpi.label}</p>
             </div>
           </div>

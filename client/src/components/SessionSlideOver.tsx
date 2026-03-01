@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
-  XCircle, UserPlus, Trash2, Edit2, AlertCircle,
+  XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -224,6 +224,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 </div>
               )}
 
+              {/* Flyer commercial */}
+              <FlyerSection sessionId={sessionId} flyerUrl={(session as any).flyerUrl} onUpdate={() => utils.sessions.getById.invalidate({ id: sessionId })} />
+
               {/* Liste inscrits */}
               <div>
                 <div className="flex items-center justify-between mb-3">
@@ -375,6 +378,83 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
         />
       )}
     </>
+  );
+}
+
+function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; flyerUrl?: string | null; onUpdate: () => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const uploadMutation = trpc.sessions.uploadFlyer.useMutation({
+    onSuccess: () => { toast.success("Flyer uploadé !"); onUpdate(); },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+  const deleteMutation = trpc.sessions.deleteFlyer.useMutation({
+    onSuccess: () => { toast.success("Flyer supprimé"); onUpdate(); },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { toast.error("Fichier trop volumineux (max 5 Mo)"); return; }
+    setUploading(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = (reader.result as string).split(",")[1];
+        uploadMutation.mutate({ sessionId, flyerBase64: base64, fileName: file.name, mimeType: file.type });
+        setUploading(false);
+      };
+      reader.readAsDataURL(file);
+    } catch { setUploading(false); }
+  };
+
+  return (
+    <div className="rounded-xl p-4" style={{ backgroundColor: "var(--muted)" }}>
+      <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
+        <FileImage className="w-3.5 h-3.5" /> Flyer commercial
+      </p>
+      {flyerUrl ? (
+        <div className="space-y-2">
+          {flyerUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+            <img src={flyerUrl} alt="Flyer" className="w-full rounded-lg max-h-48 object-cover" />
+          ) : (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <FileImage className="w-4 h-4" />
+              <span className="truncate flex-1">Flyer attaché</span>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <a href={flyerUrl} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-background"
+              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
+              <ExternalLink className="w-3 h-3" /> Voir
+            </a>
+            <button onClick={() => deleteMutation.mutate({ sessionId })}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-background"
+              style={{ borderColor: "var(--border)", color: "var(--color-danger)" }}>
+              <Trash className="w-3 h-3" /> Supprimer
+            </button>
+            <button onClick={() => fileRef.current?.click()}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-background"
+              style={{ borderColor: "var(--border)" }}>
+              <Upload className="w-3 h-3" /> Remplacer
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="w-full flex flex-col items-center gap-2 py-4 rounded-lg border-2 border-dashed transition-colors hover:bg-background"
+          style={{ borderColor: "var(--border)" }}>
+          <Upload className="w-5 h-5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">
+            {uploading ? "Upload en cours..." : "Cliquez pour ajouter un flyer (PDF, image)"}
+          </span>
+        </button>
+      )}
+      <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleUpload} />
+    </div>
   );
 }
 

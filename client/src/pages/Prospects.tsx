@@ -126,15 +126,15 @@ export default function Prospects() {
   const statuts = ["Tous", ...Object.keys(statusConfig)];
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "oklch(0.96 0.04 240)" }}>
             <Users className="w-4.5 h-4.5" style={{ color: "oklch(0.40 0.15 240)" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Prospects</h1>
+            <h1 className="text-base sm:text-xl font-bold text-foreground">Prospects</h1>
             <p className="text-xs text-muted-foreground">{filtered.length} prospect{filtered.length > 1 ? "s" : ""}</p>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function Prospects() {
       </div>
 
       {/* KPI */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "Total", value: prospects.length, icon: Users, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
           { label: "Actifs", value: prospects.filter(p => !["Inscrit", "Perdu", "Archivé"].includes(p.status)).length, icon: TrendingUp, color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
@@ -156,7 +156,7 @@ export default function Prospects() {
               <Icon className="w-4 h-4" style={{ color }} />
             </div>
             <div>
-              <div className="text-xl font-bold text-foreground">{value}</div>
+              <div className="text-base sm:text-xl font-bold text-foreground">{value}</div>
               <div className="text-xs text-muted-foreground">{label}</div>
             </div>
           </div>

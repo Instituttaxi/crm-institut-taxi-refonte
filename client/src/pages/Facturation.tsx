@@ -106,7 +106,7 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5">
           {/* Type */}
           <div className="grid grid-cols-2 gap-3">
             {(["facture", "devis"] as const).map(t => (
@@ -338,11 +338,11 @@ export default function Facturation() {
 
   return (
     <CRMLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Facturation</h1>
+            <h1 className="text-lg sm:text-2xl font-bold text-foreground">Facturation</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Gérez vos devis et factures</p>
           </div>
           <button
@@ -355,7 +355,7 @@ export default function Facturation() {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           {kpiCards.map(({ label, value, icon: Icon, color, bg }) => (
             <div key={label} className="bg-card rounded-2xl p-4 border border-border shadow-sm">
               <div className="flex items-center gap-3 mb-3">
@@ -364,7 +364,7 @@ export default function Facturation() {
                 </div>
                 <span className="text-xs font-medium text-muted-foreground">{label}</span>
               </div>
-              <div className="text-xl font-bold" style={{ color }}>{value}</div>
+              <div className="text-base sm:text-xl font-bold" style={{ color }}>{value}</div>
             </div>
           ))}
         </div>

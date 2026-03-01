@@ -30,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 import GlobalSearch from "@/components/GlobalSearch";
+import BottomNav from "@/components/BottomNav";
 
 interface NavItem {
   label: string;
@@ -385,10 +386,13 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-0 sm:p-2 lg:p-4">
+        <main className="flex-1 overflow-y-auto p-0 sm:p-2 lg:p-4 pb-16 lg:pb-0">
           {children}
         </main>
       </div>
+
+      {/* Bottom Navigation Bar - Mobile only */}
+      <BottomNav />
     </div>
   );
 }
