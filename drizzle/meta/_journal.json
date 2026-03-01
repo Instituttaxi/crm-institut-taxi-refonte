@@ -43,6 +43,13 @@
       "when": 1772354171089,
       "tag": "0005_serious_lionheart",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1772355810462,
+      "tag": "0006_tranquil_nocturne",
+      "breakpoints": true
     }
   ]
 }

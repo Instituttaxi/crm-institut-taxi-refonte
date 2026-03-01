@@ -25,6 +25,7 @@ import Facturation from "./pages/Facturation";
 import Pedagogie from "./pages/Pedagogie";
 import DocumentsPage from "./pages/Documents";
 import Formations from "./pages/Formations";
+import Partenaires from "./pages/Partenaires";
 
 // Lucide icons for placeholder pages
 import {
@@ -87,9 +88,7 @@ function AppRoutes() {
           <Route path="/facturation" component={Facturation} />
           <Route path="/finances" component={Finances} />
           <Route path="/pedagogie" component={Pedagogie} />
-          <Route path="/partenaires">
-            {() => <PlaceholderPage title="Partenaires" subtitle="Réseau de partenaires et prescripteurs" icon={Handshake} color="oklch(0.55 0.15 200)" bg="oklch(0.96 0.04 200)" />}
-          </Route>
+          <Route path="/partenaires" component={Partenaires} />
           <Route path="/formations">
             {() => <Formations />}
           </Route>

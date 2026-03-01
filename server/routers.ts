@@ -18,6 +18,7 @@ import {
   getQuestionsByProgramme, createQuestion, updateQuestion, deleteQuestion,
   getSousFichesByStagiaire, createSousFiche,
   getFormationsCatalogue, getFormationById, createFormation, updateFormation, deleteFormation,
+  listPartenaires, createPartenaire, updatePartenaire, deletePartenaire, getPartenaireById,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf } from "./pdfService";
 import { storagePut } from "./storage";
@@ -764,6 +765,75 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await deleteFormation(input.id);
+        return { success: true };
+      }),
+  }),
+
+  // ─── Partenaires ──────────────────────────────────────────────────────────
+  partenaires: router({
+    list: protectedProcedure
+      .input(z.object({
+        categorie: z.string().optional(),
+        search: z.string().optional(),
+        actifOnly: z.boolean().optional(),
+      }).optional())
+      .query(async ({ input }) => {
+        return listPartenaires(input ?? {});
+      }),
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return getPartenaireById(input.id);
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        categorie: z.enum(["cabinet_comptable", "assurance", "medecin", "prefecture", "auto_ecole", "banque", "avocat", "autre"]),
+        nom: z.string().min(1),
+        contact: z.string().optional(),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        adresse: z.string().optional(),
+        codePostal: z.string().optional(),
+        ville: z.string().optional(),
+        siteWeb: z.string().optional(),
+        specialite: z.string().optional(),
+        tarifs: z.string().optional(),
+        horaires: z.string().optional(),
+        notes: z.string().optional(),
+        recommande: z.boolean().optional(),
+        actif: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return createPartenaire(input as any);
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        categorie: z.enum(["cabinet_comptable", "assurance", "medecin", "prefecture", "auto_ecole", "banque", "avocat", "autre"]).optional(),
+        nom: z.string().optional(),
+        contact: z.string().optional(),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        adresse: z.string().optional(),
+        codePostal: z.string().optional(),
+        ville: z.string().optional(),
+        siteWeb: z.string().optional(),
+        specialite: z.string().optional(),
+        tarifs: z.string().optional(),
+        horaires: z.string().optional(),
+        notes: z.string().optional(),
+        recommande: z.boolean().optional(),
+        actif: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updatePartenaire(id, data as any);
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deletePartenaire(input.id);
         return { success: true };
       }),
   }),

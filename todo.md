@@ -203,3 +203,17 @@
 ## Bug — Double sidebar sur Facturation
 
 - [x] Corriger le double sidebar/layout sur la page Facturation (layout imbriqué)
+
+## Phase 17 — Annuaire Partenaires
+
+- [x] Schéma Drizzle : table partenaires (categorie enum 8 types, nom, contact, telephone, email, adresse, ville, codePostal, siteWeb, specialite, tarifs, horaires, notes, recommande, actif)
+- [x] Migration DB (pnpm db:push)
+- [x] Helpers DB : CRUD partenaires avec filtres (categorie, search, actifOnly)
+- [x] Procédures tRPC : partenaires.list, create, update, delete, getById
+- [x] Page Partenaires : annuaire avec cards par catégorie (comptable, assurance, médecin, préfecture, auto-école, banque, avocat, autre)
+- [x] Filtres par catégorie et recherche textuelle
+- [x] Formulaire création/édition partenaire (modal avec sélecteur catégorie visuel)
+- [x] Cards détaillées avec copie rapide téléphone/email, lien site web, marquage recommandé
+- [x] KPI : total, recommandés, nombre de catégories
+- [x] Vue groupée par catégorie
+- [x] Tests vitest pour les procédures partenaires (8 tests passés)

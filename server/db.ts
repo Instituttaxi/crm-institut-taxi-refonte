@@ -14,6 +14,7 @@ import {
   questionsQcm, InsertQuestionQcm,
   sousFichesStagiaires, InsertSousFicheStagiaire,
   formationsCatalogue, InsertFormationCatalogue, FormationCatalogue,
+  partenaires, InsertPartenaire, Partenaire,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -643,4 +644,48 @@ export async function deleteFormation(id: number) {
   const db = await getDb();
   if (!db) throw new Error("DB unavailable");
   await db.delete(formationsCatalogue).where(eq(formationsCatalogue.id, id));
+}
+
+// ─── Partenaires ─────────────────────────────────────────────────────────────
+
+export async function listPartenaires(filters?: { categorie?: string; search?: string; actifOnly?: boolean }): Promise<Partenaire[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [];
+  if (filters?.actifOnly) conditions.push(eq(partenaires.actif, true));
+  if (filters?.categorie) conditions.push(eq(partenaires.categorie, filters.categorie as any));
+  if (filters?.search) {
+    const term = `%${filters.search.trim()}%`;
+    conditions.push(or(like(partenaires.nom, term), like(partenaires.ville, term), like(partenaires.specialite, term)));
+  }
+  if (conditions.length > 0) {
+    return db.select().from(partenaires).where(and(...conditions)).orderBy(desc(partenaires.createdAt));
+  }
+  return db.select().from(partenaires).orderBy(desc(partenaires.createdAt));
+}
+
+export async function createPartenaire(data: InsertPartenaire): Promise<{ id: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  const result = await db.insert(partenaires).values(data);
+  return { id: Number(result[0].insertId) };
+}
+
+export async function updatePartenaire(id: number, data: Partial<InsertPartenaire>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(partenaires).set(data).where(eq(partenaires.id, id));
+}
+
+export async function deletePartenaire(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.delete(partenaires).where(eq(partenaires.id, id));
+}
+
+export async function getPartenaireById(id: number): Promise<Partenaire | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(partenaires).where(eq(partenaires.id, id)).limit(1);
+  return result[0];
 }

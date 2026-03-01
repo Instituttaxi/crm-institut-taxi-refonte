@@ -276,3 +276,36 @@ export const formationsCatalogue = mysqlTable("formations_catalogue", {
 });
 export type FormationCatalogue = typeof formationsCatalogue.$inferSelect;
 export type InsertFormationCatalogue = typeof formationsCatalogue.$inferInsert;
+// ─── Partenaires (annuaire professionnel) ────────────────────────────────────
+export const partenaires = mysqlTable("partenaires", {
+  id: int("id").autoincrement().primaryKey(),
+  categorie: mysqlEnum("categorie", [
+    "cabinet_comptable",
+    "assurance",
+    "medecin",
+    "prefecture",
+    "auto_ecole",
+    "banque",
+    "avocat",
+    "autre"
+  ]).notNull(),
+  nom: varchar("nom", { length: 256 }).notNull(),
+  contact: varchar("contact", { length: 256 }), // nom du contact principal
+  telephone: varchar("telephone", { length: 32 }),
+  email: varchar("email", { length: 320 }),
+  adresse: text("adresse"),
+  codePostal: varchar("codePostal", { length: 10 }),
+  ville: varchar("ville", { length: 128 }),
+  siteWeb: varchar("siteWeb", { length: 512 }),
+  specialite: varchar("specialite", { length: 256 }), // ex: "Spécialisé taxi/VTC", "Visite médicale permis"
+  tarifs: text("tarifs"), // info tarifaire libre
+  horaires: varchar("horaires", { length: 256 }),
+  notes: text("notes"),
+  recommande: boolean("recommande").default(false).notNull(), // partenaire recommandé
+  actif: boolean("actif").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Partenaire = typeof partenaires.$inferSelect;
+export type InsertPartenaire = typeof partenaires.$inferInsert;
