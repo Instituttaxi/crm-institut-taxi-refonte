@@ -2,7 +2,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
-  BookOpen, Plus, Pencil, Trash2, Clock, Euro, GraduationCap,
+  BookOpen, Plus, Pencil, Archive, Clock, Euro, GraduationCap,
   CheckCircle, XCircle, Search, Filter, ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -286,9 +286,9 @@ function FormationCard({ formation, onEdit, onDelete }: { formation: any; onEdit
           </button>
           <button
             onClick={onDelete}
-            className="p-1.5 rounded-lg hover:bg-red-50 transition-colors text-muted-foreground hover:text-red-500"
+            className="p-1.5 rounded-lg hover:bg-amber-50 transition-colors text-muted-foreground hover:text-amber-600"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Archive className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -338,16 +338,16 @@ export default function Formations() {
   const [editFormation, setEditFormation] = useState<any>(null);
 
   const { data: formations = [], refetch, isLoading } = trpc.formations.list.useQuery({ actifOnly: false });
-  const deleteMut = trpc.formations.delete.useMutation();
+  const archiveMut = trpc.archives.archive.useMutation();
 
   const handleDelete = async (id: number, nom: string) => {
-    if (!confirm(`Supprimer la formation "${nom}" ?`)) return;
+    if (!confirm(`Archiver la formation "${nom}" ?`)) return;
     try {
-      await deleteMut.mutateAsync({ id });
-      toast.success("Formation supprimée");
+      await archiveMut.mutateAsync({ entity: "formation", id });
+      toast.success("Formation archivée");
       refetch();
     } catch {
-      toast.error("Erreur lors de la suppression");
+      toast.error("Erreur lors de l'archivage");
     }
   };
 

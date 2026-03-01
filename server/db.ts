@@ -1,4 +1,4 @@
-import { eq, desc, like, or, and } from "drizzle-orm";
+import { eq, desc, like, or, and, isNull, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -76,13 +76,14 @@ export async function getUserByOpenId(openId: string) {
 export async function listProspects(search?: string): Promise<Prospect[]> {
   const db = await getDb();
   if (!db) return [];
+  const notArchived = isNull(prospects.archivedAt);
   if (search && search.trim()) {
     const term = `%${search.trim()}%`;
     return db.select().from(prospects)
-      .where(or(like(prospects.nom, term), like(prospects.prenom, term), like(prospects.phone, term), like(prospects.email, term)))
+      .where(and(notArchived, or(like(prospects.nom, term), like(prospects.prenom, term), like(prospects.phone, term), like(prospects.email, term))))
       .orderBy(desc(prospects.createdAt));
   }
-  return db.select().from(prospects).orderBy(desc(prospects.createdAt));
+  return db.select().from(prospects).where(notArchived).orderBy(desc(prospects.createdAt));
 }
 
 export async function createProspect(data: InsertProspect): Promise<{ id: number }> {
@@ -116,13 +117,14 @@ export async function getProspectById(id: number): Promise<Prospect | undefined>
 export async function listStagiaires(search?: string): Promise<Stagiaire[]> {
   const db = await getDb();
   if (!db) return [];
+  const notArchived = isNull(stagiaires.archivedAt);
   if (search && search.trim()) {
     const term = `%${search.trim()}%`;
     return db.select().from(stagiaires)
-      .where(or(like(stagiaires.nom, term), like(stagiaires.prenom, term), like(stagiaires.phone, term), like(stagiaires.email, term)))
+      .where(and(notArchived, or(like(stagiaires.nom, term), like(stagiaires.prenom, term), like(stagiaires.phone, term), like(stagiaires.email, term))))
       .orderBy(desc(stagiaires.createdAt));
   }
-  return db.select().from(stagiaires).orderBy(desc(stagiaires.createdAt));
+  return db.select().from(stagiaires).where(notArchived).orderBy(desc(stagiaires.createdAt));
 }
 
 export async function createStagiaire(data: InsertStagiaire): Promise<{ id: number }> {
@@ -302,7 +304,7 @@ export async function getProspectsSansRelance() {
 export async function listSessions(): Promise<Session[]> {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(sessions).orderBy(desc(sessions.dateDebut));
+  return db.select().from(sessions).where(isNull(sessions.archivedAt)).orderBy(desc(sessions.dateDebut));
 }
 
 export async function createSession(data: InsertSession): Promise<{ id: number }> {
@@ -404,7 +406,7 @@ export async function listSessionsDisponibles(stagiaireId: number) {
 export async function listFactures() {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(factures).orderBy(desc(factures.createdAt));
+  return db.select().from(factures).where(isNull(factures.archivedAt)).orderBy(desc(factures.createdAt));
 }
 
 export async function getFactureById(id: number) {
@@ -584,7 +586,7 @@ export async function createSousFiche(data: InsertSousFicheStagiaire) {
 export async function getFormationsCatalogue(opts?: { actifOnly?: boolean }) {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(formationsCatalogue).orderBy(desc(formationsCatalogue.createdAt));
+  const rows = await db.select().from(formationsCatalogue).where(isNull(formationsCatalogue.archivedAt)).orderBy(desc(formationsCatalogue.createdAt));
   if (opts?.actifOnly) return rows.filter(r => r.actif);
   return rows;
 }
@@ -651,17 +653,15 @@ export async function deleteFormation(id: number) {
 export async function listPartenaires(filters?: { categorie?: string; search?: string; actifOnly?: boolean }): Promise<Partenaire[]> {
   const db = await getDb();
   if (!db) return [];
-  const conditions = [];
+  const conditions = [isNull(partenaires.archivedAt)];
   if (filters?.actifOnly) conditions.push(eq(partenaires.actif, true));
   if (filters?.categorie) conditions.push(eq(partenaires.categorie, filters.categorie as any));
   if (filters?.search) {
     const term = `%${filters.search.trim()}%`;
-    conditions.push(or(like(partenaires.nom, term), like(partenaires.ville, term), like(partenaires.specialite, term)));
+    const searchCond = or(like(partenaires.nom, term), like(partenaires.ville, term), like(partenaires.specialite, term));
+    if (searchCond) conditions.push(searchCond);
   }
-  if (conditions.length > 0) {
-    return db.select().from(partenaires).where(and(...conditions)).orderBy(desc(partenaires.createdAt));
-  }
-  return db.select().from(partenaires).orderBy(desc(partenaires.createdAt));
+  return db.select().from(partenaires).where(and(...conditions)).orderBy(desc(partenaires.createdAt));
 }
 
 export async function createPartenaire(data: InsertPartenaire): Promise<{ id: number }> {
@@ -688,4 +688,153 @@ export async function getPartenaireById(id: number): Promise<Partenaire | undefi
   if (!db) return undefined;
   const result = await db.select().from(partenaires).where(eq(partenaires.id, id)).limit(1);
   return result[0];
+}
+
+
+// ─── Archivage (soft-delete) ─────────────────────────────────────────────────
+
+type ArchivableEntity = "prospect" | "stagiaire" | "session" | "facture" | "partenaire" | "formation" | "programme" | "document";
+
+const ENTITY_TABLE_MAP = {
+  prospect: prospects,
+  stagiaire: stagiaires,
+  session: sessions,
+  facture: factures,
+  partenaire: partenaires,
+  formation: formationsCatalogue,
+  programme: programmesSessions,
+  document: documents,
+} as const;
+
+export async function archiveEntity(entity: ArchivableEntity, id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const table = ENTITY_TABLE_MAP[entity];
+  await db.update(table).set({ archivedAt: new Date() } as any).where(eq((table as any).id, id));
+}
+
+export async function restoreEntity(entity: ArchivableEntity, id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const table = ENTITY_TABLE_MAP[entity];
+  await db.update(table).set({ archivedAt: null } as any).where(eq((table as any).id, id));
+}
+
+export async function deletePermanently(entity: ArchivableEntity, id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const table = ENTITY_TABLE_MAP[entity];
+  await db.delete(table).where(eq((table as any).id, id));
+}
+
+export async function listArchived(): Promise<{
+  entity: ArchivableEntity;
+  id: number;
+  label: string;
+  detail: string;
+  archivedAt: Date;
+}[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  const results: { entity: ArchivableEntity; id: number; label: string; detail: string; archivedAt: Date }[] = [];
+
+  // Prospects archivés
+  const archivedProspects = await db.select().from(prospects).where(isNotNull(prospects.archivedAt));
+  for (const p of archivedProspects) {
+    results.push({
+      entity: "prospect",
+      id: p.id,
+      label: `${p.prenom ?? ""} ${p.nom}`.trim(),
+      detail: `Source: ${p.source} | Statut: ${p.statut}`,
+      archivedAt: p.archivedAt!,
+    });
+  }
+
+  // Stagiaires archivés
+  const archivedStagiaires = await db.select().from(stagiaires).where(isNotNull(stagiaires.archivedAt));
+  for (const s of archivedStagiaires) {
+    results.push({
+      entity: "stagiaire",
+      id: s.id,
+      label: `${s.prenom ?? ""} ${s.nom}`.trim(),
+      detail: `Formation: ${s.formation ?? "—"} | Financement: ${s.financement}`,
+      archivedAt: s.archivedAt!,
+    });
+  }
+
+  // Sessions archivées
+  const archivedSessions = await db.select().from(sessions).where(isNotNull(sessions.archivedAt));
+  for (const s of archivedSessions) {
+    results.push({
+      entity: "session",
+      id: s.id,
+      label: s.titre,
+      detail: `${s.typeFormation} | ${s.dateDebut} → ${s.dateFin}`,
+      archivedAt: s.archivedAt!,
+    });
+  }
+
+  // Factures archivées
+  const archivedFactures = await db.select().from(factures).where(isNotNull(factures.archivedAt));
+  for (const f of archivedFactures) {
+    results.push({
+      entity: "facture",
+      id: f.id,
+      label: `${f.numero} — ${f.nomClient}`,
+      detail: `${f.type} | ${f.statut} | ${f.totalTTC} € TTC`,
+      archivedAt: f.archivedAt!,
+    });
+  }
+
+  // Partenaires archivés
+  const archivedPartenaires = await db.select().from(partenaires).where(isNotNull(partenaires.archivedAt));
+  for (const p of archivedPartenaires) {
+    results.push({
+      entity: "partenaire",
+      id: p.id,
+      label: p.nom,
+      detail: `${p.categorie} | ${p.ville ?? "—"}`,
+      archivedAt: p.archivedAt!,
+    });
+  }
+
+  // Formations archivées
+  const archivedFormations = await db.select().from(formationsCatalogue).where(isNotNull(formationsCatalogue.archivedAt));
+  for (const f of archivedFormations) {
+    results.push({
+      entity: "formation",
+      id: f.id,
+      label: f.nom,
+      detail: `${f.type} | ${f.dureeHeures}h | ${f.prixHT} € HT`,
+      archivedAt: f.archivedAt!,
+    });
+  }
+
+  // Programmes archivés
+  const archivedProgrammes = await db.select().from(programmesSessions).where(isNotNull(programmesSessions.archivedAt));
+  for (const p of archivedProgrammes) {
+    results.push({
+      entity: "programme",
+      id: p.id,
+      label: p.titre,
+      detail: `${p.typeFormation} | ${p.dureeHeures ?? 0}h`,
+      archivedAt: p.archivedAt!,
+    });
+  }
+
+  // Documents archivés
+  const archivedDocuments = await db.select().from(documents).where(isNotNull(documents.archivedAt));
+  for (const d of archivedDocuments) {
+    results.push({
+      entity: "document",
+      id: d.id,
+      label: d.titre,
+      detail: `${d.type} | ${d.statut}`,
+      archivedAt: d.archivedAt!,
+    });
+  }
+
+  // Trier par date d'archivage (plus récent en premier)
+  return results.sort((a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime());
 }

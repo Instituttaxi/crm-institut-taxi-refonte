@@ -37,6 +37,7 @@ export const prospects = mysqlTable("prospects", {
   notes: text("notes"),
   // Champs personnalisés (stockés en JSON)
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -67,6 +68,7 @@ export const stagiaires = mysqlTable("stagiaires", {
   // Divers
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -108,6 +110,7 @@ export const sessions = mysqlTable("sessions", {
   // Statut
   statut: varchar("statut", { length: 64 }).default("Planifiée").notNull(),
   notes: text("notes"),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -155,6 +158,7 @@ export const factures = mysqlTable("factures", {
   dateEcheance: varchar("dateEcheance", { length: 32 }),
   notes: text("notes"),
   pdfUrl: text("pdfUrl"),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -197,6 +201,7 @@ export const documents = mysqlTable("documents", {
   titre: varchar("titre", { length: 255 }).notNull(),
   pdfUrl: text("pdfUrl"),
   statut: mysqlEnum("statut", ["brouillon", "genere", "signe", "archive"]).default("brouillon").notNull(),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -214,6 +219,7 @@ export const programmesSessions = mysqlTable("programmes_sessions", {
   dureeHeures: int("dureeHeures"),
   typeFormation: mysqlEnum("typeFormation", ["taxi", "vtc", "passerelle", "autre"]).default("taxi").notNull(),
   referenceReglementaire: text("referenceReglementaire"),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -271,6 +277,7 @@ export const formationsCatalogue = mysqlTable("formations_catalogue", {
   objectifs: text("objectifs"),
   certificationVisee: varchar("certificationVisee", { length: 256 }),
   actif: boolean("actif").default(true).notNull(),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -303,6 +310,7 @@ export const partenaires = mysqlTable("partenaires", {
   notes: text("notes"),
   recommande: boolean("recommande").default(false).notNull(), // partenaire recommandé
   actif: boolean("actif").default(true).notNull(),
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

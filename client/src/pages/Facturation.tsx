@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import {
   FileText, Plus, Download, Trash2, ChevronDown, Search,
-  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro
+  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro, Archive
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -336,8 +336,8 @@ export default function Facturation() {
   const updateStatutMutation = trpc.factures.updateStatut.useMutation({
     onSuccess: () => { toast.success("Statut mis à jour"); refetch(); },
   });
-  const deleteMutation = trpc.factures.delete.useMutation({
-    onSuccess: () => { toast.success("Document supprimé"); refetch(); },
+  const archiveMutation = trpc.archives.archive.useMutation({
+    onSuccess: () => { toast.success("Document archivé"); refetch(); },
   });
   const generatePdfMutation = trpc.factures.generatePdf.useMutation({
     onSuccess: ({ url }) => {
@@ -532,11 +532,10 @@ export default function Facturation() {
                             PDF
                           </button>
                           <button
-                            onClick={() => { if (confirm("Supprimer ce document ?")) deleteMutation.mutate({ id: facture.id }); }}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
-                            style={{ color: "var(--color-danger)" }}
+                            onClick={() => { if (confirm("Archiver ce document ?")) archiveMutation.mutate({ entity: "facture", id: facture.id }); }}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-amber-50 transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Archive className="w-3.5 h-3.5 text-amber-600" />
                           </button>
                         </div>
                       </td>

@@ -19,6 +19,7 @@ import {
   getSousFichesByStagiaire, createSousFiche,
   getFormationsCatalogue, getFormationById, createFormation, updateFormation, deleteFormation,
   listPartenaires, createPartenaire, updatePartenaire, deletePartenaire, getPartenaireById,
+  archiveEntity, restoreEntity, deletePermanently, listArchived,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf } from "./pdfService";
 import { storagePut } from "./storage";
@@ -849,6 +850,40 @@ export const appRouter = router({
         const key = `partenaires/annuaire-${Date.now()}.pdf`;
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         return { url };
+      }),
+  }),
+
+  // ─── Archives ─────────────────────────────────────────────────────────────
+  archives: router({
+    list: protectedProcedure.query(async () => {
+      return listArchived();
+    }),
+    archive: protectedProcedure
+      .input(z.object({
+        entity: z.enum(["prospect", "stagiaire", "session", "facture", "partenaire", "formation", "programme", "document"]),
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await archiveEntity(input.entity, input.id);
+        return { success: true };
+      }),
+    restore: protectedProcedure
+      .input(z.object({
+        entity: z.enum(["prospect", "stagiaire", "session", "facture", "partenaire", "formation", "programme", "document"]),
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await restoreEntity(input.entity, input.id);
+        return { success: true };
+      }),
+    deletePermanently: protectedProcedure
+      .input(z.object({
+        entity: z.enum(["prospect", "stagiaire", "session", "facture", "partenaire", "formation", "programme", "document"]),
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await deletePermanently(input.entity, input.id);
+        return { success: true };
       }),
   }),
 });

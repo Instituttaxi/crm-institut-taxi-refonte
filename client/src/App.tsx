@@ -26,6 +26,7 @@ import Pedagogie from "./pages/Pedagogie";
 import DocumentsPage from "./pages/Documents";
 import Formations from "./pages/Formations";
 import Partenaires from "./pages/Partenaires";
+import Archives from "./pages/Archives";
 
 // Lucide icons for placeholder pages
 import {
@@ -92,9 +93,7 @@ function AppRoutes() {
           <Route path="/formations">
             {() => <Formations />}
           </Route>
-          <Route path="/archivage">
-            {() => <PlaceholderPage title="Archivage" subtitle="Archives et historique" icon={Archive} color="var(--muted-foreground)" bg="var(--muted)" />}
-          </Route>
+          <Route path="/archivage" component={Archives} />
           <Route path="/ia" component={IntelligenceIA} />
           <Route path="/utilisateurs">
             {() => <PlaceholderPage title="Utilisateurs" subtitle="Gestion des comptes et rôles" icon={UserCog} color="var(--color-info)" bg="var(--color-info-bg)" />}

@@ -226,3 +226,17 @@
 - [x] Bouton "Partager aux candidats" avec export PDF (sélection ou tous)
 - [x] Design PDF professionnel (entête organisme, partenaires groupés par catégorie, bandes couleur, recommandés)
 - [x] Tests vitest passés (58 tests, 10 fichiers)
+
+## Phase 19 — Système d'archivage complet
+
+- [x] Ajouter colonne archivedAt (timestamp nullable) sur les tables : sessions, factures, stagiaires, prospects, partenaires, formations, programmes
+- [x] Migration DB (pnpm db:push)
+- [x] Helpers DB : archiveEntity, restoreEntity, deletePermanently, listArchived (génériques pour toutes les entités)
+- [x] Procédures tRPC : archives.list, archives.archive, archives.restore, archives.deletePermanently
+- [x] Exclure les éléments archivés des listes principales (isNull archivedAt sur toutes les requêtes)
+- [x] Remplacer bouton Supprimer par Archiver (icône Archive ambre) dans : Prospects, Stagiaires, Sessions, Facturation, Formations, Partenaires
+- [x] Page Archives complète avec : KPI par type, filtres, recherche, tableau avec sélection
+- [x] Restauration depuis les archives (bouton vert, remet archivedAt à null)
+- [x] Suppression définitive avec modal de confirmation renforcée (saisie "SUPPRIMER")
+- [x] Suppression en lot depuis les archives (sélection multiple + confirmation)
+- [x] Tests vitest pour les procédures d'archivage (5 tests, 63 tests total)

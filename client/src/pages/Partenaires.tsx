@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
-  Handshake, Plus, Pencil, Trash2, Phone, Mail, MapPin, Globe,
+  Handshake, Plus, Pencil, Archive, Phone, Mail, MapPin, Globe,
   Search, Star, StarOff, Clock, Euro, ChevronDown, X, ExternalLink,
   Building2, Shield, Stethoscope, Landmark, Car, Banknote, Scale, MoreHorizontal,
   Copy, User, FileDown, CheckSquare, Square, Loader2,
@@ -305,8 +305,8 @@ function PartenaireCard({
           <button onClick={onEdit} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
             <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
-          <button onClick={onDelete} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors">
-            <Trash2 className="w-3.5 h-3.5 text-red-500" />
+          <button onClick={onDelete} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-amber-50 transition-colors">
+            <Archive className="w-3.5 h-3.5 text-amber-600" />
           </button>
         </div>
       </div>
@@ -387,9 +387,9 @@ export default function Partenaires() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const { data: partenaires = [], isLoading, refetch } = trpc.partenaires.list.useQuery();
-  const deleteMut = trpc.partenaires.delete.useMutation({
-    onSuccess: () => { toast.success("Partenaire supprimé"); refetch(); },
-    onError: () => toast.error("Erreur lors de la suppression"),
+  const archiveMut = trpc.archives.archive.useMutation({
+    onSuccess: () => { toast.success("Partenaire archivé"); refetch(); },
+    onError: () => toast.error("Erreur lors de l'archivage"),
   });
 
   const filtered = useMemo(() => {
@@ -434,7 +434,7 @@ export default function Partenaires() {
 
   const handleEdit = (p: any) => { setEditPartenaire(p); setShowModal(true); };
   const handleDelete = (id: number) => {
-    if (confirm("Supprimer ce partenaire ?")) deleteMut.mutate({ id });
+    if (confirm("Archiver ce partenaire ?")) archiveMut.mutate({ entity: "partenaire", id });
   };
 
   const toggleSelect = useCallback((id: number) => {

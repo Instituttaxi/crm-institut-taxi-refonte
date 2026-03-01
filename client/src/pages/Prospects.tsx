@@ -1,6 +1,6 @@
 import {
   Search, Plus, Filter, LayoutGrid, List, UserCheck,
-  TrendingUp, Users, Clock, AlertCircle, ChevronRight, Loader2, Trash2
+  TrendingUp, Users, Clock, AlertCircle, ChevronRight, Loader2, Archive
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -79,8 +79,8 @@ export default function Prospects() {
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
-  const deleteMutation = trpc.prospects.delete.useMutation({
-    onSuccess: () => { utils.prospects.list.invalidate(); toast.success("Prospect supprimé"); },
+  const archiveMutation = trpc.archives.archive.useMutation({
+    onSuccess: () => { utils.prospects.list.invalidate(); toast.success("Prospect archivé"); },
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
@@ -276,10 +276,10 @@ export default function Prospects() {
                             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                           </button>
                           <button
-                            onClick={e => { e.stopPropagation(); if (confirm("Supprimer ce prospect ?")) deleteMutation.mutate({ id: p.id }); }}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
+                            onClick={e => { e.stopPropagation(); if (confirm("Archiver ce prospect ?")) archiveMutation.mutate({ entity: "prospect", id: p.id }); }}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-amber-50 transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-red-500" />
+                            <Archive className="w-3.5 h-3.5 text-muted-foreground hover:text-amber-600" />
                           </button>
                         </div>
                       </td>
