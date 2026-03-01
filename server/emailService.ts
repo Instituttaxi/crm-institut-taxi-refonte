@@ -57,11 +57,14 @@ export interface EmailOptions {
 export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
   const transport = await getTransporter();
 
+  const smtpFrom = process.env.SMTP_FROM;
   const fromName = process.env.SMTP_FROM_NAME ?? "Institut Taxi CRM";
   const fromEmail = process.env.SMTP_FROM_EMAIL ?? process.env.SMTP_USER ?? "noreply@institut-taxi.fr";
+  // Si SMTP_FROM est défini au format "Nom <email>", on l'utilise directement
+  const fromField = smtpFrom || `"${fromName}" <${fromEmail}>`;
 
   const info = await transport.sendMail({
-    from: `"${fromName}" <${fromEmail}>`,
+    from: fromField,
     to: options.to,
     subject: options.subject,
     html: options.html,
