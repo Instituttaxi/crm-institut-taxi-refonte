@@ -344,17 +344,17 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Topbar */}
-        <header className="h-14 flex items-center gap-3 px-4 lg:px-6 border-b bg-card flex-shrink-0"
+        <header className="h-12 sm:h-14 flex items-center gap-2 sm:gap-3 px-2 sm:px-4 lg:px-6 border-b bg-card flex-shrink-0"
           style={{ borderColor: "var(--border)" }}>
           {/* Mobile hamburger */}
           <button onClick={() => setMobileOpen(true)}
-            className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-muted flex-shrink-0"
+            className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted flex-shrink-0"
             style={{ color: "var(--foreground)" }}>
             <Menu className="w-5 h-5" />
           </button>
 
           {/* Mobile logo */}
-          <div className="lg:hidden flex items-center gap-2 flex-shrink-0">
+          <div className="lg:hidden flex items-center gap-1.5 flex-shrink-0">
             <div className="w-7 h-7 rounded-md flex items-center justify-center font-black text-[10px]"
               style={{ backgroundColor: "var(--brand-gold)", color: "var(--brand-navy)" }}>
               iT
@@ -385,7 +385,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+        <main className="flex-1 overflow-y-auto p-0 sm:p-2 lg:p-4">
           {children}
         </main>
       </div>

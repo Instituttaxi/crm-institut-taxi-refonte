@@ -180,3 +180,11 @@
 - [x] Système de confirmation : l'IA propose un plan d'action, attend la validation avant exécution
 - [x] Page IntelligenceIA.tsx : chat fonctionnel, suggestions proactives, documents PDF, boutons imprimer
 - [x] Tests Vitest pour les procédures IA (70 tests, 10 fichiers, 0 erreur)
+
+## Phase 29 — Optimisation mobile
+
+- [x] Dashboard : titre et bouton "+ Nouveau stagiaire" se chevauchent sur mobile → empilés verticalement
+- [x] Dashboard : KPI cards trop grandes, textes débordent → padding/font réduits sur mobile
+- [x] Dashboard : espacement trop large entre sections sur mobile → gap réduit
+- [x] CRMLayout : header mobile trop espacé, contenu coupé en haut → h-12, padding réduit
+- [x] Main content padding réduit à p-0 sur mobile
