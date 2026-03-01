@@ -25,6 +25,10 @@ import {
   getCreneauxByPlanning, createCreneauxTheoriquesBatch, deleteCreneauxByPlanning,
   listPlanningsPratiques, getPlanningPratiqueById, createPlanningPratique, updatePlanningPratique, deletePlanningPratique,
   getCreneauxPratiquesByPlanning, createCreneauxPratiquesBatch, deleteCreneauxByPlanningPratique, updateCreneauPratique,
+  listRendezVous, listUpcomingRendezVous, listOverdueRendezVous, listTodayRendezVous,
+  createRendezVous, updateRendezVous, deleteRendezVous, getRendezVousById, countRendezVousStats,
+  listParametresNotifications, getParametreByKey, upsertParametreNotification, updateParametreNotification, seedDefaultParametres,
+  getPreferences, updatePreferences,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { storagePut } from "./storage";
@@ -1228,6 +1232,127 @@ export const appRouter = router({
           sent++;
         }
         return { success: true, sent, errors };
+      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // RENDEZ-VOUS PROSPECTS
+  // ═══════════════════════════════════════════════════════════════════════════
+  rdv: router({
+    list: protectedProcedure
+      .input(z.object({ prospectId: z.number().optional(), statut: z.string().optional() }).optional())
+      .query(async ({ input }) => listRendezVous(input)),
+    upcoming: protectedProcedure
+      .input(z.object({ limit: z.number().default(10) }).optional())
+      .query(async ({ input }) => listUpcomingRendezVous(input?.limit)),
+    overdue: protectedProcedure
+      .query(async () => listOverdueRendezVous()),
+    today: protectedProcedure
+      .query(async () => listTodayRendezVous()),
+    stats: protectedProcedure
+      .query(async () => countRendezVousStats()),
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => getRendezVousById(input.id)),
+    create: protectedProcedure
+      .input(z.object({
+        prospectId: z.number(),
+        dateRdv: z.date(),
+        objet: z.string().min(1),
+        notes: z.string().optional(),
+        rappelAvant: z.enum(["15min", "30min", "1h", "2h", "24h", "48h"]).default("1h"),
+      }))
+      .mutation(async ({ input }) => createRendezVous(input)),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        dateRdv: z.date().optional(),
+        objet: z.string().optional(),
+        notes: z.string().optional(),
+        statut: z.enum(["planifie", "confirme", "effectue", "annule", "reporte"]).optional(),
+        rappelAvant: z.enum(["15min", "30min", "1h", "2h", "24h", "48h"]).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateRendezVous(id, data);
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteRendezVous(input.id);
+        return { success: true };
+      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PARAMÈTRES NOTIFICATIONS & RELANCES
+  // ═══════════════════════════════════════════════════════════════════════════
+  parametres: router({
+    list: protectedProcedure
+      .input(z.object({ categorie: z.string().optional() }).optional())
+      .query(async ({ input }) => {
+        // Seed defaults on first access
+        await seedDefaultParametres();
+        return listParametresNotifications(input?.categorie);
+      }),
+    getByKey: protectedProcedure
+      .input(z.object({ cle: z.string() }))
+      .query(async ({ input }) => getParametreByKey(input.cle)),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        actif: z.boolean().optional(),
+        valeur: z.string().optional(),
+        unite: z.enum(["minutes", "heures", "jours"]).optional(),
+        canalEmail: z.boolean().optional(),
+        canalSms: z.boolean().optional(),
+        canalApp: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateParametreNotification(id, data);
+        return { success: true };
+      }),
+    upsert: protectedProcedure
+      .input(z.object({
+        cle: z.string(),
+        libelle: z.string(),
+        categorie: z.enum(["relance_prospect", "rappel_rdv", "suivi_stagiaire", "alerte_session", "general"]),
+        actif: z.boolean().default(true),
+        valeur: z.string(),
+        unite: z.enum(["minutes", "heures", "jours"]).default("jours"),
+        canalEmail: z.boolean().default(true),
+        canalSms: z.boolean().default(false),
+        canalApp: z.boolean().default(true),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => upsertParametreNotification(input)),
+  }),
+
+  // ─── Préférences Utilisateur ──────────────────────────────────────────────
+  preferences: router({
+    get: protectedProcedure.query(async ({ ctx }) => {
+      return getPreferences(ctx.user.id);
+    }),
+    update: protectedProcedure
+      .input(z.object({
+        police: z.string().optional(),
+        theme: z.string().optional(),
+        glassEffect: z.boolean().optional(),
+        darkMode: z.boolean().optional(),
+        kpiStyle: z.string().optional(),
+        kpiColor1: z.string().optional(),
+        kpiColor2: z.string().optional(),
+        kpiColor3: z.string().optional(),
+        kpiColor4: z.string().optional(),
+        notifRelanceActif: z.boolean().optional(),
+        notifRdvActif: z.boolean().optional(),
+        delaiRelanceJours: z.number().optional(),
+        rappelRdvMinutes: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return updatePreferences(ctx.user.id, input);
       }),
   }),
 });

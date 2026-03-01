@@ -20,6 +20,9 @@ import {
   creneauxTheoriques, InsertCreneauTheorique,
   planningsPratiques, InsertPlanningPratique,
   creneauxPratiques, InsertCreneauPratique,
+  rendezVous, InsertRendezVous, RendezVous,
+  parametresNotifications, InsertParametreNotification, ParametreNotification,
+  preferencesUtilisateur, InsertPreferencesUtilisateur, PreferencesUtilisateur,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -994,4 +997,215 @@ export async function deleteCreneauxByPlanningPratique(planningPratiqueId: numbe
   const db = await getDb();
   if (!db) return;
   await db.delete(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, planningPratiqueId));
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RENDEZ-VOUS PROSPECTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export async function listRendezVous(filters?: { prospectId?: number; statut?: string }) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions: any[] = [];
+  if (filters?.prospectId) conditions.push(eq(rendezVous.prospectId, filters.prospectId));
+  if (filters?.statut) conditions.push(eq(rendezVous.statut, filters.statut as any));
+  return db.select().from(rendezVous)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(rendezVous.dateRdv));
+}
+
+export async function listUpcomingRendezVous(limit = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  const now = new Date();
+  return db.select({
+    rdv: rendezVous,
+    prospectNom: prospects.nom,
+    prospectPrenom: prospects.prenom,
+    prospectPhone: prospects.phone,
+  })
+    .from(rendezVous)
+    .innerJoin(prospects, eq(rendezVous.prospectId, prospects.id))
+    .where(and(
+      sql`${rendezVous.dateRdv} >= ${now}`,
+      eq(rendezVous.statut, "planifie")
+    ))
+    .orderBy(rendezVous.dateRdv)
+    .limit(limit);
+}
+
+export async function listOverdueRendezVous() {
+  const db = await getDb();
+  if (!db) return [];
+  const now = new Date();
+  return db.select({
+    rdv: rendezVous,
+    prospectNom: prospects.nom,
+    prospectPrenom: prospects.prenom,
+    prospectPhone: prospects.phone,
+  })
+    .from(rendezVous)
+    .innerJoin(prospects, eq(rendezVous.prospectId, prospects.id))
+    .where(and(
+      sql`${rendezVous.dateRdv} < ${now}`,
+      eq(rendezVous.statut, "planifie")
+    ))
+    .orderBy(rendezVous.dateRdv);
+}
+
+export async function listTodayRendezVous() {
+  const db = await getDb();
+  if (!db) return [];
+  const today = new Date();
+  const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  return db.select({
+    rdv: rendezVous,
+    prospectNom: prospects.nom,
+    prospectPrenom: prospects.prenom,
+    prospectPhone: prospects.phone,
+  })
+    .from(rendezVous)
+    .innerJoin(prospects, eq(rendezVous.prospectId, prospects.id))
+    .where(and(
+      sql`${rendezVous.dateRdv} >= ${startOfDay}`,
+      sql`${rendezVous.dateRdv} < ${endOfDay}`
+    ))
+    .orderBy(rendezVous.dateRdv);
+}
+
+export async function createRendezVous(data: Omit<InsertRendezVous, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(rendezVous).values(data);
+  return { id: result.insertId };
+}
+
+export async function updateRendezVous(id: number, data: Partial<InsertRendezVous>) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(rendezVous).set(data).where(eq(rendezVous.id, id));
+}
+
+export async function deleteRendezVous(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(rendezVous).where(eq(rendezVous.id, id));
+}
+
+export async function getRendezVousById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const [row] = await db.select().from(rendezVous).where(eq(rendezVous.id, id));
+  return row ?? null;
+}
+
+export async function countRendezVousStats() {
+  const db = await getDb();
+  if (!db) return { today: 0, overdue: 0, upcoming: 0 };
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  
+  const [todayResult] = await db.select({ count: sql<number>`count(*)` }).from(rendezVous)
+    .where(and(sql`${rendezVous.dateRdv} >= ${startOfDay}`, sql`${rendezVous.dateRdv} < ${endOfDay}`));
+  const [overdueResult] = await db.select({ count: sql<number>`count(*)` }).from(rendezVous)
+    .where(and(sql`${rendezVous.dateRdv} < ${now}`, eq(rendezVous.statut, "planifie")));
+  const [upcomingResult] = await db.select({ count: sql<number>`count(*)` }).from(rendezVous)
+    .where(and(sql`${rendezVous.dateRdv} >= ${now}`, eq(rendezVous.statut, "planifie")));
+  
+  return {
+    today: Number(todayResult?.count ?? 0),
+    overdue: Number(overdueResult?.count ?? 0),
+    upcoming: Number(upcomingResult?.count ?? 0),
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PARAMÈTRES NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export async function listParametresNotifications(categorie?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  if (categorie) {
+    return db.select().from(parametresNotifications)
+      .where(eq(parametresNotifications.categorie, categorie as any))
+      .orderBy(parametresNotifications.categorie);
+  }
+  return db.select().from(parametresNotifications).orderBy(parametresNotifications.categorie);
+}
+
+export async function getParametreByKey(cle: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const [row] = await db.select().from(parametresNotifications)
+    .where(eq(parametresNotifications.cle, cle));
+  return row ?? null;
+}
+
+export async function upsertParametreNotification(data: Omit<InsertParametreNotification, "id" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  // Try update first
+  const existing = await getParametreByKey(data.cle);
+  if (existing) {
+    await db.update(parametresNotifications)
+      .set({ ...data })
+      .where(eq(parametresNotifications.id, existing.id));
+    return { id: existing.id };
+  }
+  const [result] = await db.insert(parametresNotifications).values(data);
+  return { id: result.insertId };
+}
+
+export async function updateParametreNotification(id: number, data: Partial<InsertParametreNotification>) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(parametresNotifications).set(data).where(eq(parametresNotifications.id, id));
+}
+
+export async function seedDefaultParametres() {
+  const db = await getDb();
+  if (!db) return;
+  const existing = await db.select().from(parametresNotifications);
+  if (existing.length > 0) return; // Already seeded
+  
+  const defaults: Omit<InsertParametreNotification, "id" | "updatedAt">[] = [
+    { cle: "relance_prospect_sans_rdv", libelle: "Relance prospect sans RDV", categorie: "relance_prospect", actif: true, valeur: "3", unite: "jours", canalEmail: true, canalSms: false, canalApp: true, description: "Relancer automatiquement un prospect qui n'a pas de RDV planifié après X jours" },
+    { cle: "relance_prospect_sans_reponse", libelle: "Relance prospect sans réponse", categorie: "relance_prospect", actif: true, valeur: "7", unite: "jours", canalEmail: true, canalSms: false, canalApp: true, description: "Relancer un prospect qui n'a pas répondu après X jours" },
+    { cle: "relance_prospect_rdv_manque", libelle: "Relance après RDV manqué", categorie: "relance_prospect", actif: true, valeur: "1", unite: "jours", canalEmail: true, canalSms: false, canalApp: true, description: "Relancer un prospect qui n'est pas venu à son RDV" },
+    { cle: "rappel_rdv_avant", libelle: "Rappel avant RDV", categorie: "rappel_rdv", actif: true, valeur: "1", unite: "heures", canalEmail: true, canalSms: false, canalApp: true, description: "Envoyer un rappel X heures avant le RDV" },
+    { cle: "rappel_rdv_veille", libelle: "Rappel la veille du RDV", categorie: "rappel_rdv", actif: true, valeur: "24", unite: "heures", canalEmail: true, canalSms: false, canalApp: true, description: "Envoyer un rappel la veille du RDV" },
+    { cle: "suivi_stagiaire_absence", libelle: "Alerte absence stagiaire", categorie: "suivi_stagiaire", actif: true, valeur: "1", unite: "jours", canalEmail: false, canalSms: false, canalApp: true, description: "Alerter quand un stagiaire est absent à une session" },
+    { cle: "suivi_stagiaire_paiement", libelle: "Relance paiement en retard", categorie: "suivi_stagiaire", actif: true, valeur: "7", unite: "jours", canalEmail: true, canalSms: false, canalApp: true, description: "Relancer un stagiaire dont le paiement est en retard" },
+    { cle: "alerte_session_places", libelle: "Alerte places restantes", categorie: "alerte_session", actif: true, valeur: "3", unite: "jours", canalEmail: false, canalSms: false, canalApp: true, description: "Alerter quand une session a peu de places restantes (< 3)" },
+    { cle: "alerte_session_demarrage", libelle: "Rappel démarrage session", categorie: "alerte_session", actif: true, valeur: "2", unite: "jours", canalEmail: true, canalSms: false, canalApp: true, description: "Rappeler X jours avant le démarrage d'une session" },
+  ];
+  
+  for (const param of defaults) {
+    await db.insert(parametresNotifications).values(param);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Préférences Utilisateur
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export async function getPreferences(userId: number) {
+  const db = await getDb();
+  const rows = await db!.select().from(preferencesUtilisateur).where(eq(preferencesUtilisateur.userId, userId)).limit(1);
+  if (rows.length === 0) {
+    await db!.insert(preferencesUtilisateur).values({ userId });
+    const newRows = await db!.select().from(preferencesUtilisateur).where(eq(preferencesUtilisateur.userId, userId)).limit(1);
+    return newRows[0]!;
+  }
+  return rows[0]!;
+}
+export async function updatePreferences(userId: number, data: Partial<Omit<InsertPreferencesUtilisateur, "id" | "userId" | "updatedAt">>) {
+  const db = await getDb();
+  await getPreferences(userId);
+  await db!.update(preferencesUtilisateur).set(data).where(eq(preferencesUtilisateur.userId, userId));
+  return getPreferences(userId);
 }

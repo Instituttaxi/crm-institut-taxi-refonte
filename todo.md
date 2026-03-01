@@ -278,3 +278,37 @@
 - [x] Email HTML professionnel avec PDF en pièce jointe (template dédié théorique/pratique)
 - [x] Envoi groupé à plusieurs stagiaires en une fois (boucle séquentielle)
 - [x] Toast confirmation envoi avec nombre de destinataires + avertissement sans email
+
+## Phase 23 — Rendez-vous prospects, alertes/notifications et page Paramètres
+
+- [x] Table rendez_vous en DB (prospectId, dateRdv, objet, notes, statut, rappelAvant)
+- [x] Table parametres_notifications en DB (cle, libelle, categorie, actif, valeur, unite, canaux email/sms/app)
+- [x] Migration DB (pnpm db:push)
+- [x] Helpers DB : CRUD rendez-vous, stats RDV (today/overdue/upcoming), CRUD paramètres notifications
+- [x] Procédures tRPC : rdv.list, create, update, delete, stats, today, overdue, upcoming
+- [x] Procédures tRPC : parametres.list, upsert (avec auto-seed des défauts)
+- [x] Onglet RDV dans le ProspectSlideOver : formulaire prise de RDV + liste des RDV du prospect
+- [x] Affichage des prochains RDV dans la fiche prospect (onglet dédié)
+- [x] KPI alertes sur le Dashboard : RDV du jour, RDV en retard, RDV à venir (7j)
+- [ ] Notifications/alertes visuelles (badge cloche dans le header) — à implémenter ultérieurement
+- [x] Page Paramètres dans la sidebar : 3 onglets (Apparence, Dashboard, Notifications)
+- [x] Paramètres : délai relance prospects configurable
+- [x] Paramètres : délai relance prospects sans réponse configurable
+- [x] Paramètres : rappel avant RDV configurable
+- [x] Paramètres : notifications email/SMS/app activables/désactivables par type
+- [x] Tests vitest passés (68 tests, 12 fichiers)
+
+## Phase 24 — Personnalisation CRM et Dashboard
+
+- [x] Table preferences_utilisateur en DB (police, theme, glassEffect, darkMode, kpiStyle, kpiColors x4, notifRelance, notifRdv, delaiRelance, rappelRdv)
+- [x] Migration DB (pnpm db:push)
+- [x] Helpers DB : getPreferences, updatePreferences (avec auto-seed)
+- [x] Procédures tRPC : preferences.get, preferences.update
+- [x] Page Paramètres avec 3 onglets : Apparence, Dashboard, Notifications/Alertes
+- [x] Section Apparence : choix police (Inter, Poppins, Roboto, Montserrat, Raleway, Nunito), thème (navy, emerald, violet, rose, amber, slate), glass effect, dark mode
+- [x] Section Dashboard : 5 styles KPI (arrondi, compact, compteur, minimal, gradient) avec aperçu live, couleurs x4
+- [x] Section Notifications : paramétrage relances, rappels RDV, délais, canaux email/SMS/app
+- [x] Contexte React PreferencesProvider pour appliquer les préférences en temps réel
+- [x] Application CSS variables dynamiques (police Google Fonts, couleurs thème, glass effect, dark mode)
+- [x] Dashboard avec 5 styles KPI personnalisables + alertes RDV (jour, retard, à venir 7j)
+- [x] Tests vitest passés (68 tests, 12 fichiers)

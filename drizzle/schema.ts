@@ -401,3 +401,62 @@ export const creneauxPratiques = mysqlTable("creneaux_pratiques", {
 
 export type CreneauPratique = typeof creneauxPratiques.$inferSelect;
 export type InsertCreneauPratique = typeof creneauxPratiques.$inferInsert;
+
+// ─── Rendez-vous Prospects ──────────────────────────────────────────────────
+export const rendezVous = mysqlTable("rendez_vous", {
+  id: int("id").autoincrement().primaryKey(),
+  prospectId: int("prospectId").notNull().references(() => prospects.id, { onDelete: "cascade" }),
+  dateRdv: timestamp("dateRdv").notNull(),
+  objet: varchar("objet", { length: 256 }).notNull(),
+  notes: text("notes"),
+  statut: mysqlEnum("statut", ["planifie", "confirme", "effectue", "annule", "reporte"]).default("planifie").notNull(),
+  rappelAvant: mysqlEnum("rappelAvant", ["15min", "30min", "1h", "2h", "24h", "48h"]).default("1h"),
+  rappelEnvoye: boolean("rappelEnvoye").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RendezVous = typeof rendezVous.$inferSelect;
+export type InsertRendezVous = typeof rendezVous.$inferInsert;
+
+// ─── Paramètres Notifications & Relances ────────────────────────────────────
+export const parametresNotifications = mysqlTable("parametres_notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  cle: varchar("cle", { length: 128 }).notNull().unique(),
+  libelle: varchar("libelle", { length: 256 }).notNull(),
+  categorie: mysqlEnum("categorie", ["relance_prospect", "rappel_rdv", "suivi_stagiaire", "alerte_session", "general"]).notNull(),
+  actif: boolean("actif").default(true).notNull(),
+  valeur: varchar("valeur", { length: 256 }).notNull(), // ex: "3" pour 3 jours, "1h" pour 1 heure
+  unite: mysqlEnum("unite", ["minutes", "heures", "jours"]).default("jours").notNull(),
+  canalEmail: boolean("canalEmail").default(true).notNull(),
+  canalSms: boolean("canalSms").default(false).notNull(),
+  canalApp: boolean("canalApp").default(true).notNull(),
+  description: text("description"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ParametreNotification = typeof parametresNotifications.$inferSelect;
+export type InsertParametreNotification = typeof parametresNotifications.$inferInsert;
+
+// ─── Préférences Utilisateur (Apparence & Dashboard) ────────────────────────
+export const preferencesUtilisateur = mysqlTable("preferences_utilisateur", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  // Apparence
+  police: varchar("police", { length: 64 }).default("Inter").notNull(),
+  theme: varchar("theme", { length: 64 }).default("navy").notNull(), // navy, emerald, violet, rose, amber, slate, ocean, sunset
+  glassEffect: boolean("glassEffect").default(true).notNull(),
+  darkMode: boolean("darkMode").default(false).notNull(),
+  // Dashboard KPI
+  kpiStyle: varchar("kpiStyle", { length: 32 }).default("arrondi").notNull(), // arrondi, compact, compteur, minimal, gradient
+  kpiColor1: varchar("kpiColor1", { length: 64 }).default("oklch(0.40 0.15 240)").notNull(),
+  kpiColor2: varchar("kpiColor2", { length: 64 }).default("oklch(0.40 0.15 145)").notNull(),
+  kpiColor3: varchar("kpiColor3", { length: 64 }).default("oklch(0.50 0.17 70)").notNull(),
+  kpiColor4: varchar("kpiColor4", { length: 64 }).default("oklch(0.40 0.12 270)").notNull(),
+  // Notifications
+  notifRelanceActif: boolean("notifRelanceActif").default(true).notNull(),
+  notifRdvActif: boolean("notifRdvActif").default(true).notNull(),
+  delaiRelanceJours: int("delaiRelanceJours").default(3).notNull(),
+  rappelRdvMinutes: int("rappelRdvMinutes").default(60).notNull(), // 15, 30, 60, 120, 1440, 2880
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type PreferencesUtilisateur = typeof preferencesUtilisateur.$inferSelect;
+export type InsertPreferencesUtilisateur = typeof preferencesUtilisateur.$inferInsert;
