@@ -542,6 +542,10 @@ export async function updateDocumentStatut(id: number, statut: string) {
 export async function getProgrammesBySession(sessionId: number) {
   const db = await getDb();
   if (!db) return [];
+  if (sessionId === 0) {
+    // sessionId=0 means list all programmes
+    return db.select().from(programmesSessions).orderBy(desc(programmesSessions.createdAt));
+  }
   return db.select().from(programmesSessions).where(eq(programmesSessions.sessionId, sessionId));
 }
 

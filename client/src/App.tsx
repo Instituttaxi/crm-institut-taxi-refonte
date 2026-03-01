@@ -4,6 +4,8 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { PreferencesProvider } from "./contexts/PreferencesContext";
+import Migration from "./pages/Migration";
 import { useAuth } from "./_core/hooks/useAuth";
 import { getLoginUrl } from "./const";
 import { useEffect } from "react";
@@ -20,7 +22,6 @@ import Sessions from "./pages/Sessions";
 import Finances from "./pages/Finances";
 import Parametres from "./pages/Parametres";
 import IntelligenceIA from "./pages/IntelligenceIA";
-import PlaceholderPage from "./pages/Placeholder";
 import Facturation from "./pages/Facturation";
 import Pedagogie from "./pages/Pedagogie";
 import DocumentsPage from "./pages/Documents";
@@ -31,11 +32,8 @@ import Plannings from "./pages/Plannings";
 import ConformiteQualiopi from "./pages/ConformiteQualiopi";
 import DossierProspect from "./pages/DossierProspect";
 
-// Lucide icons for placeholder pages
-import {
-  UserCog,
-  ArrowUpDown,
-} from "lucide-react";
+import { UserCog } from "lucide-react";
+import PlaceholderPage from "./pages/Placeholder";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -71,6 +69,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 function AppRoutes() {
   return (
     <AuthGuard>
+      <PreferencesProvider>
       <CRMLayout>
         <Switch>
           <Route path="/" component={Dashboard} />
@@ -95,14 +94,13 @@ function AppRoutes() {
           <Route path="/utilisateurs">
             {() => <PlaceholderPage title="Utilisateurs" subtitle="Gestion des comptes et rôles" icon={UserCog} color="var(--color-info)" bg="var(--color-info-bg)" />}
           </Route>
-          <Route path="/migration">
-            {() => <PlaceholderPage title="Migration" subtitle="Import et export de données" icon={ArrowUpDown} color="var(--color-warning)" bg="var(--color-warning-bg)" />}
-          </Route>
+          <Route path="/migration" component={Migration} />
           <Route path="/parametres" component={Parametres} />
           <Route path="/404" component={NotFound} />
           <Route component={NotFound} />
         </Switch>
       </CRMLayout>
+      </PreferencesProvider>
     </AuthGuard>
   );
 }

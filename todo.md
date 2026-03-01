@@ -325,3 +325,27 @@
 - [x] Créer une procédure tRPC pour générer le rapport PDF de conformité d'une session
 - [x] Le PDF contient : infos session, score global, détail par bloc, détail par stagiaire/document
 - [x] Ajouter un bouton "Exporter PDF" sur la page Conformité Qualiopi (quand une session est sélectionnée)
+
+## Phase 37 — Audit et correction de toutes les pages du CRM
+- [x] Auditer la page Paramètres (paramétrage visuel ne s'applique pas)
+- [x] Auditer la page Migration (ne fonctionne pas — placeholder vide)
+- [x] Auditer la page Pédagogie (page vide, aucun programme)
+- [x] Auditer toutes les autres pages pour identifier les problèmes
+
+### Corrections Paramètres visuels
+- [x] Créer PreferencesProvider qui charge les préférences au démarrage
+- [x] Appliquer dynamiquement la police choisie (Inter, Poppins, Roboto, etc.) via CSS variable
+- [x] Appliquer dynamiquement le thème couleur (sidebar, brand colors) via CSS variables
+- [x] Appliquer l'effet Glassmorphism si activé
+- [x] Charger les Google Fonts nécessaires dynamiquement
+- [x] Intégrer le PreferencesProvider dans App.tsx
+
+### Corrections Migration
+- [x] Créer la page Migration avec import CSV (prospects, stagiaires)
+- [x] Ajouter l'export CSV des données (prospects, stagiaires, sessions)
+- [x] Créer les procédures tRPC d'import/export
+
+### Corrections Pédagogie
+- [x] Vérifier que la création de programme fonctionne (OK avec sélecteur session)
+- [x] Vérifier le backend (procédures tRPC pédagogie) — corrigé getProgrammesBySession pour sessionId=0
+- [x] Corriger les problèmes identifiés (ajout sélecteur session dans formulaire)

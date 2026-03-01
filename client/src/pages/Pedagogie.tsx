@@ -62,6 +62,7 @@ function ProgrammeForm({ onSave, onCancel }: { onSave: (data: any) => void; onCa
     typeFormation: "taxi" as "taxi" | "vtc" | "passerelle" | "autre",
     referenceReglementaire: "",
   });
+  const { data: sessionsList = [] } = trpc.sessions.list.useQuery();
 
   return (
     <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
@@ -70,6 +71,19 @@ function ProgrammeForm({ onSave, onCancel }: { onSave: (data: any) => void; onCa
         <div>
           <label className="block text-xs font-medium text-gray-600 mb-1">Titre du programme *</label>
           <Input value={form.titre} onChange={e => setForm(p => ({ ...p, titre: e.target.value }))} placeholder="Programme Taxi Initial" className="bg-white text-sm" />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Session associée *</label>
+          <select
+            value={form.sessionId}
+            onChange={e => setForm(p => ({ ...p, sessionId: parseInt(e.target.value) }))}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value={0}>-- Sélectionnez une session --</option>
+            {(sessionsList as any[]).map((s: any) => (
+              <option key={s.id} value={s.id}>{s.titre}</option>
+            ))}
+          </select>
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-600 mb-1">Type de formation</label>
@@ -105,7 +119,8 @@ function ProgrammeForm({ onSave, onCancel }: { onSave: (data: any) => void; onCa
         <Button
           onClick={() => {
             if (!form.titre) { toast.error("Le titre est obligatoire"); return; }
-            onSave({ ...form, sessionId: form.sessionId || 0, dureeHeures: form.dureeHeures ? parseInt(form.dureeHeures) : undefined });
+            if (!form.sessionId) { toast.error("Veuillez sélectionner une session"); return; }
+            onSave({ ...form, dureeHeures: form.dureeHeures ? parseInt(form.dureeHeures) : undefined });
           }}
           className="text-sm text-white"
           style={{ backgroundColor: "var(--brand-navy)" }}

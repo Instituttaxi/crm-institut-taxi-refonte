@@ -2039,5 +2039,102 @@ export const appRouter = router({
         }),
     }),
   }),
+
+  // ─── Migration (Import / Export) ──────────────────────────────────────────────────────
+  migration: router({
+    exportProspects: protectedProcedure.query(async () => {
+      const prospects = await listProspects();
+      const headers = ["Nom", "Pr\u00e9nom", "Email", "T\u00e9l\u00e9phone", "Type Formation", "Financement", "Statut", "Source", "Date Cr\u00e9ation"];
+      const rows = prospects.map((p: any) => [
+        p.nom || "", p.prenom || "", p.email || "", p.telephone || "",
+        p.typeFormation || "", p.financement || "", p.statut || "", p.source || "",
+        p.createdAt ? new Date(p.createdAt).toLocaleDateString("fr-FR") : "",
+      ]);
+      return { headers, rows, count: rows.length };
+    }),
+    exportStagiaires: protectedProcedure.query(async () => {
+      const stagiaires = await listStagiaires();
+      const headers = ["Nom", "Pr\u00e9nom", "Email", "T\u00e9l\u00e9phone", "Type Formation", "Financement", "Statut", "Date Naissance", "Adresse", "Date Cr\u00e9ation"];
+      const rows = stagiaires.map((s: any) => [
+        s.nom || "", s.prenom || "", s.email || "", s.telephone || "",
+        s.typeFormation || "", s.financement || "", s.statut || "",
+        s.dateNaissance ? new Date(s.dateNaissance).toLocaleDateString("fr-FR") : "",
+        s.adresse || "",
+        s.createdAt ? new Date(s.createdAt).toLocaleDateString("fr-FR") : "",
+      ]);
+      return { headers, rows, count: rows.length };
+    }),
+    exportSessions: protectedProcedure.query(async () => {
+      const sessions = await listSessions();
+      const headers = ["Titre", "Type Formation", "Date D\u00e9but", "Date Fin", "Lieu", "Capacit\u00e9 Max", "Statut", "Tarif"];
+      const rows = sessions.map((s: any) => [
+        s.titre || "", s.typeFormation || "",
+        s.dateDebut ? new Date(s.dateDebut).toLocaleDateString("fr-FR") : "",
+        s.dateFin ? new Date(s.dateFin).toLocaleDateString("fr-FR") : "",
+        s.lieu || "", s.capaciteMax?.toString() || "", s.statut || "", s.tarif?.toString() || "",
+      ]);
+      return { headers, rows, count: rows.length };
+    }),
+    importProspects: protectedProcedure
+      .input(z.object({
+        rows: z.array(z.object({
+          nom: z.string(), prenom: z.string().optional(),
+          email: z.string().optional(), telephone: z.string().optional(),
+          typeFormation: z.string().optional(), financement: z.string().optional(),
+          source: z.string().optional(),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        let imported = 0;
+        let errors = 0;
+        for (const row of input.rows) {
+          try {
+            await createProspect({
+              nom: row.nom, prenom: row.prenom || "",
+              email: row.email || "", telephone: row.telephone || "",
+              typeFormation: row.typeFormation || "Initiale Taxi",
+              financement: row.financement || "Personnel",
+              source: row.source || "Import CSV",
+              statut: "Nouveau",
+              notes: "Import\u00e9 via CSV",
+            } as any);
+            imported++;
+          } catch {
+            errors++;
+          }
+        }
+        return { imported, errors, total: input.rows.length };
+      }),
+    importStagiaires: protectedProcedure
+      .input(z.object({
+        rows: z.array(z.object({
+          nom: z.string(), prenom: z.string().optional(),
+          email: z.string().optional(), telephone: z.string().optional(),
+          typeFormation: z.string().optional(), financement: z.string().optional(),
+          dateNaissance: z.string().optional(), adresse: z.string().optional(),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        let imported = 0;
+        let errors = 0;
+        for (const row of input.rows) {
+          try {
+            await createStagiaire({
+              nom: row.nom, prenom: row.prenom || "",
+              email: row.email || "", telephone: row.telephone || "",
+              typeFormation: row.typeFormation || "Initiale Taxi",
+              financement: row.financement || "Personnel",
+              dateNaissance: row.dateNaissance || null,
+              adresse: row.adresse || "",
+              statut: "Actif",
+            } as any);
+            imported++;
+          } catch {
+            errors++;
+          }
+        }
+        return { imported, errors, total: input.rows.length };
+      }),
+  }),
 });
 export type AppRouter = typeof appRouter;
