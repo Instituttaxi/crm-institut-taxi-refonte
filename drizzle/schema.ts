@@ -455,3 +455,38 @@ export const preferencesUtilisateur = mysqlTable("preferences_utilisateur", {
 });
 export type PreferencesUtilisateur = typeof preferencesUtilisateur.$inferSelect;
 export type InsertPreferencesUtilisateur = typeof preferencesUtilisateur.$inferInsert;
+
+
+// ─── IA Memory (base de connaissances persistante) ──────────────────────────
+export const iaMemory = mysqlTable("ia_memory", {
+  id: int("id").autoincrement().primaryKey(),
+  categorie: mysqlEnum("categorie", [
+    "process",       // process métier appris (ex: "quand inscription, toujours faire convention + devis")
+    "tarif",         // tarifs et conditions commerciales
+    "template",      // préférences de templates documentaires
+    "preference",    // préférences générales de l'utilisateur
+    "contact",       // infos récurrentes sur des contacts
+    "autre",
+  ]).default("autre").notNull(),
+  cle: varchar("cle", { length: 256 }).notNull(),        // identifiant court (ex: "process_inscription")
+  contenu: text("contenu").notNull(),                     // contenu détaillé en langage naturel
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type IaMemory = typeof iaMemory.$inferSelect;
+export type InsertIaMemory = typeof iaMemory.$inferInsert;
+
+// ─── IA Conversations (historique pour contexte) ────────────────────────────
+export const iaConversations = mysqlTable("ia_conversations", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: mysqlEnum("role", ["user", "assistant", "system"]).notNull(),
+  content: text("content").notNull(),
+  metadata: json("metadata").$type<{
+    actions?: { type: string; label: string; result?: string; documentUrl?: string }[];
+    pending?: boolean;
+  }>(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type IaConversation = typeof iaConversations.$inferSelect;
+export type InsertIaConversation = typeof iaConversations.$inferInsert;

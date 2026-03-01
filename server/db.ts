@@ -23,6 +23,8 @@ import {
   smtpConfig, InsertSmtpConfig, SmtpConfig,
   smsConfig, InsertSmsConfig, SmsConfig,
   preferencesUtilisateur, InsertPreferencesUtilisateur, PreferencesUtilisateur,
+  iaMemory, InsertIaMemory, IaMemory,
+  iaConversations, InsertIaConversation, IaConversation,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1114,4 +1116,64 @@ export async function upsertPreferencesUtilisateur(userId: number, data: Partial
   }
   const updated = await db.select().from(preferencesUtilisateur).where(eq(preferencesUtilisateur.userId, userId)).limit(1);
   return updated[0];
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// IA MEMORY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export async function listIaMemory() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(iaMemory).orderBy(desc(iaMemory.updatedAt));
+}
+
+export async function getIaMemoryByCategorie(categorie: IaMemory["categorie"]) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(iaMemory).where(eq(iaMemory.categorie, categorie));
+}
+
+export async function upsertIaMemory(cle: string, contenu: string, categorie: IaMemory["categorie"] = "autre") {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const existing = await db.select().from(iaMemory).where(eq(iaMemory.cle, cle)).limit(1);
+  if (existing.length === 0) {
+    await db.insert(iaMemory).values({ cle, contenu, categorie });
+  } else {
+    await db.update(iaMemory).set({ contenu, categorie }).where(eq(iaMemory.cle, cle));
+  }
+  return db.select().from(iaMemory).where(eq(iaMemory.cle, cle)).limit(1).then(r => r[0]);
+}
+
+export async function deleteIaMemory(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(iaMemory).where(eq(iaMemory.id, id));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// IA CONVERSATIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export async function listIaConversations(userId: number, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(iaConversations)
+    .where(eq(iaConversations.userId, userId))
+    .orderBy(desc(iaConversations.createdAt))
+    .limit(limit);
+}
+
+export async function addIaConversation(data: { userId: number; role: "user" | "assistant" | "system"; content: string; metadata?: any }) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.insert(iaConversations).values(data as InsertIaConversation);
+}
+
+export async function clearIaConversations(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(iaConversations).where(eq(iaConversations.userId, userId));
 }

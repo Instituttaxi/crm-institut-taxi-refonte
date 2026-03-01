@@ -163,3 +163,20 @@
 - [x] Diagnostiquer pourquoi Formations, Archivage, Pédagogie, Partenaires sont vides
 - [x] Corriger les routes ou composants manquants (fichiers + routers + helpers + pdfService + emailService restaurés depuis git)
 - [x] Vérifier le rendu de chaque page (0 erreur TypeScript, 61 tests passés)
+
+## Phase 28 — Assistant IA copilote CRM tout-puissant
+
+- [x] Table DB ia_memory : mémoire persistante (process, tarifs, préférences, templates appris)
+- [x] Table DB ia_conversations : historique des conversations pour contexte
+- [x] Architecture backend : procédure tRPC ia.chat avec invokeLLM + tool-calling multi-étapes
+- [x] Outils IA — Chaîne inscription complète : créer prospect → stagiaire → inscrire session → générer devis/facture → convention → tous docs PDF prêts à imprimer
+- [x] Outils IA — Actions opérationnelles : créer/modifier prospect, stagiaire, session, facture, inscription
+- [x] Outils IA — Actions documentaires : modifier templates factures, contrats, attestations, émargements
+- [x] Outils IA — Analytics : stats dashboard, CA, taux remplissage, prospects chauds, impayés
+- [x] Outils IA — Communication : préparer SMS/email de relance, rappel session
+- [x] Outils IA — Recherche : chercher prospect/stagiaire/session par nom ou critère
+- [x] Outils IA — Mémoire : apprendre les process utilisateur, retenir les préférences, enrichir la base de connaissances
+- [x] Outils IA — Suggestions proactives : analyser l'activité et proposer des actions
+- [x] Système de confirmation : l'IA propose un plan d'action, attend la validation avant exécution
+- [x] Page IntelligenceIA.tsx : chat fonctionnel, suggestions proactives, documents PDF, boutons imprimer
+- [x] Tests Vitest pour les procédures IA (70 tests, 10 fichiers, 0 erreur)

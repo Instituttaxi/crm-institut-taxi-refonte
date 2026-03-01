@@ -32,6 +32,7 @@ import {
   getPreferencesUtilisateur, upsertPreferencesUtilisateur,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
+import { iaChat, getIaSuggestions } from "./iaAssistant";
 import { storagePut } from "./storage";
 import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
 
@@ -1303,6 +1304,47 @@ export const appRouter = router({
     deleteAvatar: protectedProcedure.mutation(async ({ ctx }) => {
       await updateUserAvatar(ctx.user.id, null);
       return { success: true };
+    }),
+  }),
+
+  // ─── Intelligence Artificielle ─────────────────────────────────────────────────────────
+  ia: router({
+    chat: protectedProcedure
+      .input(z.object({ message: z.string().min(1) }))
+      .mutation(async ({ ctx, input }) => {
+        return iaChat(ctx.user.id, input.message);
+      }),
+    suggestions: protectedProcedure.query(async () => {
+      return getIaSuggestions();
+    }),
+    history: protectedProcedure.query(async ({ ctx }) => {
+      const { listIaConversations } = await import("./db");
+      const history = await listIaConversations(ctx.user.id, 50);
+      return history.reverse();
+    }),
+    clearHistory: protectedProcedure.mutation(async ({ ctx }) => {
+      const { clearIaConversations } = await import("./db");
+      await clearIaConversations(ctx.user.id);
+      return { success: true };
+    }),
+    memory: router({
+      list: protectedProcedure.query(async () => {
+        const { listIaMemory } = await import("./db");
+        return listIaMemory();
+      }),
+      upsert: protectedProcedure
+        .input(z.object({ cle: z.string(), contenu: z.string(), categorie: z.enum(["process", "tarif", "template", "preference", "contact", "autre"]) }))
+        .mutation(async ({ input }) => {
+          const { upsertIaMemory } = await import("./db");
+          return upsertIaMemory(input.cle, input.contenu, input.categorie);
+        }),
+      delete: protectedProcedure
+        .input(z.object({ id: z.number() }))
+        .mutation(async ({ input }) => {
+          const { deleteIaMemory } = await import("./db");
+          await deleteIaMemory(input.id);
+          return { success: true };
+        }),
     }),
   }),
 });

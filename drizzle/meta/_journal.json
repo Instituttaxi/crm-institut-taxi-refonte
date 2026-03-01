@@ -8,6 +8,13 @@
       "when": 1772366215295,
       "tag": "0000_empty_kingpin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1772366978226,
+      "tag": "0001_jittery_puppet_master",
+      "breakpoints": true
     }
   ]
 }
