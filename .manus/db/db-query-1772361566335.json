@@ -1,0 +1,85 @@
+{
+  "query": "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME;",
+  "rows": [
+    {
+      "TABLE_NAME": "__drizzle_migrations"
+    },
+    {
+      "TABLE_NAME": "creneaux_pratiques"
+    },
+    {
+      "TABLE_NAME": "creneaux_theoriques"
+    },
+    {
+      "TABLE_NAME": "documents"
+    },
+    {
+      "TABLE_NAME": "factures"
+    },
+    {
+      "TABLE_NAME": "formateurs"
+    },
+    {
+      "TABLE_NAME": "formations_catalogue"
+    },
+    {
+      "TABLE_NAME": "inscriptions_sessions"
+    },
+    {
+      "TABLE_NAME": "organisme_settings"
+    },
+    {
+      "TABLE_NAME": "paiements_stagiaires"
+    },
+    {
+      "TABLE_NAME": "parametres_notifications"
+    },
+    {
+      "TABLE_NAME": "partenaires"
+    },
+    {
+      "TABLE_NAME": "plannings_pratiques"
+    },
+    {
+      "TABLE_NAME": "plannings_theoriques"
+    },
+    {
+      "TABLE_NAME": "preferences_utilisateur"
+    },
+    {
+      "TABLE_NAME": "programmes_sessions"
+    },
+    {
+      "TABLE_NAME": "prospects"
+    },
+    {
+      "TABLE_NAME": "questions_qcm"
+    },
+    {
+      "TABLE_NAME": "rendez_vous"
+    },
+    {
+      "TABLE_NAME": "sessions"
+    },
+    {
+      "TABLE_NAME": "sms_config"
+    },
+    {
+      "TABLE_NAME": "smtp_config"
+    },
+    {
+      "TABLE_NAME": "sous_fiches_stagiaires"
+    },
+    {
+      "TABLE_NAME": "stagiaires"
+    },
+    {
+      "TABLE_NAME": "users"
+    }
+  ],
+  "messages": [],
+  "stdout": "TABLE_NAME\n__drizzle_migrations\ncreneaux_pratiques\ncreneaux_theoriques\ndocuments\nfactures\nformateurs\nformations_catalogue\ninscriptions_sessions\norganisme_settings\npaiements_stagiaires\nparametres_notifications\npartenaires\nplannings_pratiques\nplannings_theoriques\npreferences_utilisateur\nprogrammes_sessions\nprospects\nquestions_qcm\nrendez_vous\nsessions\nsms_config\nsmtp_config\nsous_fiches_stagiaires\nstagiaires\nusers\n",
+  "stderr": "",
+  "execution_time_ms": 62
+}

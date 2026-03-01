@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { X, User, Phone, Mail, MapPin, CreditCard, BookOpen, FileCheck, Euro, Check } from "lucide-react";
 import { toast } from "sonner";
-import { trpc } from "@/lib/trpc";
 import type { Stagiaire } from "./StagiaireSlideOver";
+
+const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
 const FINANCEMENTS = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
 const CMA_STATUTS = ["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"];
 const MODES_PAIEMENT = ["Virement", "CB", "Chèque", "Espèces", "CPF", "Prise en charge"];
@@ -26,9 +27,6 @@ function getInitials(name: string) {
 }
 
 export default function StagiaireFormModal({ open, onClose, onSubmit }: StagiaireFormModalProps) {
-  // Catalogue de formations depuis la base de données
-  const { data: formationsCatalogue = [] } = trpc.formations.list.useQuery({ actifOnly: true });
-
   const [form, setForm] = useState({
     nom: "",
     prenom: "",
@@ -234,40 +232,13 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
               </h3>
               <select
                 value={form.formation}
-                onChange={e => {
-                  const val = e.target.value;
-                  set("formation", val);
-                  // Pré-remplir le montant avec le prix catalogue si le champ est vide
-                  if (val) {
-                    const found = formationsCatalogue.find(f => f.nom === val);
-                    if (found && !form.montantTotal) {
-                      setForm(prev => ({ ...prev, formation: val, montantTotal: String(parseFloat(found.prixHT ?? "0").toFixed(2)) }));
-                      return;
-                    }
-                  }
-                }}
+                onChange={e => set("formation", e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                 style={{ borderColor: "var(--border)" }}
               >
                 <option value="">Non définie</option>
-                {formationsCatalogue.length > 0 ? (
-                  formationsCatalogue.map(f => (
-                    <option key={f.id} value={f.nom}>
-                      {f.nom} — {parseFloat(f.prixHT ?? "0").toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} HT
-                    </option>
-                  ))
-                ) : (
-                  ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC"].map(f => (
-                    <option key={f}>{f}</option>
-                  ))
-                )}
+                {FORMATIONS.map(f => <option key={f}>{f}</option>)}
               </select>
-              {form.formation && formationsCatalogue.find(f => f.nom === form.formation) && (
-                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                  <Euro className="w-3 h-3" />
-                  Prix catalogue : <strong>{parseFloat(formationsCatalogue.find(f => f.nom === form.formation)!.prixHT ?? "0").toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} HT</strong> — pré-rempli dans le montant (modifiable)
-                </p>
-              )}
             </section>
 
             {/* Financement */}

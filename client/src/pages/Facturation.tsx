@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
+import CRMLayout from "@/components/CRMLayout";
 import { trpc } from "@/lib/trpc";
 import {
   FileText, Plus, Download, Trash2, ChevronDown, Search,
-  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro, Archive
+  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -54,24 +55,12 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
   ]);
 
   const { data: stagiaires } = trpc.stagiaires.list.useQuery();
-  const { data: formationsCatalogue = [] } = trpc.formations.list.useQuery({ actifOnly: true });
   const [stagiaireId, setStagiaireId] = useState<number | undefined>();
-  const [formationCatalogueId, setFormationCatalogueId] = useState<string>("");
 
   const createMutation = trpc.factures.create.useMutation({
     onSuccess: () => { toast.success("Document créé avec succès !"); onSuccess(); onClose(); },
     onError: () => toast.error("Erreur lors de la création"),
   });
-
-  const handleFormationCatalogue = (nom: string) => {
-    setFormationCatalogueId(nom);
-    if (!nom) return;
-    const found = formationsCatalogue.find(f => f.nom === nom);
-    if (found) {
-      // Pré-remplir la première ligne avec le prix catalogue
-      setLignes(prev => prev.map((l, i) => i === 0 ? { ...l, description: found.nom, prixUnitaire: parseFloat(found.prixHT ?? "0") } : l));
-    }
-  };
 
   const totalHT = lignes.reduce((s, l) => s + l.quantite * l.prixUnitaire, 0) * (1 - remise / 100);
   const totalTVA = lignes.reduce((s, l) => s + l.quantite * l.prixUnitaire * (l.tva / 100), 0);
@@ -134,33 +123,6 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
                 {t === "facture" ? "📄 Facture" : "📋 Devis"}
               </button>
             ))}
-          </div>
-
-          {/* Formation catalogue */}
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-foreground">Formation (catalogue)</h3>
-            <select
-              value={formationCatalogueId}
-              onChange={e => handleFormationCatalogue(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none focus:ring-2"
-              style={{ borderColor: "var(--border)" }}
-            >
-              <option value="">— Sélectionner une formation (pré-remplit le prix)</option>
-              {formationsCatalogue.map(f => (
-                <option key={f.id} value={f.nom}>
-                  {f.nom} — {parseFloat(f.prixHT ?? "0").toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} HT
-                </option>
-              ))}
-            </select>
-            {formationCatalogueId && (() => {
-              const found = formationsCatalogue.find(f => f.nom === formationCatalogueId);
-              return found ? (
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Euro className="w-3 h-3" />
-                  Prix catalogue : <strong>{parseFloat(found.prixHT ?? "0").toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} HT</strong> — pré-rempli dans la ligne (modifiable)
-                </p>
-              ) : null;
-            })()}
           </div>
 
           {/* Client */}
@@ -336,8 +298,8 @@ export default function Facturation() {
   const updateStatutMutation = trpc.factures.updateStatut.useMutation({
     onSuccess: () => { toast.success("Statut mis à jour"); refetch(); },
   });
-  const archiveMutation = trpc.archives.archive.useMutation({
-    onSuccess: () => { toast.success("Document archivé"); refetch(); },
+  const deleteMutation = trpc.factures.delete.useMutation({
+    onSuccess: () => { toast.success("Document supprimé"); refetch(); },
   });
   const generatePdfMutation = trpc.factures.generatePdf.useMutation({
     onSuccess: ({ url }) => {
@@ -375,7 +337,8 @@ export default function Facturation() {
   ];
 
   return (
-    <div className="p-6 space-y-6">
+    <CRMLayout>
+      <div className="p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -532,10 +495,11 @@ export default function Facturation() {
                             PDF
                           </button>
                           <button
-                            onClick={() => { if (confirm("Archiver ce document ?")) archiveMutation.mutate({ entity: "facture", id: facture.id }); }}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-amber-50 transition-colors"
+                            onClick={() => { if (confirm("Supprimer ce document ?")) deleteMutation.mutate({ id: facture.id }); }}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
+                            style={{ color: "var(--color-danger)" }}
                           >
-                            <Archive className="w-3.5 h-3.5 text-amber-600" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -546,10 +510,11 @@ export default function Facturation() {
             </table>
           )}
         </div>
+      </div>
 
       {showForm && (
         <FactureFormModal onClose={() => setShowForm(false)} onSuccess={() => refetch()} />
       )}
-    </div>
+    </CRMLayout>
   );
 }

@@ -10,10 +10,70 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  avatar: text("avatar"),
+  phone: varchar("phone", { length: 20 }),
+  poste: varchar("poste", { length: 128 }),
 });
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+// ─── SMTP Config ────────────────────────────────────────────────────────────
+
+export const smtpConfig = mysqlTable("smtp_config", {
+  id: int("id").autoincrement().primaryKey(),
+  host: varchar("host", { length: 255 }),
+  port: int("port").default(587),
+  secure: boolean("secure").default(false),
+  user: varchar("user", { length: 255 }),
+  pass: varchar("pass", { length: 512 }),
+  fromEmail: varchar("fromEmail", { length: 320 }),
+  fromName: varchar("fromName", { length: 128 }),
+  actif: boolean("actif").default(false),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export type SmtpConfig = typeof smtpConfig.$inferSelect;
+export type InsertSmtpConfig = typeof smtpConfig.$inferInsert;
+
+// ─── SMS Config ─────────────────────────────────────────────────────────────
+
+export const smsConfig = mysqlTable("sms_config", {
+  id: int("id").autoincrement().primaryKey(),
+  provider: mysqlEnum("provider", ["twilio", "vonage", "ovh", "free_mobile", "autre"]).default("twilio"),
+  apiKey: varchar("apiKey", { length: 512 }),
+  apiSecret: varchar("apiSecret", { length: 512 }),
+  senderNumber: varchar("senderNumber", { length: 20 }),
+  actif: boolean("actif").default(false),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export type SmsConfig = typeof smsConfig.$inferSelect;
+export type InsertSmsConfig = typeof smsConfig.$inferInsert;
+
+// ─── Préférences Utilisateur ───────────────────────────────────────────────
+
+export const preferencesUtilisateur = mysqlTable("preferences_utilisateur", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  police: varchar("police", { length: 64 }).default("Inter"),
+  theme: varchar("theme", { length: 64 }).default("navy"),
+  glassEffect: boolean("glassEffect").default(false),
+  darkMode: boolean("darkMode").default(false),
+  kpiStyle: varchar("kpiStyle", { length: 32 }).default("arrondi"),
+  kpiColor1: varchar("kpiColor1", { length: 64 }).default("oklch(0.40 0.15 240)"),
+  kpiColor2: varchar("kpiColor2", { length: 64 }).default("oklch(0.40 0.15 145)"),
+  kpiColor3: varchar("kpiColor3", { length: 64 }).default("oklch(0.50 0.17 70)"),
+  kpiColor4: varchar("kpiColor4", { length: 64 }).default("oklch(0.40 0.12 270)"),
+  notifRelanceActif: boolean("notifRelanceActif").default(true),
+  notifRdvActif: boolean("notifRdvActif").default(true),
+  delaiRelanceJours: int("delaiRelanceJours").default(3),
+  rappelRdvMinutes: int("rappelRdvMinutes").default(60),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export type PreferencesUtilisateur = typeof preferencesUtilisateur.$inferSelect;
+export type InsertPreferencesUtilisateur = typeof preferencesUtilisateur.$inferInsert;
 
 // ─── Prospects ───────────────────────────────────────────────────────────────
 
@@ -37,7 +97,6 @@ export const prospects = mysqlTable("prospects", {
   notes: text("notes"),
   // Champs personnalisés (stockés en JSON)
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
-  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -68,7 +127,6 @@ export const stagiaires = mysqlTable("stagiaires", {
   // Divers
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
-  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -110,7 +168,6 @@ export const sessions = mysqlTable("sessions", {
   // Statut
   statut: varchar("statut", { length: 64 }).default("Planifiée").notNull(),
   notes: text("notes"),
-  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -158,305 +215,9 @@ export const factures = mysqlTable("factures", {
   dateEcheance: varchar("dateEcheance", { length: 32 }),
   notes: text("notes"),
   pdfUrl: text("pdfUrl"),
-  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
 export type Facture = typeof factures.$inferSelect;
 export type InsertFacture = typeof factures.$inferInsert;
-
-// ─── Paramètres Organisme ─────────────────────────────────────────────────────
-export const organismeSettings = mysqlTable("organisme_settings", {
-  id: int("id").autoincrement().primaryKey(),
-  nom: varchar("nom", { length: 255 }),
-  siret: varchar("siret", { length: 20 }),
-  nda: varchar("nda", { length: 50 }),
-  adresse: text("adresse"),
-  codePostal: varchar("codePostal", { length: 10 }),
-  ville: varchar("ville", { length: 100 }),
-  telephone: varchar("telephone", { length: 20 }),
-  email: varchar("email", { length: 255 }),
-  siteWeb: varchar("siteWeb", { length: 255 }),
-  logoUrl: text("logoUrl"),
-  tamponsUrl: text("tamponsUrl"),
-  signatureUrl: text("signatureUrl"),
-  tvaIntracommunautaire: varchar("tvaIntracommunautaire", { length: 30 }),
-  iban: varchar("iban", { length: 50 }),
-  bic: varchar("bic", { length: 20 }),
-  mentionsLegales: text("mentionsLegales"),
-  certifications: text("certifications"), // JSON array
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type OrganismeSettings = typeof organismeSettings.$inferSelect;
-export type InsertOrganismeSettings = typeof organismeSettings.$inferInsert;
-
-// ─── Documents générés ────────────────────────────────────────────────────────
-export const documents = mysqlTable("documents", {
-  id: int("id").autoincrement().primaryKey(),
-  type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "autre"]).notNull(),
-  stagiaireId: int("stagiaireId"),
-  sessionId: int("sessionId"),
-  titre: varchar("titre", { length: 255 }).notNull(),
-  pdfUrl: text("pdfUrl"),
-  statut: mysqlEnum("statut", ["brouillon", "genere", "signe", "archive"]).default("brouillon").notNull(),
-  archivedAt: timestamp("archivedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type Document = typeof documents.$inferSelect;
-export type InsertDocument = typeof documents.$inferInsert;
-
-// ─── Programmes pédagogiques par session ──────────────────────────────────────
-export const programmesSessions = mysqlTable("programmes_sessions", {
-  id: int("id").autoincrement().primaryKey(),
-  sessionId: int("sessionId").notNull(),
-  titre: varchar("titre", { length: 255 }).notNull(),
-  objectifs: text("objectifs"),
-  contenu: text("contenu"), // JSON array de modules
-  dureeHeures: int("dureeHeures"),
-  typeFormation: mysqlEnum("typeFormation", ["taxi", "vtc", "passerelle", "autre"]).default("taxi").notNull(),
-  referenceReglementaire: text("referenceReglementaire"),
-  archivedAt: timestamp("archivedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type ProgrammeSession = typeof programmesSessions.$inferSelect;
-export type InsertProgrammeSession = typeof programmesSessions.$inferInsert;
-
-// ─── Questions QCM ────────────────────────────────────────────────────────────
-export const questionsQcm = mysqlTable("questions_qcm", {
-  id: int("id").autoincrement().primaryKey(),
-  programmeId: int("programmeId"),
-  module: varchar("module", { length: 255 }),
-  question: text("question").notNull(),
-  choixA: text("choixA").notNull(),
-  choixB: text("choixB").notNull(),
-  choixC: text("choixC"),
-  choixD: text("choixD"),
-  bonneReponse: mysqlEnum("bonneReponse", ["A", "B", "C", "D"]).notNull(),
-  explication: text("explication"),
-  difficulte: mysqlEnum("difficulte", ["facile", "moyen", "difficile"]).default("moyen"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export type QuestionQcm = typeof questionsQcm.$inferSelect;
-export type InsertQuestionQcm = typeof questionsQcm.$inferInsert;
-
-// ─── Sous-fiches stagiaires (résultats QCM + évaluations) ────────────────────
-export const sousFichesStagiaires = mysqlTable("sous_fiches_stagiaires", {
-  id: int("id").autoincrement().primaryKey(),
-  stagiaireId: int("stagiaireId").notNull(),
-  sessionId: int("sessionId"),
-  type: mysqlEnum("type", ["positionnement", "evaluation_mi", "evaluation_fin", "satisfaction"]).notNull(),
-  score: int("score"), // sur 100
-  nbBonnesReponses: int("nbBonnesReponses"),
-  nbQuestions: int("nbQuestions"),
-  reponses: text("reponses"), // JSON
-  commentaire: text("commentaire"),
-  passedAt: timestamp("passedAt").defaultNow().notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export type SousFicheStagiaire = typeof sousFichesStagiaires.$inferSelect;
-export type InsertSousFicheStagiaire = typeof sousFichesStagiaires.$inferInsert;
-
-// ─── Catalogue de formations ──────────────────────────────────────────────────
-export const formationsCatalogue = mysqlTable("formations_catalogue", {
-  id: int("id").autoincrement().primaryKey(),
-  nom: varchar("nom", { length: 256 }).notNull(),
-  type: mysqlEnum("type", ["taxi_initial", "vtc_initial", "passerelle_vtc", "passerelle_taxi", "recyclage", "autre"]).notNull(),
-  dureeHeures: int("dureeHeures").notNull().default(0),
-  prixHT: decimal("prixHT", { precision: 10, scale: 2 }).notNull().default("0.00"),
-  description: text("description"),
-  prerequis: text("prerequis"),
-  modalite: mysqlEnum("modalite", ["presentiel", "distanciel", "hybride"]).default("presentiel"),
-  objectifs: text("objectifs"),
-  certificationVisee: varchar("certificationVisee", { length: 256 }),
-  actif: boolean("actif").default(true).notNull(),
-  archivedAt: timestamp("archivedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type FormationCatalogue = typeof formationsCatalogue.$inferSelect;
-export type InsertFormationCatalogue = typeof formationsCatalogue.$inferInsert;
-// ─── Partenaires (annuaire professionnel) ────────────────────────────────────
-export const partenaires = mysqlTable("partenaires", {
-  id: int("id").autoincrement().primaryKey(),
-  categorie: mysqlEnum("categorie", [
-    "cabinet_comptable",
-    "assurance",
-    "medecin",
-    "prefecture",
-    "auto_ecole",
-    "banque",
-    "avocat",
-    "autre"
-  ]).notNull(),
-  nom: varchar("nom", { length: 256 }).notNull(),
-  contact: varchar("contact", { length: 256 }), // nom du contact principal
-  telephone: varchar("telephone", { length: 32 }),
-  email: varchar("email", { length: 320 }),
-  adresse: text("adresse"),
-  codePostal: varchar("codePostal", { length: 10 }),
-  ville: varchar("ville", { length: 128 }),
-  siteWeb: varchar("siteWeb", { length: 512 }),
-  specialite: varchar("specialite", { length: 256 }), // ex: "Spécialisé taxi/VTC", "Visite médicale permis"
-  tarifs: text("tarifs"), // info tarifaire libre
-  horaires: varchar("horaires", { length: 256 }),
-  notes: text("notes"),
-  recommande: boolean("recommande").default(false).notNull(), // partenaire recommandé
-  actif: boolean("actif").default(true).notNull(),
-  archivedAt: timestamp("archivedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type Partenaire = typeof partenaires.$inferSelect;
-export type InsertPartenaire = typeof partenaires.$inferInsert;
-
-// ─── Formateurs ─────────────────────────────────────────────────────────────
-export const formateurs = mysqlTable("formateurs", {
-  id: int("id").autoincrement().primaryKey(),
-  nom: varchar("nom", { length: 128 }).notNull(),
-  telephone: varchar("telephone", { length: 32 }),
-  email: varchar("email", { length: 320 }),
-  specialite: varchar("specialite", { length: 256 }),
-  actif: boolean("actif").default(true).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type Formateur = typeof formateurs.$inferSelect;
-export type InsertFormateur = typeof formateurs.$inferInsert;
-
-// ─── Plannings Théoriques ───────────────────────────────────────────────────
-export const planningsTheoriques = mysqlTable("plannings_theoriques", {
-  id: int("id").autoincrement().primaryKey(),
-  titre: varchar("titre", { length: 256 }).notNull(),
-  formule: mysqlEnum("formule", ["jour", "soir", "weekend"]).notNull(),
-  dateDebut: varchar("dateDebut", { length: 32 }).notNull(),
-  dateFin: varchar("dateFin", { length: 32 }).notNull(),
-  heureDebut: varchar("heureDebut", { length: 8 }).notNull(), // ex: "09:30"
-  heureFin: varchar("heureFin", { length: 8 }).notNull(),     // ex: "16:30"
-  notes: text("notes"),
-  archivedAt: timestamp("archivedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type PlanningTheorique = typeof planningsTheoriques.$inferSelect;
-export type InsertPlanningTheorique = typeof planningsTheoriques.$inferInsert;
-
-// ─── Créneaux Théoriques (1 ligne = 1 jour dans le planning) ────────────────
-export const creneauxTheoriques = mysqlTable("creneaux_theoriques", {
-  id: int("id").autoincrement().primaryKey(),
-  planningId: int("planningId").notNull().references(() => planningsTheoriques.id, { onDelete: "cascade" }),
-  date: varchar("date", { length: 32 }).notNull(),         // "2026-02-02"
-  jour: varchar("jour", { length: 16 }).notNull(),          // "Lundi", "Mardi"...
-  module: varchar("module", { length: 128 }).notNull(),     // "MODULE A (T3P)"
-  formateur: varchar("formateur", { length: 128 }).notNull(),
-  formationType: mysqlEnum("formationType", ["taxi_vtc", "taxi", "vtc", "passerelle"]).default("taxi_vtc").notNull(),
-  colonne: mysqlEnum("colonne", ["principale", "secondaire"]).default("principale").notNull(), // pour double colonne TAXI + VTC
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export type CreneauTheorique = typeof creneauxTheoriques.$inferSelect;
-export type InsertCreneauTheorique = typeof creneauxTheoriques.$inferInsert;
-
-// ─── Plannings Pratiques (conduite samedis) ─────────────────────────────────
-export const planningsPratiques = mysqlTable("plannings_pratiques", {
-  id: int("id").autoincrement().primaryKey(),
-  titre: varchar("titre", { length: 256 }).notNull(),
-  lieu: varchar("lieu", { length: 256 }),
-  adresse: text("adresse"),
-  formateurNom: varchar("formateurNom", { length: 128 }),
-  formateurTelephone: varchar("formateurTelephone", { length: 32 }),
-  dureeCreneauMinutes: int("dureeCreneauMinutes").default(60).notNull(), // 1h par défaut
-  dates: json("dates").$type<string[]>().notNull(), // ["2026-01-10", "2026-01-17", "2026-01-24"]
-  notes: text("notes"),
-  archivedAt: timestamp("archivedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type PlanningPratique = typeof planningsPratiques.$inferSelect;
-export type InsertPlanningPratique = typeof planningsPratiques.$inferInsert;
-
-// ─── Créneaux Pratiques (1 ligne = 1 créneau horaire avec 1 stagiaire) ──────
-export const creneauxPratiques = mysqlTable("creneaux_pratiques", {
-  id: int("id").autoincrement().primaryKey(),
-  planningPratiqueId: int("planningPratiqueId").notNull().references(() => planningsPratiques.id, { onDelete: "cascade" }),
-  heureDebut: varchar("heureDebut", { length: 8 }).notNull(), // "09:00"
-  heureFin: varchar("heureFin", { length: 8 }).notNull(),     // "10:00"
-  stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
-  stagiaireNom: varchar("stagiaireNom", { length: 256 }),   // dénormalisé pour affichage rapide
-  stagiairePrenom: varchar("stagiairePrenom", { length: 256 }),
-  intitule: mysqlEnum("intitule", ["vtc", "taxi", "taxi_vtc"]).default("vtc").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export type CreneauPratique = typeof creneauxPratiques.$inferSelect;
-export type InsertCreneauPratique = typeof creneauxPratiques.$inferInsert;
-
-// ─── Rendez-vous Prospects ──────────────────────────────────────────────────
-export const rendezVous = mysqlTable("rendez_vous", {
-  id: int("id").autoincrement().primaryKey(),
-  prospectId: int("prospectId").notNull().references(() => prospects.id, { onDelete: "cascade" }),
-  dateRdv: timestamp("dateRdv").notNull(),
-  objet: varchar("objet", { length: 256 }).notNull(),
-  notes: text("notes"),
-  statut: mysqlEnum("statut", ["planifie", "confirme", "effectue", "annule", "reporte"]).default("planifie").notNull(),
-  rappelAvant: mysqlEnum("rappelAvant", ["15min", "30min", "1h", "2h", "24h", "48h"]).default("1h"),
-  rappelEnvoye: boolean("rappelEnvoye").default(false).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type RendezVous = typeof rendezVous.$inferSelect;
-export type InsertRendezVous = typeof rendezVous.$inferInsert;
-
-// ─── Paramètres Notifications & Relances ────────────────────────────────────
-export const parametresNotifications = mysqlTable("parametres_notifications", {
-  id: int("id").autoincrement().primaryKey(),
-  cle: varchar("cle", { length: 128 }).notNull().unique(),
-  libelle: varchar("libelle", { length: 256 }).notNull(),
-  categorie: mysqlEnum("categorie", ["relance_prospect", "rappel_rdv", "suivi_stagiaire", "alerte_session", "general"]).notNull(),
-  actif: boolean("actif").default(true).notNull(),
-  valeur: varchar("valeur", { length: 256 }).notNull(), // ex: "3" pour 3 jours, "1h" pour 1 heure
-  unite: mysqlEnum("unite", ["minutes", "heures", "jours"]).default("jours").notNull(),
-  canalEmail: boolean("canalEmail").default(true).notNull(),
-  canalSms: boolean("canalSms").default(false).notNull(),
-  canalApp: boolean("canalApp").default(true).notNull(),
-  description: text("description"),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type ParametreNotification = typeof parametresNotifications.$inferSelect;
-export type InsertParametreNotification = typeof parametresNotifications.$inferInsert;
-
-// ─── Préférences Utilisateur (Apparence & Dashboard) ────────────────────────
-export const preferencesUtilisateur = mysqlTable("preferences_utilisateur", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  // Apparence
-  police: varchar("police", { length: 64 }).default("Inter").notNull(),
-  theme: varchar("theme", { length: 64 }).default("navy").notNull(), // navy, emerald, violet, rose, amber, slate, ocean, sunset
-  glassEffect: boolean("glassEffect").default(true).notNull(),
-  darkMode: boolean("darkMode").default(false).notNull(),
-  // Dashboard KPI
-  kpiStyle: varchar("kpiStyle", { length: 32 }).default("arrondi").notNull(), // arrondi, compact, compteur, minimal, gradient
-  kpiColor1: varchar("kpiColor1", { length: 64 }).default("oklch(0.40 0.15 240)").notNull(),
-  kpiColor2: varchar("kpiColor2", { length: 64 }).default("oklch(0.40 0.15 145)").notNull(),
-  kpiColor3: varchar("kpiColor3", { length: 64 }).default("oklch(0.50 0.17 70)").notNull(),
-  kpiColor4: varchar("kpiColor4", { length: 64 }).default("oklch(0.40 0.12 270)").notNull(),
-  // Notifications
-  notifRelanceActif: boolean("notifRelanceActif").default(true).notNull(),
-  notifRdvActif: boolean("notifRdvActif").default(true).notNull(),
-  delaiRelanceJours: int("delaiRelanceJours").default(3).notNull(),
-  rappelRdvMinutes: int("rappelRdvMinutes").default(60).notNull(), // 15, 30, 60, 120, 1440, 2880
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type PreferencesUtilisateur = typeof preferencesUtilisateur.$inferSelect;
-export type InsertPreferencesUtilisateur = typeof preferencesUtilisateur.$inferInsert;

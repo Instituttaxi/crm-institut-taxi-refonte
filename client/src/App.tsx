@@ -22,12 +22,6 @@ import Parametres from "./pages/Parametres";
 import IntelligenceIA from "./pages/IntelligenceIA";
 import PlaceholderPage from "./pages/Placeholder";
 import Facturation from "./pages/Facturation";
-import Pedagogie from "./pages/Pedagogie";
-import DocumentsPage from "./pages/Documents";
-import Formations from "./pages/Formations";
-import Partenaires from "./pages/Partenaires";
-import Archives from "./pages/Archives";
-import Plannings from "./pages/Plannings";
 
 // Lucide icons for placeholder pages
 import {
@@ -84,17 +78,25 @@ function AppRoutes() {
           <Route path="/stagiaires" component={Stagiaires} />
           <Route path="/sessions" component={Sessions} />
           <Route path="/plannings">
-            {() => <Plannings />}
+            {() => <PlaceholderPage title="Plannings" subtitle="Calendrier des sessions" icon={Calendar} color="var(--color-info)" bg="var(--color-info-bg)" />}
           </Route>
-          <Route path="/documents" component={DocumentsPage} />
+          <Route path="/documents">
+            {() => <PlaceholderPage title="Documents" subtitle="Gestion documentaire Qualiopi" icon={FileText} color="oklch(0.55 0.15 300)" bg="oklch(0.96 0.04 300)" />}
+          </Route>
           <Route path="/facturation" component={Facturation} />
           <Route path="/finances" component={Finances} />
-          <Route path="/pedagogie" component={Pedagogie} />
-          <Route path="/partenaires" component={Partenaires} />
-          <Route path="/formations">
-            {() => <Formations />}
+          <Route path="/pedagogie">
+            {() => <PlaceholderPage title="Pédagogie" subtitle="Ressources et supports pédagogiques" icon={GraduationCap} color="var(--color-success)" bg="var(--color-success-bg)" />}
           </Route>
-          <Route path="/archivage" component={Archives} />
+          <Route path="/partenaires">
+            {() => <PlaceholderPage title="Partenaires" subtitle="Réseau de partenaires et prescripteurs" icon={Handshake} color="oklch(0.55 0.15 200)" bg="oklch(0.96 0.04 200)" />}
+          </Route>
+          <Route path="/formations">
+            {() => <PlaceholderPage title="Formations" subtitle="Catalogue des formations" icon={BookOpen} color="var(--brand-navy)" bg="oklch(0.96 0.02 255)" />}
+          </Route>
+          <Route path="/archivage">
+            {() => <PlaceholderPage title="Archivage" subtitle="Archives et historique" icon={Archive} color="var(--muted-foreground)" bg="var(--muted)" />}
+          </Route>
           <Route path="/ia" component={IntelligenceIA} />
           <Route path="/utilisateurs">
             {() => <PlaceholderPage title="Utilisateurs" subtitle="Gestion des comptes et rôles" icon={UserCog} color="var(--color-info)" bg="var(--color-info-bg)" />}

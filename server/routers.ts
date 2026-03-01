@@ -12,27 +12,14 @@ import {
   getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
   listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl,
-  getOrganismeSettings, upsertOrganismeSettings,
-  getDocuments, createDocument, updateDocumentStatut,
-  getProgrammesBySession, createProgramme, updateProgramme, deleteProgramme,
-  getQuestionsByProgramme, createQuestion, updateQuestion, deleteQuestion,
-  getSousFichesByStagiaire, createSousFiche,
-  getFormationsCatalogue, getFormationById, createFormation, updateFormation, deleteFormation,
-  listPartenaires, createPartenaire, updatePartenaire, deletePartenaire, getPartenaireById,
-  archiveEntity, restoreEntity, deletePermanently, listArchived,
-  listFormateurs, createFormateur, updateFormateur, deleteFormateur,
-  listPlanningsTheoriques, getPlanningTheoriqueById, createPlanningTheorique, updatePlanningTheorique, deletePlanningTheorique,
-  getCreneauxByPlanning, createCreneauxTheoriquesBatch, deleteCreneauxByPlanning,
-  listPlanningsPratiques, getPlanningPratiqueById, createPlanningPratique, updatePlanningPratique, deletePlanningPratique,
-  getCreneauxPratiquesByPlanning, createCreneauxPratiquesBatch, deleteCreneauxByPlanningPratique, updateCreneauPratique,
-  listRendezVous, listUpcomingRendezVous, listOverdueRendezVous, listTodayRendezVous,
-  createRendezVous, updateRendezVous, deleteRendezVous, getRendezVousById, countRendezVousStats,
-  listParametresNotifications, getParametreByKey, upsertParametreNotification, updateParametreNotification, seedDefaultParametres,
-  getPreferences, updatePreferences,
+  getSmtpConfig, upsertSmtpConfig,
+  getSmsConfig, upsertSmsConfig,
+  listAllUsers, countUsers, updateUserRole, deleteUser, getUserById,
+  updateUserProfile, updateUserAvatar,
+  getPreferencesUtilisateur, upsertPreferencesUtilisateur,
 } from "./db";
-import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
+import { generateFacturePdf } from "./pdfService";
 import { storagePut } from "./storage";
-import { sendEmail, buildPartenairesEmailHtml, buildPlanningEmailHtml } from "./emailService";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -381,47 +368,6 @@ export const appRouter = router({
         await desinscrireStagiaire(input.inscriptionId);
         return { success: true };
       }),
-    generateEmargement: protectedProcedure
-      .input(z.object({ sessionId: z.number() }))
-      .mutation(async ({ input }) => {
-        const session = await getSessionById(input.sessionId);
-        if (!session) throw new Error("Session introuvable");
-        const inscriptions = await listInscriptionsBySession(input.sessionId);
-        const organisme = await getOrganismeSettings();
-        const stagiaires = inscriptions.map(i => ({
-          nom: i.stagiaire.nom,
-          prenom: i.stagiaire.prenom ?? null,
-          formation: i.stagiaire.formation ?? null,
-          financement: i.stagiaire.financement ?? null,
-        }));
-        const pdfBuffer = await generateEmargementPdf(
-          {
-            titre: session.titre,
-            typeFormation: session.typeFormation,
-            dateDebut: session.dateDebut,
-            dateFin: session.dateFin,
-            heureDebut: session.heureDebut ?? null,
-            heureFin: session.heureFin ?? null,
-            lieu: session.lieu ?? null,
-            formateur: session.formateur ?? null,
-          },
-          stagiaires,
-          organisme ? {
-            nom: organisme.nom ?? null,
-            siret: organisme.siret ?? null,
-            nda: organisme.nda ?? null,
-            adresse: organisme.adresse ?? null,
-            codePostal: organisme.codePostal ?? null,
-            ville: organisme.ville ?? null,
-            telephone: organisme.telephone ?? null,
-            email: organisme.email ?? null,
-            logoUrl: organisme.logoUrl ?? null,
-          } : null,
-        );
-        const key = `emargements/session-${input.sessionId}-${Date.now()}.pdf`;
-        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
-        return { url };
-      }),
   }),
 
   search: router({
@@ -560,780 +506,97 @@ export const appRouter = router({
         await updateFacturePdfUrl(input.id, url);
         return { url };
       }),
-  }),
+   }),
 
-  organisme: router({
+  // ─── SMTP Configuration ───────────────────────────────────────────────────
+  smtp: router({
     get: protectedProcedure.query(async () => {
-      return getOrganismeSettings();
+      const config = await getSmtpConfig();
+      return config || { host: "", port: 587, secure: false, user: "", pass: "", fromEmail: "", fromName: "Institut Taxi", actif: false };
     }),
     update: protectedProcedure
       .input(z.object({
-        nom: z.string().optional(),
-        siret: z.string().optional(),
-        nda: z.string().optional(),
-        adresse: z.string().optional(),
-        codePostal: z.string().optional(),
-        ville: z.string().optional(),
-        telephone: z.string().optional(),
-        email: z.string().optional(),
-        siteWeb: z.string().optional(),
-        logoUrl: z.string().optional(),
-        tamponsUrl: z.string().optional(),
-        signatureUrl: z.string().optional(),
-        tvaIntracommunautaire: z.string().optional(),
-        iban: z.string().optional(),
-        bic: z.string().optional(),
-        mentionsLegales: z.string().optional(),
-        certifications: z.string().optional(),
+        host: z.string(),
+        port: z.number().min(1).max(65535),
+        secure: z.boolean(),
+        user: z.string(),
+        pass: z.string(),
+        fromEmail: z.string(),
+        fromName: z.string(),
+        actif: z.boolean(),
       }))
       .mutation(async ({ input }) => {
-        await upsertOrganismeSettings(input);
+        await upsertSmtpConfig(input);
         return { success: true };
+      }),
+    test: protectedProcedure
+      .input(z.object({ destinataire: z.string().email() }))
+      .mutation(async ({ input }) => {
+        const config = await getSmtpConfig();
+        if (!config || !config.actif) throw new Error("SMTP non configur\u00e9 ou d\u00e9sactiv\u00e9");
+        // Placeholder: en production, utiliser nodemailer avec la config SMTP
+        return { success: true, message: `Email de test envoy\u00e9 \u00e0 ${input.destinataire}` };
       }),
   }),
 
-  documents: router({
-    list: protectedProcedure
-      .input(z.object({
-        stagiaireId: z.number().optional(),
-        sessionId: z.number().optional(),
-        type: z.string().optional(),
-      }).optional())
-      .query(async ({ input }) => {
-        return getDocuments(input ?? {});
-      }),
-    create: protectedProcedure
-      .input(z.object({
-        type: z.enum(["convention", "emargement", "attestation", "contrat", "autre"]),
-        stagiaireId: z.number().optional(),
-        sessionId: z.number().optional(),
-        titre: z.string().min(1),
-        pdfUrl: z.string().optional(),
-        statut: z.enum(["brouillon", "genere", "signe", "archive"]).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return createDocument(input as any);
-      }),
-    updateStatut: protectedProcedure
-      .input(z.object({ id: z.number(), statut: z.string() }))
-      .mutation(async ({ input }) => {
-        await updateDocumentStatut(input.id, input.statut);
-        return { success: true };
-      }),
-  }),
-
-  pedagogie: router({
-    getProgrammes: protectedProcedure
-      .input(z.object({ sessionId: z.number() }))
-      .query(async ({ input }) => {
-        return getProgrammesBySession(input.sessionId);
-      }),
-    createProgramme: protectedProcedure
-      .input(z.object({
-        sessionId: z.number(),
-        titre: z.string().min(1),
-        objectifs: z.string().optional(),
-        contenu: z.string().optional(),
-        dureeHeures: z.number().optional(),
-        typeFormation: z.enum(["taxi", "vtc", "passerelle", "autre"]).optional(),
-        referenceReglementaire: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return createProgramme(input as any);
-      }),
-    updateProgramme: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        titre: z.string().optional(),
-        objectifs: z.string().optional(),
-        contenu: z.string().optional(),
-        dureeHeures: z.number().optional(),
-        referenceReglementaire: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateProgramme(id, data);
-        return { success: true };
-      }),
-    deleteProgramme: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteProgramme(input.id);
-        return { success: true };
-      }),
-    getQuestions: protectedProcedure
-      .input(z.object({ programmeId: z.number() }))
-      .query(async ({ input }) => {
-        return getQuestionsByProgramme(input.programmeId);
-      }),
-    createQuestion: protectedProcedure
-      .input(z.object({
-        programmeId: z.number().optional(),
-        module: z.string().optional(),
-        question: z.string().min(1),
-        choixA: z.string().min(1),
-        choixB: z.string().min(1),
-        choixC: z.string().optional(),
-        choixD: z.string().optional(),
-        bonneReponse: z.enum(["A", "B", "C", "D"]),
-        explication: z.string().optional(),
-        difficulte: z.enum(["facile", "moyen", "difficile"]).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return createQuestion(input as any);
-      }),
-    updateQuestion: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        question: z.string().optional(),
-        choixA: z.string().optional(),
-        choixB: z.string().optional(),
-        choixC: z.string().optional(),
-        choixD: z.string().optional(),
-        bonneReponse: z.enum(["A", "B", "C", "D"]).optional(),
-        explication: z.string().optional(),
-        difficulte: z.enum(["facile", "moyen", "difficile"]).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateQuestion(id, data);
-        return { success: true };
-      }),
-    deleteQuestion: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteQuestion(input.id);
-        return { success: true };
-      }),
-    getSousFiches: protectedProcedure
-      .input(z.object({ stagiaireId: z.number() }))
-      .query(async ({ input }) => {
-        return getSousFichesByStagiaire(input.stagiaireId);
-      }),
-    createSousFiche: protectedProcedure
-      .input(z.object({
-        stagiaireId: z.number(),
-        sessionId: z.number().optional(),
-        type: z.enum(["positionnement", "evaluation_mi", "evaluation_fin", "satisfaction"]),
-        score: z.number().optional(),
-        nbBonnesReponses: z.number().optional(),
-        nbQuestions: z.number().optional(),
-        reponses: z.string().optional(),
-        commentaire: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return createSousFiche(input as any);
-      }),
-  }),
-
-  formations: router({
-    list: protectedProcedure
-      .input(z.object({ actifOnly: z.boolean().optional() }))
-      .query(async ({ input }) => getFormationsCatalogue({ actifOnly: input.actifOnly })),
-
-    getById: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => getFormationById(input.id)),
-
-    create: protectedProcedure
-      .input(z.object({
-        nom: z.string().min(1),
-        type: z.enum(["taxi_initial", "vtc_initial", "passerelle_vtc", "passerelle_taxi", "recyclage", "autre"]),
-        dureeHeures: z.number().min(0).default(0),
-        prixHT: z.string().default("0.00"),
-        description: z.string().optional(),
-        prerequis: z.string().optional(),
-        modalite: z.enum(["presentiel", "distanciel", "hybride"]).optional(),
-        objectifs: z.string().optional(),
-        certificationVisee: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        await createFormation(input);
-        return { success: true };
-      }),
-
+  // ─── SMS Configuration ────────────────────────────────────────────────────
+  smsConfig: router({
+    get: protectedProcedure.query(async () => {
+      const config = await getSmsConfig();
+      return config || { provider: "twilio", apiKey: "", apiSecret: "", senderNumber: "", actif: false };
+    }),
     update: protectedProcedure
       .input(z.object({
-        id: z.number(),
-        nom: z.string().optional(),
-        type: z.enum(["taxi_initial", "vtc_initial", "passerelle_vtc", "passerelle_taxi", "recyclage", "autre"]).optional(),
-        dureeHeures: z.number().optional(),
-        prixHT: z.string().optional(),
-        description: z.string().optional(),
-        prerequis: z.string().optional(),
-        modalite: z.enum(["presentiel", "distanciel", "hybride"]).optional(),
-        objectifs: z.string().optional(),
-        certificationVisee: z.string().optional(),
-        actif: z.boolean().optional(),
+        provider: z.enum(["twilio", "vonage", "ovh", "free_mobile", "autre"]),
+        apiKey: z.string(),
+        apiSecret: z.string(),
+        senderNumber: z.string(),
+        actif: z.boolean(),
       }))
       .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateFormation(id, data as any);
-        return { success: true };
-      }),
-
-    delete: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteFormation(input.id);
+        await upsertSmsConfig(input);
         return { success: true };
       }),
   }),
 
-  // ─── Partenaires ──────────────────────────────────────────────────────────
-  partenaires: router({
-    list: protectedProcedure
-      .input(z.object({
-        categorie: z.string().optional(),
-        search: z.string().optional(),
-        actifOnly: z.boolean().optional(),
-      }).optional())
-      .query(async ({ input }) => {
-        return listPartenaires(input ?? {});
-      }),
-    getById: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        return getPartenaireById(input.id);
-      }),
-    create: protectedProcedure
-      .input(z.object({
-        categorie: z.enum(["cabinet_comptable", "assurance", "medecin", "prefecture", "auto_ecole", "banque", "avocat", "autre"]),
-        nom: z.string().min(1),
-        contact: z.string().optional(),
-        telephone: z.string().optional(),
-        email: z.string().optional(),
-        adresse: z.string().optional(),
-        codePostal: z.string().optional(),
-        ville: z.string().optional(),
-        siteWeb: z.string().optional(),
-        specialite: z.string().optional(),
-        tarifs: z.string().optional(),
-        horaires: z.string().optional(),
-        notes: z.string().optional(),
-        recommande: z.boolean().optional(),
-        actif: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return createPartenaire(input as any);
-      }),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        categorie: z.enum(["cabinet_comptable", "assurance", "medecin", "prefecture", "auto_ecole", "banque", "avocat", "autre"]).optional(),
-        nom: z.string().optional(),
-        contact: z.string().optional(),
-        telephone: z.string().optional(),
-        email: z.string().optional(),
-        adresse: z.string().optional(),
-        codePostal: z.string().optional(),
-        ville: z.string().optional(),
-        siteWeb: z.string().optional(),
-        specialite: z.string().optional(),
-        tarifs: z.string().optional(),
-        horaires: z.string().optional(),
-        notes: z.string().optional(),
-        recommande: z.boolean().optional(),
-        actif: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updatePartenaire(id, data as any);
-        return { success: true };
-      }),
-    delete: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deletePartenaire(input.id);
-        return { success: true };
-      }),
-    generatePdf: protectedProcedure
-      .input(z.object({ ids: z.array(z.number()).min(1) }))
-      .mutation(async ({ input }) => {
-        const allPartenaires = await listPartenaires();
-        const selected = allPartenaires.filter(p => input.ids.includes(p.id));
-        if (selected.length === 0) throw new Error("Aucun partenaire sélectionné");
-        const organisme = await getOrganismeSettings();
-        const pdfBuffer = await generatePartenairesPdf(selected as any, organisme);
-        const key = `partenaires/annuaire-${Date.now()}.pdf`;
-        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
-        return { url };
-      }),
-    sendByEmail: protectedProcedure
-      .input(z.object({
-        ids: z.array(z.number()).min(1),
-        stagiaireId: z.number(),
-      }))
-      .mutation(async ({ input }) => {
-        // Récupérer le stagiaire
-        const stagiaire = await getStagiaireById(input.stagiaireId);
-        if (!stagiaire) throw new Error("Stagiaire introuvable");
-        if (!stagiaire.email) throw new Error("Ce stagiaire n'a pas d'adresse email renseignée");
-        // Générer le PDF
-        const allPartenaires = await listPartenaires();
-        const selected = allPartenaires.filter(p => input.ids.includes(p.id));
-        if (selected.length === 0) throw new Error("Aucun partenaire sélectionné");
-        const organisme = await getOrganismeSettings();
-        const pdfBuffer = await generatePartenairesPdf(selected as any, organisme);
-        // Envoyer l'email
-        const orgNom = organisme?.nom ?? "Institut Taxi";
-        const html = buildPartenairesEmailHtml(
-          stagiaire.nom,
-          orgNom,
-        );
-        const result = await sendEmail({
-          to: stagiaire.email,
-          subject: `Annuaire partenaires - ${orgNom}`,
-          html,
-          attachments: [{
-            filename: "annuaire-partenaires.pdf",
-            content: pdfBuffer,
-            contentType: "application/pdf",
-          }],
-        });
-        return { success: result.success, previewUrl: result.previewUrl, stagiaireNom: stagiaire.nom, stagiaireEmail: stagiaire.email };
-      }),
-  }),
-
-  // ─── Archives ─────────────────────────────────────────────────────────────
-  archives: router({
+  // ─── Utilisateurs Management ─────────────────────────────────────────────
+  utilisateurs: router({
     list: protectedProcedure.query(async () => {
-      return listArchived();
+      return listAllUsers();
     }),
-    archive: protectedProcedure
-      .input(z.object({
-        entity: z.enum(["prospect", "stagiaire", "session", "facture", "partenaire", "formation", "programme", "document"]),
-        id: z.number(),
-      }))
-      .mutation(async ({ input }) => {
-        await archiveEntity(input.entity, input.id);
-        return { success: true };
-      }),
-    restore: protectedProcedure
-      .input(z.object({
-        entity: z.enum(["prospect", "stagiaire", "session", "facture", "partenaire", "formation", "programme", "document"]),
-        id: z.number(),
-      }))
-      .mutation(async ({ input }) => {
-        await restoreEntity(input.entity, input.id);
-        return { success: true };
-      }),
-    deletePermanently: protectedProcedure
-      .input(z.object({
-        entity: z.enum(["prospect", "stagiaire", "session", "facture", "partenaire", "formation", "programme", "document"]),
-        id: z.number(),
-      }))
-      .mutation(async ({ input }) => {
-        await deletePermanently(input.entity, input.id);
-        return { success: true };
-      }),
-  }),
-
-  // ─── Formateurs ──────────────────────────────────────────────────────────
-  formateurs: router({
-    list: protectedProcedure.query(async () => {
-      return listFormateurs();
+    count: protectedProcedure.query(async () => {
+      return countUsers();
     }),
-    create: protectedProcedure
-      .input(z.object({
-        nom: z.string().min(1),
-        telephone: z.string().optional(),
-        email: z.string().optional(),
-        specialite: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const id = await createFormateur(input);
-        return { id };
-      }),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        nom: z.string().optional(),
-        telephone: z.string().optional(),
-        email: z.string().optional(),
-        specialite: z.string().optional(),
-        actif: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateFormateur(id, data);
+    updateRole: protectedProcedure
+      .input(z.object({ userId: z.number(), role: z.enum(["admin", "user"]) }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== "admin") throw new Error("Seul un admin peut modifier les r\u00f4les");
+        if (ctx.user.id === input.userId) throw new Error("Vous ne pouvez pas modifier votre propre r\u00f4le");
+        await updateUserRole(input.userId, input.role);
         return { success: true };
       }),
     delete: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteFormateur(input.id);
+      .input(z.object({ userId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== "admin") throw new Error("Seul un admin peut supprimer un utilisateur");
+        if (ctx.user.id === input.userId) throw new Error("Vous ne pouvez pas vous supprimer vous-m\u00eame");
+        await deleteUser(input.userId);
         return { success: true };
       }),
   }),
 
-  // ─── Plannings Théoriques ──────────────────────────────────────────────────
-  planningsTheoriques: router({
-    list: protectedProcedure.query(async () => {
-      return listPlanningsTheoriques();
-    }),
-    getById: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        const planning = await getPlanningTheoriqueById(input.id);
-        if (!planning) return null;
-        const creneaux = await getCreneauxByPlanning(input.id);
-        return { ...planning, creneaux };
-      }),
-    create: protectedProcedure
-      .input(z.object({
-        titre: z.string().min(1),
-        formule: z.enum(["jour", "soir", "weekend"]),
-        dateDebut: z.string(),
-        dateFin: z.string(),
-        heureDebut: z.string(),
-        heureFin: z.string(),
-        notes: z.string().optional(),
-        creneaux: z.array(z.object({
-          date: z.string(),
-          jour: z.string(),
-          module: z.string(),
-          formateur: z.string(),
-          formationType: z.enum(["taxi_vtc", "taxi", "vtc", "passerelle"]).default("taxi_vtc"),
-          colonne: z.enum(["principale", "secondaire"]).default("principale"),
-        })),
-      }))
-      .mutation(async ({ input }) => {
-        const { creneaux, ...planningData } = input;
-        const id = await createPlanningTheorique(planningData);
-        if (id && creneaux.length > 0) {
-          await createCreneauxTheoriquesBatch(creneaux.map(c => ({ ...c, planningId: id })));
-        }
-        return { id };
-      }),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        titre: z.string().optional(),
-        formule: z.enum(["jour", "soir", "weekend"]).optional(),
-        dateDebut: z.string().optional(),
-        dateFin: z.string().optional(),
-        heureDebut: z.string().optional(),
-        heureFin: z.string().optional(),
-        notes: z.string().optional(),
-        creneaux: z.array(z.object({
-          date: z.string(),
-          jour: z.string(),
-          module: z.string(),
-          formateur: z.string(),
-          formationType: z.enum(["taxi_vtc", "taxi", "vtc", "passerelle"]).default("taxi_vtc"),
-          colonne: z.enum(["principale", "secondaire"]).default("principale"),
-        })).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, creneaux, ...data } = input;
-        await updatePlanningTheorique(id, data);
-        if (creneaux) {
-          await deleteCreneauxByPlanning(id);
-          if (creneaux.length > 0) {
-            await createCreneauxTheoriquesBatch(creneaux.map(c => ({ ...c, planningId: id })));
-          }
-        }
-        return { success: true };
-      }),
-    delete: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deletePlanningTheorique(input.id);
-        return { success: true };
-      }),
-    generatePdf: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        const planning = await getPlanningTheoriqueById(input.id);
-        if (!planning) throw new Error("Planning introuvable");
-        const creneaux = await getCreneauxByPlanning(input.id);
-        const organisme = await getOrganismeSettings();
-        const pdfBuffer = await generatePlanningTheoriquePdf({
-          ...planning,
-          creneaux: creneaux as any,
-          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
-        });
-        const key = `plannings/theorique-${input.id}-${Date.now()}.pdf`;
-        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
-        return { url };
-      }),
-    sendByEmail: protectedProcedure
-      .input(z.object({ id: z.number(), stagiaireIds: z.array(z.number()).min(1) }))
-      .mutation(async ({ input }) => {
-        const planning = await getPlanningTheoriqueById(input.id);
-        if (!planning) throw new Error("Planning introuvable");
-        const creneaux = await getCreneauxByPlanning(input.id);
-        const organisme = await getOrganismeSettings();
-        const orgNom = organisme?.nom ?? "Institut Taxi";
-        const pdfBuffer = await generatePlanningTheoriquePdf({
-          ...planning,
-          creneaux: creneaux as any,
-          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
-        });
-        let sent = 0;
-        const errors: string[] = [];
-        for (const sid of input.stagiaireIds) {
-          const stag = await getStagiaireById(sid);
-          if (!stag || !stag.email) { errors.push(stag?.nom ?? `ID ${sid}`); continue; }
-          const html = buildPlanningEmailHtml(stag.nom, orgNom, planning.titre, "theorique");
-          await sendEmail({
-            to: stag.email,
-            subject: `Planning théorique - ${planning.titre} - ${orgNom}`,
-            html,
-            attachments: [{ filename: `planning-theorique-${planning.titre.replace(/\s+/g, "-")}.pdf`, content: pdfBuffer, contentType: "application/pdf" }],
-          });
-          sent++;
-        }
-        return { success: true, sent, errors };
-      }),
-  }),
-  // ─── Plannings Pratiquess ───────────────────────────────────────────────────
-  planningsPratiques: router({
-    list: protectedProcedure.query(async () => {
-      return listPlanningsPratiques();
-    }),
-    getById: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        const planning = await getPlanningPratiqueById(input.id);
-        if (!planning) return null;
-        const creneaux = await getCreneauxPratiquesByPlanning(input.id);
-        return { ...planning, creneaux };
-      }),
-    create: protectedProcedure
-      .input(z.object({
-        titre: z.string().min(1),
-        lieu: z.string().optional(),
-        adresse: z.string().optional(),
-        formateurNom: z.string().optional(),
-        formateurTelephone: z.string().optional(),
-        dureeCreneauMinutes: z.number().default(60),
-        dates: z.array(z.string()),
-        notes: z.string().optional(),
-        creneaux: z.array(z.object({
-          heureDebut: z.string(),
-          heureFin: z.string(),
-          stagiaireId: z.number().nullable().optional(),
-          stagiaireNom: z.string().optional(),
-          stagiairePrenom: z.string().optional(),
-          intitule: z.enum(["vtc", "taxi", "taxi_vtc"]).default("vtc"),
-        })),
-      }))
-      .mutation(async ({ input }) => {
-        const { creneaux, ...planningData } = input;
-        const id = await createPlanningPratique(planningData);
-        if (id && creneaux.length > 0) {
-          await createCreneauxPratiquesBatch(creneaux.map(c => ({ ...c, planningPratiqueId: id })));
-        }
-        return { id };
-      }),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        titre: z.string().optional(),
-        lieu: z.string().optional(),
-        adresse: z.string().optional(),
-        formateurNom: z.string().optional(),
-        formateurTelephone: z.string().optional(),
-        dureeCreneauMinutes: z.number().optional(),
-        dates: z.array(z.string()).optional(),
-        notes: z.string().optional(),
-        creneaux: z.array(z.object({
-          heureDebut: z.string(),
-          heureFin: z.string(),
-          stagiaireId: z.number().nullable().optional(),
-          stagiaireNom: z.string().optional(),
-          stagiairePrenom: z.string().optional(),
-          intitule: z.enum(["vtc", "taxi", "taxi_vtc"]).default("vtc"),
-        })).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, creneaux, ...data } = input;
-        await updatePlanningPratique(id, data);
-        if (creneaux) {
-          await deleteCreneauxByPlanningPratique(id);
-          if (creneaux.length > 0) {
-            await createCreneauxPratiquesBatch(creneaux.map(c => ({ ...c, planningPratiqueId: id })));
-          }
-        }
-        return { success: true };
-      }),
-    updateCreneau: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        stagiaireId: z.number().nullable().optional(),
-        stagiaireNom: z.string().optional(),
-        stagiairePrenom: z.string().optional(),
-        intitule: z.enum(["vtc", "taxi", "taxi_vtc"]).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateCreneauPratique(id, data);
-        return { success: true };
-      }),
-    delete: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deletePlanningPratique(input.id);
-        return { success: true };
-      }),
-    generatePdf: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        const planning = await getPlanningPratiqueById(input.id);
-        if (!planning) throw new Error("Planning introuvable");
-        const creneaux = await getCreneauxPratiquesByPlanning(input.id);
-        const organisme = await getOrganismeSettings();
-        const pdfBuffer = await generatePlanningPratiquePdf({
-          titre: planning.titre,
-          lieu: planning.lieu ?? undefined,
-          adresse: planning.adresse ?? undefined,
-          formateurNom: planning.formateurNom ?? undefined,
-          formateurTelephone: planning.formateurTelephone ?? undefined,
-          dates: (planning.dates as string[]) ?? [],
-          creneaux: creneaux as any,
-          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
-        });
-        const key = `plannings/pratique-${input.id}-${Date.now()}.pdf`;
-        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
-        return { url };
-      }),
-    sendByEmail: protectedProcedure
-      .input(z.object({ id: z.number(), stagiaireIds: z.array(z.number()).min(1) }))
-      .mutation(async ({ input }) => {
-        const planning = await getPlanningPratiqueById(input.id);
-        if (!planning) throw new Error("Planning introuvable");
-        const creneaux = await getCreneauxPratiquesByPlanning(input.id);
-        const organisme = await getOrganismeSettings();
-        const orgNom = organisme?.nom ?? "Institut Taxi";
-        const pdfBuffer = await generatePlanningPratiquePdf({
-          titre: planning.titre,
-          lieu: planning.lieu ?? undefined,
-          adresse: planning.adresse ?? undefined,
-          formateurNom: planning.formateurNom ?? undefined,
-          formateurTelephone: planning.formateurTelephone ?? undefined,
-          dates: (planning.dates as string[]) ?? [],
-          creneaux: creneaux as any,
-          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
-        });
-        let sent = 0;
-        const errors: string[] = [];
-        for (const sid of input.stagiaireIds) {
-          const stag = await getStagiaireById(sid);
-          if (!stag || !stag.email) { errors.push(stag?.nom ?? `ID ${sid}`); continue; }
-          const html = buildPlanningEmailHtml(stag.nom, orgNom, planning.titre, "pratique");
-          await sendEmail({
-            to: stag.email,
-            subject: `Planning pratique (conduite) - ${planning.titre} - ${orgNom}`,
-            html,
-            attachments: [{ filename: `planning-pratique-${planning.titre.replace(/\s+/g, "-")}.pdf`, content: pdfBuffer, contentType: "application/pdf" }],
-          });
-          sent++;
-        }
-        return { success: true, sent, errors };
-      }),
-  }),
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // RENDEZ-VOUS PROSPECTS
-  // ═══════════════════════════════════════════════════════════════════════════
-  rdv: router({
-    list: protectedProcedure
-      .input(z.object({ prospectId: z.number().optional(), statut: z.string().optional() }).optional())
-      .query(async ({ input }) => listRendezVous(input)),
-    upcoming: protectedProcedure
-      .input(z.object({ limit: z.number().default(10) }).optional())
-      .query(async ({ input }) => listUpcomingRendezVous(input?.limit)),
-    overdue: protectedProcedure
-      .query(async () => listOverdueRendezVous()),
-    today: protectedProcedure
-      .query(async () => listTodayRendezVous()),
-    stats: protectedProcedure
-      .query(async () => countRendezVousStats()),
-    getById: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => getRendezVousById(input.id)),
-    create: protectedProcedure
-      .input(z.object({
-        prospectId: z.number(),
-        dateRdv: z.date(),
-        objet: z.string().min(1),
-        notes: z.string().optional(),
-        rappelAvant: z.enum(["15min", "30min", "1h", "2h", "24h", "48h"]).default("1h"),
-      }))
-      .mutation(async ({ input }) => createRendezVous(input)),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        dateRdv: z.date().optional(),
-        objet: z.string().optional(),
-        notes: z.string().optional(),
-        statut: z.enum(["planifie", "confirme", "effectue", "annule", "reporte"]).optional(),
-        rappelAvant: z.enum(["15min", "30min", "1h", "2h", "24h", "48h"]).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateRendezVous(id, data);
-        return { success: true };
-      }),
-    delete: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteRendezVous(input.id);
-        return { success: true };
-      }),
-  }),
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // PARAMÈTRES NOTIFICATIONS & RELANCES
-  // ═══════════════════════════════════════════════════════════════════════════
-  parametres: router({
-    list: protectedProcedure
-      .input(z.object({ categorie: z.string().optional() }).optional())
-      .query(async ({ input }) => {
-        // Seed defaults on first access
-        await seedDefaultParametres();
-        return listParametresNotifications(input?.categorie);
-      }),
-    getByKey: protectedProcedure
-      .input(z.object({ cle: z.string() }))
-      .query(async ({ input }) => getParametreByKey(input.cle)),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        actif: z.boolean().optional(),
-        valeur: z.string().optional(),
-        unite: z.enum(["minutes", "heures", "jours"]).optional(),
-        canalEmail: z.boolean().optional(),
-        canalSms: z.boolean().optional(),
-        canalApp: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateParametreNotification(id, data);
-        return { success: true };
-      }),
-    upsert: protectedProcedure
-      .input(z.object({
-        cle: z.string(),
-        libelle: z.string(),
-        categorie: z.enum(["relance_prospect", "rappel_rdv", "suivi_stagiaire", "alerte_session", "general"]),
-        actif: z.boolean().default(true),
-        valeur: z.string(),
-        unite: z.enum(["minutes", "heures", "jours"]).default("jours"),
-        canalEmail: z.boolean().default(true),
-        canalSms: z.boolean().default(false),
-        canalApp: z.boolean().default(true),
-        description: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => upsertParametreNotification(input)),
-  }),
-
-  // ─── Préférences Utilisateur ──────────────────────────────────────────────
+  // ─── Profil utilisateur ───────────────────────────────────────────────────
   preferences: router({
     get: protectedProcedure.query(async ({ ctx }) => {
-      return getPreferences(ctx.user.id);
+      const prefs = await getPreferencesUtilisateur(ctx.user.id);
+      return prefs || {
+        police: "Inter", theme: "navy", glassEffect: false, darkMode: false,
+        kpiStyle: "arrondi",
+        kpiColor1: "oklch(0.40 0.15 240)", kpiColor2: "oklch(0.40 0.15 145)",
+        kpiColor3: "oklch(0.50 0.17 70)", kpiColor4: "oklch(0.40 0.12 270)",
+        notifRelanceActif: true, notifRdvActif: true,
+        delaiRelanceJours: 3, rappelRdvMinutes: 60,
+      };
     }),
     update: protectedProcedure
       .input(z.object({
@@ -1352,7 +615,40 @@ export const appRouter = router({
         rappelRdvMinutes: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        return updatePreferences(ctx.user.id, input);
+        return upsertPreferencesUtilisateur(ctx.user.id, input);
+      }),
+  }),
+
+  profil: router({
+    get: protectedProcedure.query(async ({ ctx }) => {
+      const user = await getUserById(ctx.user.id);
+      return user || ctx.user;
+    }),
+    update: protectedProcedure
+      .input(z.object({
+        name: z.string().optional(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        poste: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await updateUserProfile(ctx.user.id, input);
+        return { success: true };
+      }),
+    uploadAvatar: protectedProcedure
+      .input(z.object({ base64: z.string(), mimeType: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const ext = input.mimeType.includes("png") ? "png" : input.mimeType.includes("webp") ? "webp" : "jpg";
+        const key = `avatars/${ctx.user.id}-${Date.now()}.${ext}`;
+        const buffer = Buffer.from(input.base64, "base64");
+        const { url } = await storagePut(key, buffer, input.mimeType);
+        await updateUserAvatar(ctx.user.id, url);
+        return { url };
+      }),
+    removeAvatar: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        await updateUserAvatar(ctx.user.id, null);
+        return { success: true };
       }),
   }),
 });

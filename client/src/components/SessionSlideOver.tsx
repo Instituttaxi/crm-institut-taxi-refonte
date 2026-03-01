@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
-  XCircle, UserPlus, Archive, Edit2, AlertCircle, FileDown, Loader2,
+  XCircle, UserPlus, Trash2, Edit2, AlertCircle,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -39,9 +39,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
 
   const { data: allStagiaires } = trpc.stagiaires.list.useQuery(undefined, { enabled: showInscription });
 
-  const archiveMutation = trpc.archives.archive.useMutation({
+  const deleteMutation = trpc.sessions.delete.useMutation({
     onSuccess: () => {
-      toast.success("Session archivée");
+      toast.success("Session supprimée");
       utils.sessions.list.invalidate();
       onDeleted();
       onClose();
@@ -83,24 +83,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
       toast.success("Statut mis à jour");
     },
   });
-
-  const [generatingEmargement, setGeneratingEmargement] = useState(false);
-  const emargementMutation = trpc.sessions.generateEmargement.useMutation({
-    onSuccess: ({ url }) => {
-      window.open(url, "_blank");
-      toast.success("Feuille d'\u00e9margement g\u00e9n\u00e9r\u00e9e !");
-      setGeneratingEmargement(false);
-    },
-    onError: (e) => {
-      toast.error("Erreur : " + e.message);
-      setGeneratingEmargement(false);
-    },
-  });
-  const handleGenerateEmargement = () => {
-    if (!sessionId) return;
-    setGeneratingEmargement(true);
-    emargementMutation.mutate({ sessionId });
-  };
 
   if (!sessionId) return null;
 
@@ -144,24 +126,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleGenerateEmargement}
-              disabled={generatingEmargement}
-              title="Générer la feuille d'émargement PDF"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors hover:opacity-90"
-              style={{ backgroundColor: "oklch(0.97 0.04 80)", color: "var(--brand-gold)" }}
-            >
-              {generatingEmargement ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-              Émargement
-            </button>
             <button onClick={() => setShowEdit(true)}
               className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
               <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
             <button
-              onClick={() => { if (confirm("Archiver cette session ?")) archiveMutation.mutate({ entity: "session", id: sessionId }); }}
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-amber-50 transition-colors">
-              <Archive className="w-3.5 h-3.5 text-amber-600" />
+              onClick={() => { if (confirm("Supprimer cette session ?")) deleteMutation.mutate({ id: sessionId }); }}
+              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
+              <Trash2 className="w-3.5 h-3.5" style={{ color: "var(--color-danger)" }} />
             </button>
             <button onClick={onClose}
               className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
@@ -371,7 +343,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                               onClick={() => { if (confirm("Désinscrire ce stagiaire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
                               className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
                               title="Désinscrire">
-                              <XCircle className="w-3 h-3 text-muted-foreground" />
+                              <Trash2 className="w-3 h-3 text-muted-foreground" />
                             </button>
                           </div>
                         </div>

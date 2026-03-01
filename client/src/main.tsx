@@ -6,7 +6,6 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
-import { PreferencesProvider } from "./contexts/PreferencesContext";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -56,9 +55,14 @@ const trpcClient = trpc.createClient({
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
-      <PreferencesProvider>
-        <App />
-      </PreferencesProvider>
+      <App />
     </QueryClientProvider>
   </trpc.Provider>
 );
+
+// Register PWA Service Worker
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}

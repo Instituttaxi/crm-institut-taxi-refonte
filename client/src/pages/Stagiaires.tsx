@@ -1,5 +1,5 @@
 import {
-  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Archive
+  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Trash2
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -69,8 +69,8 @@ export default function Stagiaires() {
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
-  const archiveMutation = trpc.archives.archive.useMutation({
-    onSuccess: () => { utils.stagiaires.list.invalidate(); toast.success("Stagiaire archivé"); },
+  const deleteMutation = trpc.stagiaires.delete.useMutation({
+    onSuccess: () => { utils.stagiaires.list.invalidate(); toast.success("Stagiaire supprimé"); },
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
@@ -277,10 +277,10 @@ export default function Stagiaires() {
                             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                           </button>
                           <button
-                            onClick={e => { e.stopPropagation(); if (confirm("Archiver ce stagiaire ?")) archiveMutation.mutate({ entity: "stagiaire", id: s.id }); }}
+                            onClick={e => { e.stopPropagation(); if (confirm("Supprimer ce stagiaire ?")) deleteMutation.mutate({ id: s.id }); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
                           >
-                            <Archive className="w-3.5 h-3.5 text-muted-foreground hover:text-amber-600" />
+                            <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-red-500" />
                           </button>
                         </div>
                       </td>
