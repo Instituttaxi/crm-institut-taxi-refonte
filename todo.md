@@ -220,3 +220,10 @@
 - [x] Mettre à jour l'affichage des sessions (badges multi-formations)
 - [x] Mettre à jour le SessionSlideOver pour afficher les formations multiples
 - [x] Titre de session auto-généré à partir des formations sélectionnées + dates
+
+## Phase 33 — Bug : inscription prospect dans une session existante
+
+- [x] Analyser le flux prospect → session (bouton "Inscrire en session" dans ProspectSlideOver)
+- [x] Corriger la logique pour permettre d'inscrire un prospect dans une session déjà créée
+- [x] S'assurer que le sélecteur de sessions affiche bien les sessions existantes
+- [x] Tester le flux complet : prospect → sélection session → conversion stagiaire + inscription

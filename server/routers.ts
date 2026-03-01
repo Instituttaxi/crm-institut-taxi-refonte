@@ -148,6 +148,44 @@ export const appRouter = router({
       .query(async ({ input }) => {
         return getProspectById(input.id);
       }),
+
+    // Convertir un prospect en stagiaire et l'inscrire dans une session
+    inscrireEnSession: protectedProcedure
+      .input(z.object({
+        prospectId: z.number(),
+        sessionId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const prospect = await getProspectById(input.prospectId);
+        if (!prospect) throw new Error("Prospect introuvable");
+
+        // Créer le stagiaire à partir des données du prospect
+        const { id: stagiaireId } = await createStagiaire({
+          nom: prospect.nom,
+          prenom: prospect.prenom ?? null,
+          phone: prospect.phone,
+          email: prospect.email ?? null,
+          ville: prospect.ville ?? null,
+          formation: prospect.formation ?? null,
+          financement: "\u2014",
+          montantTotal: "0",
+          statutCMA: "Non initié",
+          customFields: (prospect.customFields as any) ?? [],
+        });
+
+        // Inscrire le stagiaire dans la session
+        await inscrireStagiaire({
+          sessionId: input.sessionId,
+          stagiaireId,
+          present: false,
+          statutPresence: "Inscrit",
+        });
+
+        // Mettre à jour le statut du prospect
+        await updateProspect(input.prospectId, { statut: "Inscrit" });
+
+        return { stagiaireId, success: true };
+      }),
   }),
 
   // ─── Stagiaires ────────────────────────────────────────────────────────────

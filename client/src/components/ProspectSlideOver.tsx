@@ -59,7 +59,24 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const [activeTab, setActiveTab] = useState<"infos" | "historique" | "ia">("infos");
   const [showSessionPicker, setShowSessionPicker] = useState(false);
   const [showDossierSend, setShowDossierSend] = useState(false);
+  const [inscriptionEnCours, setInscriptionEnCours] = useState<number | null>(null);
   const sessionsQuery = trpc.sessions.list.useQuery(undefined, { enabled: showSessionPicker });
+  const utils = trpc.useUtils();
+  const inscrireEnSessionMutation = trpc.prospects.inscrireEnSession.useMutation({
+    onSuccess: (data) => {
+      toast.success("Prospect converti en stagiaire et inscrit dans la session !");
+      utils.prospects.list.invalidate();
+      utils.sessions.list.invalidate();
+      utils.stagiaires.list.invalidate();
+      setShowSessionPicker(false);
+      setInscriptionEnCours(null);
+      onInscrire?.(prospect!);
+    },
+    onError: (e) => {
+      toast.error("Erreur : " + e.message);
+      setInscriptionEnCours(null);
+    },
+  });
   const [editingStatus, setEditingStatus] = useState(false);
   const [editingNote, setEditingNote] = useState(false);
   const [note, setNote] = useState(prospect?.notes || "");
@@ -163,37 +180,65 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 
         {/* Session picker dropdown */}
         {showSessionPicker && (
-          <div className="px-5 pb-3">
+          <div className="mt-3">
             <div className="bg-muted/60 rounded-xl p-3 space-y-2">
-              <p className="text-xs font-semibold text-foreground">Choisir une session :</p>
+              <p className="text-xs font-semibold text-foreground">Choisir une session pour inscrire ce prospect :</p>
+              <p className="text-[10px] text-muted-foreground">Le prospect sera automatiquement converti en stagiaire et inscrit dans la session choisie.</p>
               {sessionsQuery.isLoading ? (
-                <p className="text-xs text-muted-foreground">Chargement...</p>
+                <p className="text-xs text-muted-foreground">Chargement des sessions...</p>
               ) : sessionsQuery.data && sessionsQuery.data.length > 0 ? (
-                <div className="max-h-40 overflow-y-auto space-y-1.5">
-                  {sessionsQuery.data.map((s: any) => (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        onInscrire?.(prospect);
-                        setShowSessionPicker(false);
-                        toast.success(`Prospect orienté vers la session ${s.nom}`);
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between"
-                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--card)")}
-                      onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
-                    >
-                      <div>
-                        <span className="font-semibold text-foreground">{s.nom}</span>
-                        <span className="text-muted-foreground ml-2">{s.type}</span>
-                      </div>
-                      <span className="text-muted-foreground">
-                        {s.inscrits?.length ?? 0}/{s.capacite ?? '?'} inscrits
-                      </span>
-                    </button>
-                  ))}
+                <div className="max-h-48 overflow-y-auto space-y-1.5">
+                  {sessionsQuery.data
+                    .filter((s: any) => s.statut !== "Annulée" && s.statut !== "Terminée")
+                    .map((s: any) => {
+                      const nbInscrits = s.nbInscrits ?? 0;
+                      const isComplet = nbInscrits >= s.capaciteMax;
+                      const isLoading = inscriptionEnCours === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          disabled={isComplet || inscrireEnSessionMutation.isPending}
+                          onClick={() => {
+                            if (confirm(`Inscrire ${prospect!.name} dans la session "${s.titre}" ?\n\nLe prospect sera converti en stagiaire.`)) {
+                              setInscriptionEnCours(s.id);
+                              inscrireEnSessionMutation.mutate({
+                                prospectId: prospect!.id,
+                                sessionId: s.id,
+                              });
+                            }
+                          }}
+                          className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all flex items-center justify-between gap-2 border"
+                          style={{
+                            borderColor: "var(--border)",
+                            backgroundColor: isLoading ? "oklch(0.95 0.03 240)" : "var(--card)",
+                            opacity: isComplet ? 0.5 : 1,
+                            cursor: isComplet ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <span className="font-semibold text-foreground block truncate">{s.titre}</span>
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {s.typeFormation.split(",").map((f: string) => f.trim()).filter(Boolean).map((f: string, i: number) => (
+                                <span key={i} className="inline-block px-1.5 py-0.5 rounded text-[9px] font-medium"
+                                  style={{ backgroundColor: "oklch(0.95 0.03 240)", color: "oklch(0.40 0.12 240)" }}>
+                                  {f}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            <span className="text-muted-foreground block">
+                              {nbInscrits}/{s.capaciteMax}
+                            </span>
+                            {isComplet && <span className="text-[9px] font-semibold" style={{ color: "var(--color-danger)" }}>Complet</span>}
+                            {isLoading && <span className="text-[9px] font-semibold" style={{ color: "oklch(0.40 0.15 240)" }}>Inscription...</span>}
+                          </div>
+                        </button>
+                      );
+                    })}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">Aucune session disponible</p>
+                <p className="text-xs text-muted-foreground">Aucune session disponible. Créez d'abord une session dans l'onglet Sessions.</p>
               )}
             </div>
           </div>
