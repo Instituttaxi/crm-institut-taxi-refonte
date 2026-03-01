@@ -157,3 +157,9 @@
 - [x] Générer les icônes PWA (192x192, 512x512)
 - [ ] Ajouter le bouton "Installer l'application" dans les paramètres ou le header
 - [ ] Tester l'installation PWA sur mobile
+
+## Phase 27 — Bug fix : pages vides
+
+- [x] Diagnostiquer pourquoi Formations, Archivage, Pédagogie, Partenaires sont vides
+- [x] Corriger les routes ou composants manquants (fichiers + routers + helpers + pdfService + emailService restaurés depuis git)
+- [x] Vérifier le rendu de chaque page (0 erreur TypeScript, 61 tests passés)

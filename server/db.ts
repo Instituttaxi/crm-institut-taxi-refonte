@@ -1,4 +1,4 @@
-import { eq, desc, like, or, count, sql } from "drizzle-orm";
+import { eq, desc, like, or, and, isNull, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -8,6 +8,18 @@ import {
   sessions, InsertSession, Session,
   inscriptionsSessions, InsertInscriptionSession,
   factures, InsertFacture,
+  organismeSettings, InsertOrganismeSettings,
+  documents, InsertDocument,
+  programmesSessions, InsertProgrammeSession,
+  questionsQcm, InsertQuestionQcm,
+  sousFichesStagiaires, InsertSousFicheStagiaire,
+  formationsCatalogue, InsertFormationCatalogue, FormationCatalogue,
+  partenaires, InsertPartenaire, Partenaire,
+  formateurs, InsertFormateur,
+  planningsTheoriques, InsertPlanningTheorique,
+  creneauxTheoriques, InsertCreneauTheorique,
+  planningsPratiques, InsertPlanningPratique,
+  creneauxPratiques, InsertCreneauPratique,
   smtpConfig, InsertSmtpConfig, SmtpConfig,
   smsConfig, InsertSmsConfig, SmsConfig,
   preferencesUtilisateur, InsertPreferencesUtilisateur, PreferencesUtilisateur,
@@ -72,13 +84,14 @@ export async function getUserByOpenId(openId: string) {
 export async function listProspects(search?: string): Promise<Prospect[]> {
   const db = await getDb();
   if (!db) return [];
+  const notArchived = isNull(prospects.archivedAt);
   if (search && search.trim()) {
     const term = `%${search.trim()}%`;
     return db.select().from(prospects)
-      .where(or(like(prospects.nom, term), like(prospects.prenom, term), like(prospects.phone, term), like(prospects.email, term)))
+      .where(and(notArchived, or(like(prospects.nom, term), like(prospects.prenom, term), like(prospects.phone, term), like(prospects.email, term))))
       .orderBy(desc(prospects.createdAt));
   }
-  return db.select().from(prospects).orderBy(desc(prospects.createdAt));
+  return db.select().from(prospects).where(notArchived).orderBy(desc(prospects.createdAt));
 }
 
 export async function createProspect(data: InsertProspect): Promise<{ id: number }> {
@@ -112,13 +125,14 @@ export async function getProspectById(id: number): Promise<Prospect | undefined>
 export async function listStagiaires(search?: string): Promise<Stagiaire[]> {
   const db = await getDb();
   if (!db) return [];
+  const notArchived = isNull(stagiaires.archivedAt);
   if (search && search.trim()) {
     const term = `%${search.trim()}%`;
     return db.select().from(stagiaires)
-      .where(or(like(stagiaires.nom, term), like(stagiaires.prenom, term), like(stagiaires.phone, term), like(stagiaires.email, term)))
+      .where(and(notArchived, or(like(stagiaires.nom, term), like(stagiaires.prenom, term), like(stagiaires.phone, term), like(stagiaires.email, term))))
       .orderBy(desc(stagiaires.createdAt));
   }
-  return db.select().from(stagiaires).orderBy(desc(stagiaires.createdAt));
+  return db.select().from(stagiaires).where(notArchived).orderBy(desc(stagiaires.createdAt));
 }
 
 export async function createStagiaire(data: InsertStagiaire): Promise<{ id: number }> {
@@ -298,7 +312,7 @@ export async function getProspectsSansRelance() {
 export async function listSessions(): Promise<Session[]> {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(sessions).orderBy(desc(sessions.dateDebut));
+  return db.select().from(sessions).where(isNull(sessions.archivedAt)).orderBy(desc(sessions.dateDebut));
 }
 
 export async function createSession(data: InsertSession): Promise<{ id: number }> {
@@ -400,7 +414,7 @@ export async function listSessionsDisponibles(stagiaireId: number) {
 export async function listFactures() {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(factures).orderBy(desc(factures.createdAt));
+  return db.select().from(factures).where(isNull(factures.archivedAt)).orderBy(desc(factures.createdAt));
 }
 
 export async function getFactureById(id: number) {
@@ -465,6 +479,527 @@ export async function getFactureStats() {
   };
 }
 
+// ─── Organisme Settings ───────────────────────────────────────────────────────
+export async function getOrganismeSettings() {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(organismeSettings).limit(1);
+  return result[0] ?? null;
+}
+
+export async function upsertOrganismeSettings(data: Partial<InsertOrganismeSettings>) {
+  const db = await getDb();
+  if (!db) return;
+  const existing = await db.select().from(organismeSettings).limit(1);
+  if (existing.length > 0) {
+    await db.update(organismeSettings).set({ ...data, updatedAt: new Date() }).where(eq(organismeSettings.id, existing[0].id));
+  } else {
+    await db.insert(organismeSettings).values({ ...data } as InsertOrganismeSettings);
+  }
+}
+
+// ─── Documents ────────────────────────────────────────────────────────────────
+export async function getDocuments(filters?: { stagiaireId?: number; sessionId?: number; type?: string }) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [];
+  if (filters?.stagiaireId) conditions.push(eq(documents.stagiaireId, filters.stagiaireId));
+  if (filters?.sessionId) conditions.push(eq(documents.sessionId, filters.sessionId));
+  if (filters?.type) conditions.push(eq(documents.type, filters.type as any));
+  const query = db.select().from(documents).orderBy(desc(documents.createdAt));
+  return conditions.length > 0 ? query.where(and(...conditions)) : query;
+}
+
+export async function createDocument(data: InsertDocument) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(documents).values(data);
+  return result;
+}
+
+export async function updateDocumentStatut(id: number, statut: string) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(documents).set({ statut: statut as any, updatedAt: new Date() }).where(eq(documents.id, id));
+}
+
+// ─── Programmes Sessions ──────────────────────────────────────────────────────
+export async function getProgrammesBySession(sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(programmesSessions).where(eq(programmesSessions.sessionId, sessionId));
+}
+
+export async function createProgramme(data: InsertProgrammeSession) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(programmesSessions).values(data);
+  return result;
+}
+
+export async function updateProgramme(id: number, data: Partial<InsertProgrammeSession>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(programmesSessions).set({ ...data, updatedAt: new Date() }).where(eq(programmesSessions.id, id));
+}
+
+export async function deleteProgramme(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(programmesSessions).where(eq(programmesSessions.id, id));
+}
+
+// ─── Questions QCM ────────────────────────────────────────────────────────────
+export async function getQuestionsByProgramme(programmeId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(questionsQcm).where(eq(questionsQcm.programmeId, programmeId));
+}
+
+export async function createQuestion(data: InsertQuestionQcm) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(questionsQcm).values(data);
+  return result;
+}
+
+export async function updateQuestion(id: number, data: Partial<InsertQuestionQcm>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(questionsQcm).set(data).where(eq(questionsQcm.id, id));
+}
+
+export async function deleteQuestion(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(questionsQcm).where(eq(questionsQcm.id, id));
+}
+
+// ─── Sous-fiches Stagiaires ───────────────────────────────────────────────────
+export async function getSousFichesByStagiaire(stagiaireId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(sousFichesStagiaires).where(eq(sousFichesStagiaires.stagiaireId, stagiaireId)).orderBy(desc(sousFichesStagiaires.passedAt));
+}
+
+export async function createSousFiche(data: InsertSousFicheStagiaire) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(sousFichesStagiaires).values(data);
+  return result;
+}
+
+// ─── Catalogue de formations ──────────────────────────────────────────────────
+
+export async function getFormationsCatalogue(opts?: { actifOnly?: boolean }) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select().from(formationsCatalogue).where(isNull(formationsCatalogue.archivedAt)).orderBy(desc(formationsCatalogue.createdAt));
+  if (opts?.actifOnly) return rows.filter(r => r.actif);
+  return rows;
+}
+
+export async function getFormationById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(formationsCatalogue).where(eq(formationsCatalogue.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function createFormation(data: {
+  nom: string;
+  type: "taxi_initial" | "vtc_initial" | "passerelle_vtc" | "passerelle_taxi" | "recyclage" | "autre";
+  dureeHeures: number;
+  prixHT: string;
+  description?: string;
+  prerequis?: string;
+  modalite?: "presentiel" | "distanciel" | "hybride";
+  objectifs?: string;
+  certificationVisee?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.insert(formationsCatalogue).values({
+    nom: data.nom,
+    type: data.type,
+    dureeHeures: data.dureeHeures,
+    prixHT: data.prixHT,
+    description: data.description ?? null,
+    prerequis: data.prerequis ?? null,
+    modalite: data.modalite ?? "presentiel",
+    objectifs: data.objectifs ?? null,
+    certificationVisee: data.certificationVisee ?? null,
+    actif: true,
+  });
+}
+
+export async function updateFormation(id: number, data: Partial<{
+  nom: string;
+  type: "taxi_initial" | "vtc_initial" | "passerelle_vtc" | "passerelle_taxi" | "recyclage" | "autre";
+  dureeHeures: number;
+  prixHT: string;
+  description: string;
+  prerequis: string;
+  modalite: "presentiel" | "distanciel" | "hybride";
+  objectifs: string;
+  certificationVisee: string;
+  actif: boolean;
+}>) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(formationsCatalogue).set(data).where(eq(formationsCatalogue.id, id));
+}
+
+export async function deleteFormation(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.delete(formationsCatalogue).where(eq(formationsCatalogue.id, id));
+}
+
+// ─── Partenaires ─────────────────────────────────────────────────────────────
+
+export async function listPartenaires(filters?: { categorie?: string; search?: string; actifOnly?: boolean }): Promise<Partenaire[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [isNull(partenaires.archivedAt)];
+  if (filters?.actifOnly) conditions.push(eq(partenaires.actif, true));
+  if (filters?.categorie) conditions.push(eq(partenaires.categorie, filters.categorie as any));
+  if (filters?.search) {
+    const term = `%${filters.search.trim()}%`;
+    const searchCond = or(like(partenaires.nom, term), like(partenaires.ville, term), like(partenaires.specialite, term));
+    if (searchCond) conditions.push(searchCond);
+  }
+  return db.select().from(partenaires).where(and(...conditions)).orderBy(desc(partenaires.createdAt));
+}
+
+export async function createPartenaire(data: InsertPartenaire): Promise<{ id: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  const result = await db.insert(partenaires).values(data);
+  return { id: Number(result[0].insertId) };
+}
+
+export async function updatePartenaire(id: number, data: Partial<InsertPartenaire>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(partenaires).set(data).where(eq(partenaires.id, id));
+}
+
+export async function deletePartenaire(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.delete(partenaires).where(eq(partenaires.id, id));
+}
+
+export async function getPartenaireById(id: number): Promise<Partenaire | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(partenaires).where(eq(partenaires.id, id)).limit(1);
+  return result[0];
+}
+
+
+// ─── Archivage (soft-delete) ─────────────────────────────────────────────────
+
+type ArchivableEntity = "prospect" | "stagiaire" | "session" | "facture" | "partenaire" | "formation" | "programme" | "document";
+
+const ENTITY_TABLE_MAP = {
+  prospect: prospects,
+  stagiaire: stagiaires,
+  session: sessions,
+  facture: factures,
+  partenaire: partenaires,
+  formation: formationsCatalogue,
+  programme: programmesSessions,
+  document: documents,
+} as const;
+
+export async function archiveEntity(entity: ArchivableEntity, id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const table = ENTITY_TABLE_MAP[entity];
+  await db.update(table).set({ archivedAt: new Date() } as any).where(eq((table as any).id, id));
+}
+
+export async function restoreEntity(entity: ArchivableEntity, id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const table = ENTITY_TABLE_MAP[entity];
+  await db.update(table).set({ archivedAt: null } as any).where(eq((table as any).id, id));
+}
+
+export async function deletePermanently(entity: ArchivableEntity, id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const table = ENTITY_TABLE_MAP[entity];
+  await db.delete(table).where(eq((table as any).id, id));
+}
+
+export async function listArchived(): Promise<{
+  entity: ArchivableEntity;
+  id: number;
+  label: string;
+  detail: string;
+  archivedAt: Date;
+}[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  const results: { entity: ArchivableEntity; id: number; label: string; detail: string; archivedAt: Date }[] = [];
+
+  // Prospects archivés
+  const archivedProspects = await db.select().from(prospects).where(isNotNull(prospects.archivedAt));
+  for (const p of archivedProspects) {
+    results.push({
+      entity: "prospect",
+      id: p.id,
+      label: `${p.prenom ?? ""} ${p.nom}`.trim(),
+      detail: `Source: ${p.source} | Statut: ${p.statut}`,
+      archivedAt: p.archivedAt!,
+    });
+  }
+
+  // Stagiaires archivés
+  const archivedStagiaires = await db.select().from(stagiaires).where(isNotNull(stagiaires.archivedAt));
+  for (const s of archivedStagiaires) {
+    results.push({
+      entity: "stagiaire",
+      id: s.id,
+      label: `${s.prenom ?? ""} ${s.nom}`.trim(),
+      detail: `Formation: ${s.formation ?? "—"} | Financement: ${s.financement}`,
+      archivedAt: s.archivedAt!,
+    });
+  }
+
+  // Sessions archivées
+  const archivedSessions = await db.select().from(sessions).where(isNotNull(sessions.archivedAt));
+  for (const s of archivedSessions) {
+    results.push({
+      entity: "session",
+      id: s.id,
+      label: s.titre,
+      detail: `${s.typeFormation} | ${s.dateDebut} → ${s.dateFin}`,
+      archivedAt: s.archivedAt!,
+    });
+  }
+
+  // Factures archivées
+  const archivedFactures = await db.select().from(factures).where(isNotNull(factures.archivedAt));
+  for (const f of archivedFactures) {
+    results.push({
+      entity: "facture",
+      id: f.id,
+      label: `${f.numero} — ${f.nomClient}`,
+      detail: `${f.type} | ${f.statut} | ${f.totalTTC} € TTC`,
+      archivedAt: f.archivedAt!,
+    });
+  }
+
+  // Partenaires archivés
+  const archivedPartenaires = await db.select().from(partenaires).where(isNotNull(partenaires.archivedAt));
+  for (const p of archivedPartenaires) {
+    results.push({
+      entity: "partenaire",
+      id: p.id,
+      label: p.nom,
+      detail: `${p.categorie} | ${p.ville ?? "—"}`,
+      archivedAt: p.archivedAt!,
+    });
+  }
+
+  // Formations archivées
+  const archivedFormations = await db.select().from(formationsCatalogue).where(isNotNull(formationsCatalogue.archivedAt));
+  for (const f of archivedFormations) {
+    results.push({
+      entity: "formation",
+      id: f.id,
+      label: f.nom,
+      detail: `${f.type} | ${f.dureeHeures}h | ${f.prixHT} € HT`,
+      archivedAt: f.archivedAt!,
+    });
+  }
+
+  // Programmes archivés
+  const archivedProgrammes = await db.select().from(programmesSessions).where(isNotNull(programmesSessions.archivedAt));
+  for (const p of archivedProgrammes) {
+    results.push({
+      entity: "programme",
+      id: p.id,
+      label: p.titre,
+      detail: `${p.typeFormation} | ${p.dureeHeures ?? 0}h`,
+      archivedAt: p.archivedAt!,
+    });
+  }
+
+  // Documents archivés
+  const archivedDocuments = await db.select().from(documents).where(isNotNull(documents.archivedAt));
+  for (const d of archivedDocuments) {
+    results.push({
+      entity: "document",
+      id: d.id,
+      label: d.titre,
+      detail: `${d.type} | ${d.statut}`,
+      archivedAt: d.archivedAt!,
+    });
+  }
+
+  // Trier par date d'archivage (plus récent en premier)
+  return results.sort((a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime());
+}
+
+// ─── Formateurs ─────────────────────────────────────────────────────────────
+
+export async function listFormateurs() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(formateurs).where(eq(formateurs.actif, true)).orderBy(formateurs.nom);
+}
+
+export async function createFormateur(data: Omit<InsertFormateur, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(formateurs).values(data);
+  return result.insertId;
+}
+
+export async function updateFormateur(id: number, data: Partial<InsertFormateur>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(formateurs).set(data).where(eq(formateurs.id, id));
+}
+
+export async function deleteFormateur(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(formateurs).where(eq(formateurs.id, id));
+}
+
+// ─── Plannings Théoriques ───────────────────────────────────────────────────
+
+export async function listPlanningsTheoriques() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(planningsTheoriques).where(isNull(planningsTheoriques.archivedAt)).orderBy(desc(planningsTheoriques.dateDebut));
+}
+
+export async function getPlanningTheoriqueById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(planningsTheoriques).where(eq(planningsTheoriques.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createPlanningTheorique(data: Omit<InsertPlanningTheorique, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(planningsTheoriques).values(data);
+  return result.insertId;
+}
+
+export async function updatePlanningTheorique(id: number, data: Partial<InsertPlanningTheorique>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(planningsTheoriques).set(data).where(eq(planningsTheoriques.id, id));
+}
+
+export async function deletePlanningTheorique(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxTheoriques).where(eq(creneauxTheoriques.planningId, id));
+  await db.delete(planningsTheoriques).where(eq(planningsTheoriques.id, id));
+}
+
+// ─── Créneaux Théoriques ────────────────────────────────────────────────────
+
+export async function getCreneauxByPlanning(planningId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(creneauxTheoriques).where(eq(creneauxTheoriques.planningId, planningId)).orderBy(creneauxTheoriques.date);
+}
+
+export async function createCreneauTheorique(data: Omit<InsertCreneauTheorique, "id" | "createdAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(creneauxTheoriques).values(data);
+  return result.insertId;
+}
+
+export async function createCreneauxTheoriquesBatch(data: Omit<InsertCreneauTheorique, "id" | "createdAt">[]) {
+  const db = await getDb();
+  if (!db) return;
+  if (data.length === 0) return;
+  await db.insert(creneauxTheoriques).values(data);
+}
+
+export async function deleteCreneauxByPlanning(planningId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxTheoriques).where(eq(creneauxTheoriques.planningId, planningId));
+}
+
+// ─── Plannings Pratiques ────────────────────────────────────────────────────
+
+export async function listPlanningsPratiques() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(planningsPratiques).where(isNull(planningsPratiques.archivedAt)).orderBy(desc(planningsPratiques.createdAt));
+}
+
+export async function getPlanningPratiqueById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(planningsPratiques).where(eq(planningsPratiques.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createPlanningPratique(data: Omit<InsertPlanningPratique, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(planningsPratiques).values(data);
+  return result.insertId;
+}
+
+export async function updatePlanningPratique(id: number, data: Partial<InsertPlanningPratique>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(planningsPratiques).set(data).where(eq(planningsPratiques.id, id));
+}
+
+export async function deletePlanningPratique(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, id));
+  await db.delete(planningsPratiques).where(eq(planningsPratiques.id, id));
+}
+
+// ─── Créneaux Pratiques ─────────────────────────────────────────────────────
+
+export async function getCreneauxPratiquesByPlanning(planningPratiqueId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, planningPratiqueId)).orderBy(creneauxPratiques.heureDebut);
+}
+
+export async function createCreneauxPratiquesBatch(data: Omit<InsertCreneauPratique, "id" | "createdAt">[]) {
+  const db = await getDb();
+  if (!db) return;
+  if (data.length === 0) return;
+  await db.insert(creneauxPratiques).values(data);
+}
+
+export async function updateCreneauPratique(id: number, data: Partial<InsertCreneauPratique>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(creneauxPratiques).set(data).where(eq(creneauxPratiques.id, id));
+}
+
+export async function deleteCreneauxByPlanningPratique(planningPratiqueId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, planningPratiqueId));
+}
+
+
 // ─── SMTP Config ──────────────────────────────────────────────────────────────
 
 export async function getSmtpConfig(): Promise<SmtpConfig | null> {
@@ -474,15 +1009,17 @@ export async function getSmtpConfig(): Promise<SmtpConfig | null> {
   return rows[0] || null;
 }
 
-export async function upsertSmtpConfig(data: Partial<InsertSmtpConfig>): Promise<void> {
+export async function upsertSmtpConfig(data: Partial<InsertSmtpConfig>): Promise<SmtpConfig> {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("DB not available");
   const existing = await db.select().from(smtpConfig).limit(1);
   if (existing.length === 0) {
     await db.insert(smtpConfig).values(data as InsertSmtpConfig);
   } else {
     await db.update(smtpConfig).set(data).where(eq(smtpConfig.id, existing[0].id));
   }
+  const updated = await db.select().from(smtpConfig).limit(1);
+  return updated[0];
 }
 
 // ─── SMS Config ───────────────────────────────────────────────────────────────
@@ -494,52 +1031,47 @@ export async function getSmsConfig(): Promise<SmsConfig | null> {
   return rows[0] || null;
 }
 
-export async function upsertSmsConfig(data: Partial<InsertSmsConfig>): Promise<void> {
+export async function upsertSmsConfig(data: Partial<InsertSmsConfig>): Promise<SmsConfig> {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("DB not available");
   const existing = await db.select().from(smsConfig).limit(1);
   if (existing.length === 0) {
     await db.insert(smsConfig).values(data as InsertSmsConfig);
   } else {
     await db.update(smsConfig).set(data).where(eq(smsConfig.id, existing[0].id));
   }
+  const updated = await db.select().from(smsConfig).limit(1);
+  return updated[0];
 }
 
-// ─── Users Management ─────────────────────────────────────────────────────────
+// ─── Gestion Utilisateurs ─────────────────────────────────────────────────────
 
 export async function listAllUsers() {
   const db = await getDb();
   if (!db) return [];
   return db.select({
-    id: users.id,
-    openId: users.openId,
-    name: users.name,
-    email: users.email,
-    role: users.role,
-    avatar: users.avatar,
-    phone: users.phone,
-    poste: users.poste,
-    createdAt: users.createdAt,
-    lastSignedIn: users.lastSignedIn,
+    id: users.id, openId: users.openId, name: users.name, email: users.email,
+    role: users.role, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn,
+    avatar: users.avatar, phone: users.phone, poste: users.poste,
   }).from(users).orderBy(desc(users.createdAt));
 }
 
 export async function countUsers(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const result = await db.select({ total: count() }).from(users);
-  return result[0]?.total || 0;
+  const result = await db.select({ count: sql<number>`count(*)` }).from(users);
+  return result[0]?.count || 0;
 }
 
-export async function updateUserRole(userId: number, role: "admin" | "user"): Promise<void> {
+export async function updateUserRole(userId: number, role: "admin" | "user") {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("DB not available");
   await db.update(users).set({ role }).where(eq(users.id, userId));
 }
 
-export async function deleteUser(userId: number): Promise<void> {
+export async function deleteUser(userId: number) {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("DB not available");
   await db.delete(users).where(eq(users.id, userId));
 }
 
@@ -550,15 +1082,15 @@ export async function getUserById(userId: number) {
   return rows[0] || null;
 }
 
-export async function updateUserProfile(userId: number, data: { name?: string; email?: string; phone?: string; poste?: string }): Promise<void> {
+export async function updateUserProfile(userId: number, data: { name?: string; phone?: string; poste?: string }) {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("DB not available");
   await db.update(users).set(data).where(eq(users.id, userId));
 }
 
-export async function updateUserAvatar(userId: number, avatarUrl: string | null): Promise<void> {
+export async function updateUserAvatar(userId: number, avatarUrl: string | null) {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("DB not available");
   await db.update(users).set({ avatar: avatarUrl }).where(eq(users.id, userId));
 }
 

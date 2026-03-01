@@ -60,7 +60,6 @@ const SMS_PROVIDERS = [
   { value: "vonage", label: "Vonage", desc: "Alternative populaire" },
   { value: "ovh", label: "OVH SMS", desc: "Hébergeur français" },
   { value: "free_mobile", label: "Free Mobile", desc: "API gratuite Free" },
-  { value: "autre", label: "Autre", desc: "Provider custom" },
 ];
 
 type Tab = "apparence" | "dashboard" | "notifications" | "email" | "sms" | "utilisateurs" | "profil";
@@ -521,7 +520,7 @@ function TabSms() {
     onError: (e) => toast.error(e.message),
   });
 
-  const [form, setForm] = useState({ provider: "twilio" as "twilio" | "vonage" | "ovh" | "free_mobile" | "autre", apiKey: "", apiSecret: "", senderNumber: "", actif: false });
+  const [form, setForm] = useState({ provider: "twilio" as "twilio" | "vonage" | "ovh" | "free_mobile", apiKey: "", apiSecret: "", senderNumber: "", actif: false });
   const [init, setInit] = useState(false);
 
   if (!init && config) {
@@ -729,7 +728,7 @@ function TabProfil() {
     onSuccess: () => { utils.profil.get.invalidate(); utils.auth.me.invalidate(); utils.utilisateurs.list.invalidate(); toast.success("Avatar mis à jour"); },
     onError: (e) => toast.error(e.message),
   });
-  const removeAvatarMut = trpc.profil.removeAvatar.useMutation({
+  const removeAvatarMut = trpc.profil.deleteAvatar.useMutation({
     onSuccess: () => { utils.profil.get.invalidate(); utils.auth.me.invalidate(); utils.utilisateurs.list.invalidate(); toast.success("Avatar supprimé"); },
   });
 

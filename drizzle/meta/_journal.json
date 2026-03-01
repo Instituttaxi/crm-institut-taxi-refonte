@@ -5,43 +5,8 @@
     {
       "idx": 0,
       "version": "5",
-      "when": 1772312640358,
-      "tag": "0000_far_terrax",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "5",
-      "when": 1772315507264,
-      "tag": "0001_overrated_black_crow",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "5",
-      "when": 1772316080330,
-      "tag": "0002_loud_vapor",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "5",
-      "when": 1772320594284,
-      "tag": "0003_magenta_dazzler",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "5",
-      "when": 1772361637191,
-      "tag": "0004_unique_slyde",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "5",
-      "when": 1772362205223,
-      "tag": "0005_mushy_wild_child",
+      "when": 1772366215295,
+      "tag": "0000_empty_kingpin",
       "breakpoints": true
     }
   ]
