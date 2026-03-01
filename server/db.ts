@@ -25,6 +25,8 @@ import {
   preferencesUtilisateur, InsertPreferencesUtilisateur, PreferencesUtilisateur,
   iaMemory, InsertIaMemory, IaMemory,
   iaConversations, InsertIaConversation, IaConversation,
+  prospectDossierLinks, InsertProspectDossierLink, ProspectDossierLink,
+  prospectDocuments, InsertProspectDocument, ProspectDocument,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1188,4 +1190,44 @@ export async function getSessionFlyer(sessionId: number): Promise<string | null>
   const db = await getDb();
   const result = await db!.select({ flyerUrl: sessions.flyerUrl }).from(sessions).where(eq(sessions.id, sessionId)).limit(1);
   return result[0]?.flyerUrl ?? null;
+}
+
+// ─── Dossier Links (formulaire prospect en ligne) ─────────────────────────────
+export async function createDossierLink(data: InsertProspectDossierLink): Promise<number> {
+  const db = await getDb();
+  const result = await db!.insert(prospectDossierLinks).values(data);
+  return result[0].insertId;
+}
+
+export async function getDossierLinkByToken(token: string): Promise<ProspectDossierLink | null> {
+  const db = await getDb();
+  const rows = await db!.select().from(prospectDossierLinks).where(eq(prospectDossierLinks.token, token)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function getDossierLinksByProspect(prospectId: number): Promise<ProspectDossierLink[]> {
+  const db = await getDb();
+  return db!.select().from(prospectDossierLinks).where(eq(prospectDossierLinks.prospectId, prospectId)).orderBy(desc(prospectDossierLinks.createdAt));
+}
+
+export async function markDossierCompleted(dossierId: number): Promise<void> {
+  const db = await getDb();
+  await db!.update(prospectDossierLinks).set({ completedAt: new Date() }).where(eq(prospectDossierLinks.id, dossierId));
+}
+
+// ─── Prospect Documents (pièces jointes uploadées par le prospect) ────────────
+export async function addProspectDocument(data: InsertProspectDocument): Promise<number> {
+  const db = await getDb();
+  const result = await db!.insert(prospectDocuments).values(data);
+  return result[0].insertId;
+}
+
+export async function getProspectDocuments(dossierId: number): Promise<ProspectDocument[]> {
+  const db = await getDb();
+  return db!.select().from(prospectDocuments).where(eq(prospectDocuments.dossierId, dossierId)).orderBy(prospectDocuments.createdAt);
+}
+
+export async function getDocumentsByProspect(prospectId: number): Promise<ProspectDocument[]> {
+  const db = await getDb();
+  return db!.select().from(prospectDocuments).where(eq(prospectDocuments.prospectId, prospectId)).orderBy(desc(prospectDocuments.createdAt));
 }

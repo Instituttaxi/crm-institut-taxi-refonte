@@ -28,6 +28,7 @@ import Formations from "./pages/Formations";
 import Partenaires from "./pages/Partenaires";
 import Archives from "./pages/Archives";
 import Plannings from "./pages/Plannings";
+import DossierProspect from "./pages/DossierProspect";
 
 // Lucide icons for placeholder pages
 import {
@@ -110,7 +111,16 @@ function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
-          <AppRoutes />
+          <Switch>
+            {/* Public route - no auth required */}
+            <Route path="/dossier/:token">
+              {(params: { token: string }) => <DossierProspect token={params.token} />}
+            </Route>
+            {/* All other routes require auth */}
+            <Route>
+              <AppRoutes />
+            </Route>
+          </Switch>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

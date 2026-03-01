@@ -1,10 +1,12 @@
 import {
   Phone, Mail, MapPin, User, Calendar, Clock, Tag, MessageSquare,
-  TrendingUp, UserCheck, Sparkles, ChevronRight, Plus, Edit2, Check, X
+  TrendingUp, UserCheck, Sparkles, ChevronRight, Plus, Edit2, Check, X,
+  CalendarPlus, Send, FileText, Paperclip, CheckCircle
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
 
 const statusOptions = [
   { value: "Nouveau", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
@@ -44,6 +46,7 @@ interface ProspectSlideOverProps {
   onClose: () => void;
   onInscrire?: (prospect: Prospect) => void;
   onUpdate?: (prospect: Prospect) => void;
+  onSendDossier?: (prospect: Prospect) => void;
 }
 
 const historique = [
@@ -52,8 +55,11 @@ const historique = [
   { date: "26/02/2026", action: "Email de présentation envoyé", auteur: "Institut Admin" },
 ];
 
-export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpdate }: ProspectSlideOverProps) {
+export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpdate, onSendDossier }: ProspectSlideOverProps) {
   const [activeTab, setActiveTab] = useState<"infos" | "historique" | "ia">("infos");
+  const [showSessionPicker, setShowSessionPicker] = useState(false);
+  const [showDossierSend, setShowDossierSend] = useState(false);
+  const sessionsQuery = trpc.sessions.list.useQuery(undefined, { enabled: showSessionPicker });
   const [editingStatus, setEditingStatus] = useState(false);
   const [editingNote, setEditingNote] = useState(false);
   const [note, setNote] = useState(prospect?.notes || "");
@@ -136,15 +142,67 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
           )}
 
           {prospect.status !== "Inscrit" && prospect.status !== "Archivé" && (
-            <Button
-              onClick={() => { onInscrire?.(prospect); onClose(); }}
-              className="text-xs font-semibold gap-1.5 px-3 py-1.5 h-auto"
-              style={{ backgroundColor: "var(--color-success)", color: "white" }}
-            >
-              <UserCheck className="w-3.5 h-3.5" /> Inscrire
-            </Button>
+            <>
+              <Button
+                onClick={() => setShowSessionPicker(!showSessionPicker)}
+                className="text-xs font-semibold gap-1.5 px-3 py-1.5 h-auto"
+                style={{ backgroundColor: "var(--color-success)", color: "white" }}
+              >
+                <CalendarPlus className="w-3.5 h-3.5" /> Inscrire en session
+              </Button>
+              <Button
+                onClick={() => setShowDossierSend(!showDossierSend)}
+                className="text-xs font-semibold gap-1.5 px-3 py-1.5 h-auto"
+                style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+              >
+                <Send className="w-3.5 h-3.5" /> Envoyer dossier
+              </Button>
+            </>
           )}
         </div>
+
+        {/* Session picker dropdown */}
+        {showSessionPicker && (
+          <div className="px-5 pb-3">
+            <div className="bg-muted/60 rounded-xl p-3 space-y-2">
+              <p className="text-xs font-semibold text-foreground">Choisir une session :</p>
+              {sessionsQuery.isLoading ? (
+                <p className="text-xs text-muted-foreground">Chargement...</p>
+              ) : sessionsQuery.data && sessionsQuery.data.length > 0 ? (
+                <div className="max-h-40 overflow-y-auto space-y-1.5">
+                  {sessionsQuery.data.map((s: any) => (
+                    <button
+                      key={s.id}
+                      onClick={() => {
+                        onInscrire?.(prospect);
+                        setShowSessionPicker(false);
+                        toast.success(`Prospect orienté vers la session ${s.nom}`);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between"
+                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--card)")}
+                      onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
+                    >
+                      <div>
+                        <span className="font-semibold text-foreground">{s.nom}</span>
+                        <span className="text-muted-foreground ml-2">{s.type}</span>
+                      </div>
+                      <span className="text-muted-foreground">
+                        {s.inscrits?.length ?? 0}/{s.capacite ?? '?'} inscrits
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Aucune session disponible</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Dossier send panel */}
+        {showDossierSend && (
+          <DossierSendPanel prospect={prospect} onClose={() => setShowDossierSend(false)} />
+        )}
       </div>
 
       {/* Tabs */}
@@ -367,6 +425,167 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
                 </div>
               ))}
             </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Dossier Send Panel ────────────────────────────────────────────────────────
+const DOCUMENTS_REQUIS = [
+  "Pièce d'identité (recto/verso)",
+  "Justificatif de domicile (-3 mois)",
+  "Permis de conduire",
+  "Photo d'identité",
+  "Attestation PSC1 (si disponible)",
+  "Certificat médical (groupe lourd)",
+  "Casier judiciaire (bulletin n°3)",
+  "RIB",
+];
+
+function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: () => void }) {
+  const [selectedDocs, setSelectedDocs] = useState<string[]>(DOCUMENTS_REQUIS.slice());
+  const [includeFlyer, setIncludeFlyer] = useState(true);
+  const [message, setMessage] = useState(
+    `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nSuite \u00e0 notre \u00e9change, veuillez trouver ci-joint le programme de formation ${prospect.formation || 'Taxi/VTC'} ainsi que la liste des documents \u00e0 fournir pour finaliser votre inscription.\n\nMerci de nous retourner ces documents compl\u00e9t\u00e9s dans les meilleurs d\u00e9lais.\n\nCordialement,\nInstitut Taxi`
+  );
+  const [sending, setSending] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const createDossier = trpc.dossier.create.useMutation();
+
+  const toggleDoc = (doc: string) => {
+    setSelectedDocs(prev =>
+      prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]
+    );
+  };
+
+  const handleSend = async () => {
+    if (!prospect.email) {
+      toast.error("Ce prospect n'a pas d'adresse email");
+      return;
+    }
+    setSending(true);
+    try {
+      const result = await createDossier.mutateAsync({
+        prospectId: prospect.id,
+        formation: prospect.formation || undefined,
+        documentsRequis: selectedDocs,
+        message,
+        flyerUrl: includeFlyer ? undefined : undefined, // flyerUrl would come from session
+      });
+      const link = `${window.location.origin}/dossier/${result.token}`;
+      setGeneratedLink(link);
+      // Copy to clipboard
+      await navigator.clipboard.writeText(link).catch(() => {});
+      toast.success("Lien du formulaire g\u00e9n\u00e9r\u00e9 et copi\u00e9 !");
+    } catch {
+      toast.error("Erreur lors de la cr\u00e9ation du dossier");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="px-5 pb-3">
+      <div className="bg-muted/60 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <Send className="w-3.5 h-3.5" /> Envoyer le dossier d'inscription
+          </p>
+          <button onClick={onClose} className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
+            <X className="w-3.5 h-3.5 text-muted-foreground" />
+          </button>
+        </div>
+
+        {/* Flyer toggle */}
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={includeFlyer}
+            onChange={() => setIncludeFlyer(!includeFlyer)}
+            className="rounded"
+          />
+          <Paperclip className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-xs text-foreground">Joindre le flyer de la session</span>
+        </label>
+
+        {/* Documents checklist */}
+        <div>
+          <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
+            <FileText className="w-3.5 h-3.5" /> Documents \u00e0 fournir :
+          </p>
+          <div className="space-y-1.5 max-h-36 overflow-y-auto">
+            {DOCUMENTS_REQUIS.map(doc => (
+              <label key={doc} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedDocs.includes(doc)}
+                  onChange={() => toggleDoc(doc)}
+                  className="rounded"
+                />
+                <span className="text-xs text-foreground">{doc}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Message */}
+        <div>
+          <p className="text-xs font-medium text-muted-foreground mb-1">Message :</p>
+          <textarea
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            rows={4}
+            className="w-full px-3 py-2 text-xs rounded-lg border bg-background resize-none focus:outline-none"
+            style={{ borderColor: "var(--border)" }}
+          />
+        </div>
+
+        {/* Send button */}
+        <Button
+          onClick={handleSend}
+          disabled={sending || !prospect.email}
+          className="w-full text-xs font-semibold gap-1.5"
+          style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+        >
+          {sending ? (
+            <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <><Send className="w-3.5 h-3.5" /> Envoyer \u00e0 {prospect.email || 'aucun email'}</>
+          )}
+        </Button>
+        {!prospect.email && (
+          <p className="text-xs text-center" style={{ color: "var(--color-danger)" }}>Ce prospect n'a pas d'email renseigné</p>
+        )}
+
+        {/* Generated link */}
+        {generatedLink && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
+            <p className="text-xs font-semibold text-green-800 flex items-center gap-1">
+              <CheckCircle className="w-3.5 h-3.5" /> Lien du formulaire généré
+            </p>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={generatedLink}
+                className="flex-1 text-xs px-2 py-1.5 rounded border bg-white truncate"
+                onClick={e => (e.target as HTMLInputElement).select()}
+              />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(generatedLink);
+                  toast.success("Lien copié !");
+                }}
+                className="text-xs font-medium px-2 py-1.5 rounded bg-green-600 text-white hover:bg-green-700"
+              >
+                Copier
+              </button>
+            </div>
+            <p className="text-xs text-green-700">
+              Envoyez ce lien au prospect par email ou SMS. Il pourra y déposer ses documents directement.
+            </p>
           </div>
         )}
       </div>

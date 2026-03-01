@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,15 @@ export default function SlideOver({
   children,
   width = "480px",
 }: SlideOverProps) {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   // Close on Escape key
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -50,28 +59,29 @@ export default function SlideOver({
         onClick={onClose}
       />
 
-      {/* Panel */}
+      {/* Panel — full width on mobile, fixed width on desktop */}
       <div
         className={cn(
           "fixed top-0 right-0 bottom-0 z-50 flex flex-col bg-card transition-transform duration-300 ease-out",
         )}
         style={{
-          width,
+          width: isMobile ? "100vw" : width,
+          maxWidth: "100vw",
           transform: open ? "translateX(0)" : "translateX(100%)",
-          boxShadow: "-8px 0 40px oklch(0 0 0 / 0.15)",
-          borderRadius: "18px 0 0 18px",
+          boxShadow: isMobile ? "none" : "-8px 0 40px oklch(0 0 0 / 0.15)",
+          borderRadius: isMobile ? "0" : "18px 0 0 18px",
         }}
       >
         {/* Header */}
         {(title || subtitle) && (
-          <div className="flex items-start justify-between p-5 border-b border-border flex-shrink-0">
-            <div>
-              {title && <h2 className="text-base font-bold text-foreground">{title}</h2>}
-              {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+          <div className="flex items-start justify-between p-4 sm:p-5 border-b border-border flex-shrink-0">
+            <div className="min-w-0 flex-1">
+              {title && <h2 className="text-base font-bold text-foreground truncate">{title}</h2>}
+              {subtitle && <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted ml-4 flex-shrink-0"
+              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted ml-3 flex-shrink-0"
               style={{ color: "var(--muted-foreground)" }}
             >
               <X className="w-4 h-4" />

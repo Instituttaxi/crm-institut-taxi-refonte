@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X, User, Phone, Mail, MapPin, Tag, Briefcase, BookOpen, AlertTriangle, MessageSquare, Check } from "lucide-react";
 import { toast } from "sonner";
 import type { Prospect } from "./ProspectSlideOver";
+import CityAutocomplete from "./CityAutocomplete";
 
 const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Autre"];
 const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
@@ -192,20 +193,12 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
                   {errors.email && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.email}</p>}
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-foreground mb-1">Ville</label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={form.ville}
-                      onChange={e => set("ville", e.target.value)}
-                      placeholder="Paris 18e, Montreuil..."
-                      className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none transition-colors"
-                      style={{ borderColor: "var(--border)" }}
-                      onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
-                      onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
-                    />
-                  </div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Ville / Code postal</label>
+                  <CityAutocomplete
+                    value={form.ville}
+                    onChange={(ville) => set("ville", ville)}
+                    placeholder="Tapez un code postal (78480) ou une ville..."
+                  />
                 </div>
               </div>
             </section>

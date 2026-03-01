@@ -2,6 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   listProspects, createProspect, updateProspect, deleteProspect, getProspectById,
@@ -1368,6 +1369,100 @@ export const appRouter = router({
           return { success: true };
         }),
     }),
+  }),
+  dossier: router({
+    create: protectedProcedure
+      .input(z.object({
+        prospectId: z.number(),
+        formation: z.string().optional(),
+        documentsRequis: z.array(z.string()),
+        message: z.string().optional(),
+        flyerUrl: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const crypto = await import("crypto");
+        const token = crypto.randomBytes(32).toString("hex");
+        const { createDossierLink } = await import("./db");
+        const id = await createDossierLink({
+          prospectId: input.prospectId,
+          token,
+          formation: input.formation ?? null,
+          documentsRequis: input.documentsRequis,
+          message: input.message ?? null,
+          flyerUrl: input.flyerUrl ?? null,
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+        });
+        return { id, token };
+      }),
+    listByProspect: protectedProcedure
+      .input(z.object({ prospectId: z.number() }))
+      .query(async ({ input }) => {
+        const { getDossierLinksByProspect } = await import("./db");
+        return getDossierLinksByProspect(input.prospectId);
+      }),
+    getDocuments: protectedProcedure
+      .input(z.object({ dossierId: z.number() }))
+      .query(async ({ input }) => {
+        const { getProspectDocuments } = await import("./db");
+        return getProspectDocuments(input.dossierId);
+      }),
+    getDocumentsByProspect: protectedProcedure
+      .input(z.object({ prospectId: z.number() }))
+      .query(async ({ input }) => {
+        const { getDocumentsByProspect } = await import("./db");
+        return getDocumentsByProspect(input.prospectId);
+      }),
+    // Public routes (no auth needed) for prospect form
+    getPublic: publicProcedure
+      .input(z.object({ token: z.string() }))
+      .query(async ({ input }) => {
+        const { getDossierLinkByToken } = await import("./db");
+        const dossier = await getDossierLinkByToken(input.token);
+        if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Lien invalide ou expir\u00e9" });
+        if (dossier.expiresAt && dossier.expiresAt < new Date()) throw new TRPCError({ code: "NOT_FOUND", message: "Ce lien a expir\u00e9" });
+        if (dossier.completedAt) return { ...dossier, completed: true };
+        return { ...dossier, completed: false };
+      }),
+    submitDocument: publicProcedure
+      .input(z.object({
+        token: z.string(),
+        documentType: z.string(),
+        fileName: z.string(),
+        fileBase64: z.string(),
+        mimeType: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDossierLinkByToken, addProspectDocument } = await import("./db");
+        const { storagePut } = await import("./storage");
+        const dossier = await getDossierLinkByToken(input.token);
+        if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Lien invalide" });
+        if (dossier.completedAt) throw new TRPCError({ code: "BAD_REQUEST", message: "Dossier d\u00e9j\u00e0 soumis" });
+        const buffer = Buffer.from(input.fileBase64, "base64");
+        const crypto = await import("crypto");
+        const suffix = crypto.randomBytes(4).toString("hex");
+        const fileKey = `prospect-docs/${dossier.prospectId}/${input.documentType.replace(/[^a-zA-Z0-9]/g, '_')}-${suffix}-${input.fileName}`;
+        const { url } = await storagePut(fileKey, buffer, input.mimeType || "application/octet-stream");
+        const docId = await addProspectDocument({
+          dossierId: dossier.id,
+          prospectId: dossier.prospectId,
+          documentType: input.documentType,
+          fileName: input.fileName,
+          fileUrl: url,
+          fileKey,
+          mimeType: input.mimeType ?? null,
+          fileSize: buffer.length,
+        });
+        return { id: docId, url };
+      }),
+    submitComplete: publicProcedure
+      .input(z.object({ token: z.string() }))
+      .mutation(async ({ input }) => {
+        const { getDossierLinkByToken, markDossierCompleted } = await import("./db");
+        const dossier = await getDossierLinkByToken(input.token);
+        if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Lien invalide" });
+        await markDossierCompleted(dossier.id);
+        return { success: true };
+      }),
   }),
 });
 export type AppRouter = typeof appRouter;

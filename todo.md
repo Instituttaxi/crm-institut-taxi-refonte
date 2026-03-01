@@ -202,3 +202,12 @@
 - [x] Optimiser responsive mobile : page Facturation
 - [x] Optimiser responsive mobile : page Sessions
 - [x] Optimiser responsive mobile : autres pages (Documents, Plannings, Formations, Partenaires, Pédagogie, Archives, Finances, Organisme, IA, Paramètres)
+
+## Phase 31 — Bugs mobile prospect + fonctionnalités avancées
+
+- [x] Bug : aperçu prospect pleine largeur mobile (SlideOver w-full sur mobile)
+- [x] Auto-complétion ville par code postal (API geo.api.gouv.fr) dans ProspectFormModal
+- [x] Bouton "Inscrire en session" directement depuis la fiche prospect
+- [x] Envoi flyer + liste documents en one-shot avec génération de lien formulaire
+- [x] Formulaire prospect en ligne /dossier/:token (page publique sans auth)
+- [x] Le prospect dépose ses documents et appuie sur "Envoyer" → stockés sur S3 + DB

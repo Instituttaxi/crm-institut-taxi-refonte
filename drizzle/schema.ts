@@ -491,3 +491,34 @@ export const iaConversations = mysqlTable("ia_conversations", {
 });
 export type IaConversation = typeof iaConversations.$inferSelect;
 export type InsertIaConversation = typeof iaConversations.$inferInsert;
+
+// ─── Formulaire prospect en ligne (lien unique) ──────────────────────────────
+export const prospectDossierLinks = mysqlTable("prospect_dossier_links", {
+  id: int("id").autoincrement().primaryKey(),
+  prospectId: int("prospectId").notNull(),
+  token: varchar("token", { length: 64 }).notNull().unique(),
+  formation: varchar("formation", { length: 100 }),
+  documentsRequis: json("documentsRequis").$type<string[]>(),
+  message: text("message"),
+  flyerUrl: text("flyerUrl"),
+  expiresAt: timestamp("expiresAt"),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ProspectDossierLink = typeof prospectDossierLinks.$inferSelect;
+export type InsertProspectDossierLink = typeof prospectDossierLinks.$inferInsert;
+
+export const prospectDocuments = mysqlTable("prospect_documents", {
+  id: int("id").autoincrement().primaryKey(),
+  dossierId: int("dossierId").notNull().references(() => prospectDossierLinks.id, { onDelete: "cascade" }),
+  prospectId: int("prospectId").notNull(),
+  documentType: varchar("documentType", { length: 200 }).notNull(),
+  fileName: varchar("fileName", { length: 255 }).notNull(),
+  fileUrl: text("fileUrl").notNull(),
+  fileKey: varchar("fileKey", { length: 500 }).notNull(),
+  mimeType: varchar("mimeType", { length: 100 }),
+  fileSize: int("fileSize"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ProspectDocument = typeof prospectDocuments.$inferSelect;
+export type InsertProspectDocument = typeof prospectDocuments.$inferInsert;
