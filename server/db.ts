@@ -13,6 +13,7 @@ import {
   programmesSessions, InsertProgrammeSession,
   questionsQcm, InsertQuestionQcm,
   sousFichesStagiaires, InsertSousFicheStagiaire,
+  formationsCatalogue, InsertFormationCatalogue, FormationCatalogue,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -575,4 +576,71 @@ export async function createSousFiche(data: InsertSousFicheStagiaire) {
   if (!db) throw new Error("DB not available");
   const [result] = await db.insert(sousFichesStagiaires).values(data);
   return result;
+}
+
+// ─── Catalogue de formations ──────────────────────────────────────────────────
+
+export async function getFormationsCatalogue(opts?: { actifOnly?: boolean }) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select().from(formationsCatalogue).orderBy(desc(formationsCatalogue.createdAt));
+  if (opts?.actifOnly) return rows.filter(r => r.actif);
+  return rows;
+}
+
+export async function getFormationById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(formationsCatalogue).where(eq(formationsCatalogue.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function createFormation(data: {
+  nom: string;
+  type: "taxi_initial" | "vtc_initial" | "passerelle_vtc" | "passerelle_taxi" | "recyclage" | "autre";
+  dureeHeures: number;
+  prixHT: string;
+  description?: string;
+  prerequis?: string;
+  modalite?: "presentiel" | "distanciel" | "hybride";
+  objectifs?: string;
+  certificationVisee?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.insert(formationsCatalogue).values({
+    nom: data.nom,
+    type: data.type,
+    dureeHeures: data.dureeHeures,
+    prixHT: data.prixHT,
+    description: data.description ?? null,
+    prerequis: data.prerequis ?? null,
+    modalite: data.modalite ?? "presentiel",
+    objectifs: data.objectifs ?? null,
+    certificationVisee: data.certificationVisee ?? null,
+    actif: true,
+  });
+}
+
+export async function updateFormation(id: number, data: Partial<{
+  nom: string;
+  type: "taxi_initial" | "vtc_initial" | "passerelle_vtc" | "passerelle_taxi" | "recyclage" | "autre";
+  dureeHeures: number;
+  prixHT: string;
+  description: string;
+  prerequis: string;
+  modalite: "presentiel" | "distanciel" | "hybride";
+  objectifs: string;
+  certificationVisee: string;
+  actif: boolean;
+}>) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(formationsCatalogue).set(data).where(eq(formationsCatalogue.id, id));
+}
+
+export async function deleteFormation(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.delete(formationsCatalogue).where(eq(formationsCatalogue.id, id));
 }

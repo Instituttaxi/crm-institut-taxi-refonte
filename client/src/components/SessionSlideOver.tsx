@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
-  XCircle, UserPlus, Trash2, Edit2, AlertCircle,
+  XCircle, UserPlus, Trash2, Edit2, AlertCircle, FileDown, Loader2,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -84,6 +84,24 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     },
   });
 
+  const [generatingEmargement, setGeneratingEmargement] = useState(false);
+  const emargementMutation = trpc.sessions.generateEmargement.useMutation({
+    onSuccess: ({ url }) => {
+      window.open(url, "_blank");
+      toast.success("Feuille d'\u00e9margement g\u00e9n\u00e9r\u00e9e !");
+      setGeneratingEmargement(false);
+    },
+    onError: (e) => {
+      toast.error("Erreur : " + e.message);
+      setGeneratingEmargement(false);
+    },
+  });
+  const handleGenerateEmargement = () => {
+    if (!sessionId) return;
+    setGeneratingEmargement(true);
+    emargementMutation.mutate({ sessionId });
+  };
+
   if (!sessionId) return null;
 
   const statutStyle = session ? (STATUT_SESSION_COLORS[session.statut] ?? STATUT_SESSION_COLORS["Planifiée"]) : STATUT_SESSION_COLORS["Planifiée"];
@@ -126,6 +144,16 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={handleGenerateEmargement}
+              disabled={generatingEmargement}
+              title="Générer la feuille d'émargement PDF"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors hover:opacity-90"
+              style={{ backgroundColor: "oklch(0.97 0.04 80)", color: "var(--brand-gold)" }}
+            >
+              {generatingEmargement ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+              Émargement
+            </button>
             <button onClick={() => setShowEdit(true)}
               className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
               <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />

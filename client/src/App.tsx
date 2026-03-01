@@ -24,6 +24,7 @@ import PlaceholderPage from "./pages/Placeholder";
 import Facturation from "./pages/Facturation";
 import Pedagogie from "./pages/Pedagogie";
 import DocumentsPage from "./pages/Documents";
+import Formations from "./pages/Formations";
 
 // Lucide icons for placeholder pages
 import {
@@ -90,7 +91,7 @@ function AppRoutes() {
             {() => <PlaceholderPage title="Partenaires" subtitle="Réseau de partenaires et prescripteurs" icon={Handshake} color="oklch(0.55 0.15 200)" bg="oklch(0.96 0.04 200)" />}
           </Route>
           <Route path="/formations">
-            {() => <PlaceholderPage title="Formations" subtitle="Catalogue des formations" icon={BookOpen} color="var(--brand-navy)" bg="oklch(0.96 0.02 255)" />}
+            {() => <Formations />}
           </Route>
           <Route path="/archivage">
             {() => <PlaceholderPage title="Archivage" subtitle="Archives et historique" icon={Archive} color="var(--muted-foreground)" bg="var(--muted)" />}

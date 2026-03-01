@@ -257,3 +257,22 @@ export const sousFichesStagiaires = mysqlTable("sous_fiches_stagiaires", {
 
 export type SousFicheStagiaire = typeof sousFichesStagiaires.$inferSelect;
 export type InsertSousFicheStagiaire = typeof sousFichesStagiaires.$inferInsert;
+
+// ─── Catalogue de formations ──────────────────────────────────────────────────
+export const formationsCatalogue = mysqlTable("formations_catalogue", {
+  id: int("id").autoincrement().primaryKey(),
+  nom: varchar("nom", { length: 256 }).notNull(),
+  type: mysqlEnum("type", ["taxi_initial", "vtc_initial", "passerelle_vtc", "passerelle_taxi", "recyclage", "autre"]).notNull(),
+  dureeHeures: int("dureeHeures").notNull().default(0),
+  prixHT: decimal("prixHT", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  description: text("description"),
+  prerequis: text("prerequis"),
+  modalite: mysqlEnum("modalite", ["presentiel", "distanciel", "hybride"]).default("presentiel"),
+  objectifs: text("objectifs"),
+  certificationVisee: varchar("certificationVisee", { length: 256 }),
+  actif: boolean("actif").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type FormationCatalogue = typeof formationsCatalogue.$inferSelect;
+export type InsertFormationCatalogue = typeof formationsCatalogue.$inferInsert;

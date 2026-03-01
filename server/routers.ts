@@ -17,8 +17,9 @@ import {
   getProgrammesBySession, createProgramme, updateProgramme, deleteProgramme,
   getQuestionsByProgramme, createQuestion, updateQuestion, deleteQuestion,
   getSousFichesByStagiaire, createSousFiche,
+  getFormationsCatalogue, getFormationById, createFormation, updateFormation, deleteFormation,
 } from "./db";
-import { generateFacturePdf } from "./pdfService";
+import { generateFacturePdf, generateEmargementPdf } from "./pdfService";
 import { storagePut } from "./storage";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
@@ -368,6 +369,47 @@ export const appRouter = router({
         await desinscrireStagiaire(input.inscriptionId);
         return { success: true };
       }),
+    generateEmargement: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .mutation(async ({ input }) => {
+        const session = await getSessionById(input.sessionId);
+        if (!session) throw new Error("Session introuvable");
+        const inscriptions = await listInscriptionsBySession(input.sessionId);
+        const organisme = await getOrganismeSettings();
+        const stagiaires = inscriptions.map(i => ({
+          nom: i.stagiaire.nom,
+          prenom: i.stagiaire.prenom ?? null,
+          formation: i.stagiaire.formation ?? null,
+          financement: i.stagiaire.financement ?? null,
+        }));
+        const pdfBuffer = await generateEmargementPdf(
+          {
+            titre: session.titre,
+            typeFormation: session.typeFormation,
+            dateDebut: session.dateDebut,
+            dateFin: session.dateFin,
+            heureDebut: session.heureDebut ?? null,
+            heureFin: session.heureFin ?? null,
+            lieu: session.lieu ?? null,
+            formateur: session.formateur ?? null,
+          },
+          stagiaires,
+          organisme ? {
+            nom: organisme.nom ?? null,
+            siret: organisme.siret ?? null,
+            nda: organisme.nda ?? null,
+            adresse: organisme.adresse ?? null,
+            codePostal: organisme.codePostal ?? null,
+            ville: organisme.ville ?? null,
+            telephone: organisme.telephone ?? null,
+            email: organisme.email ?? null,
+            logoUrl: organisme.logoUrl ?? null,
+          } : null,
+        );
+        const key = `emargements/session-${input.sessionId}-${Date.now()}.pdf`;
+        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
+        return { url };
+      }),
   }),
 
   search: router({
@@ -669,6 +711,60 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         return createSousFiche(input as any);
+      }),
+  }),
+
+  formations: router({
+    list: protectedProcedure
+      .input(z.object({ actifOnly: z.boolean().optional() }))
+      .query(async ({ input }) => getFormationsCatalogue({ actifOnly: input.actifOnly })),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => getFormationById(input.id)),
+
+    create: protectedProcedure
+      .input(z.object({
+        nom: z.string().min(1),
+        type: z.enum(["taxi_initial", "vtc_initial", "passerelle_vtc", "passerelle_taxi", "recyclage", "autre"]),
+        dureeHeures: z.number().min(0).default(0),
+        prixHT: z.string().default("0.00"),
+        description: z.string().optional(),
+        prerequis: z.string().optional(),
+        modalite: z.enum(["presentiel", "distanciel", "hybride"]).optional(),
+        objectifs: z.string().optional(),
+        certificationVisee: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        await createFormation(input);
+        return { success: true };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        nom: z.string().optional(),
+        type: z.enum(["taxi_initial", "vtc_initial", "passerelle_vtc", "passerelle_taxi", "recyclage", "autre"]).optional(),
+        dureeHeures: z.number().optional(),
+        prixHT: z.string().optional(),
+        description: z.string().optional(),
+        prerequis: z.string().optional(),
+        modalite: z.enum(["presentiel", "distanciel", "hybride"]).optional(),
+        objectifs: z.string().optional(),
+        certificationVisee: z.string().optional(),
+        actif: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateFormation(id, data as any);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteFormation(input.id);
+        return { success: true };
       }),
   }),
 });

@@ -36,6 +36,13 @@
       "when": 1772353192111,
       "tag": "0004_lame_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1772354171089,
+      "tag": "0005_serious_lionheart",
+      "breakpoints": true
     }
   ]
 }

@@ -160,7 +160,7 @@
 
 - [ ] Table `documents` en DB (type, stagiaire_id, session_id, statut, url_s3, signé, archivé, trace)
 - [ ] Contrat modulaire PDF : injection type formation + type financement
-- [ ] Feuille d'émargement PDF par session/jour
+- [x] Feuille d'émargement PDF par session (générée depuis SessionSlideOver, upload S3, ouverture PDF)
 - [ ] Attestation de fin de formation PDF
 - [ ] Attestation d'entrée en formation PDF
 - [ ] Gestion doublons : modal "Remplacer / Annuler / Télécharger existant"
@@ -171,17 +171,31 @@
 ## Phase 14 — Bloc Pédagogie
 
 - [ ] Renommer "Pédagogie" en "Bloc Pédagogie" dans la sidebar
-- [ ] Tables : `programmes`, `modules_pedagogiques`, `sous_fiches_stagiaires`, `questions_qcm`
-- [ ] Programme pédagogique par type de formation (injecté automatiquement)
+- [x] Tables : `programmes`, `sous_fiches_stagiaires`, `questions_qcm` en DB
+- [x] Programme pédagogique par type de formation (créé manuellement, lié à une session)
 - [ ] Sous-fiche pédagogique par stagiaire/session (test positionnement, évaluations, accessibilité)
-- [ ] QCM saisissable : créer/éditer questions par blocs avec volume configurable
+- [x] QCM saisissable : créer/éditer questions par blocs avec module et difficulté
 - [ ] Score automatique QCM + décision d'adaptation
 - [ ] Bouton accès direct sous-fiche depuis fiche stagiaire
-- [ ] Page Bloc Pédagogie complète
+- [x] Page Pédagogie avec sélecteur de session et score Qualiopi estimé
 
 ## Phase 15 — Bloc Conformité Qualiopi
 
+- [x] Score Qualiopi estimé dans la page Pédagogie (5 indicateurs clés, barre de progression)
 - [ ] Score conformité par session (documentaire + pédagogique + clôture)
 - [ ] Affichage : Conforme / Partiellement conforme / Non conforme
 - [ ] Mise à jour automatique du score
 - [ ] Vue conformité dans la page Sessions
+
+## Phase 16 — Catalogue de formations
+
+- [x] Schéma Drizzle : table formations_catalogue (nom, type, dureeHeures, prixHT, description, prerequis, modalite, actif)
+- [x] Migration DB (pnpm db:push)
+- [x] Helpers DB : CRUD formations catalogue
+- [x] Procédures tRPC : formations.list, formations.create, formations.update, formations.delete
+- [x] Page Formations : catalogue avec cards, filtres par type, prix affichés
+- [x] Formulaire création/édition formation (modal)
+- [x] Pré-remplissage tarif dans StagiaireFormModal (sélection formation → montant auto, modifiable)
+- [x] Pré-remplissage tarif dans FactureFormModal (sélection formation → montant auto, modifiable)
+- [x] Pré-remplissage dans ProspectFormModal (sélection formation depuis catalogue)
+- [ ] Tests vitest pour les procédures formations

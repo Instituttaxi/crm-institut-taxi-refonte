@@ -324,12 +324,76 @@ function ProgrammeCard({ programme, onDelete }: { programme: Programme; onDelete
   );
 }
 
+// Indicateurs Qualiopi simplifiés
+const QUALIOPI_INDICATEURS = [
+  { id: 1, label: "Objectifs de formation définis", check: (p: Programme) => !!p.objectifs && p.objectifs.length > 20 },
+  { id: 2, label: "Contenu pédagogique structuré", check: (p: Programme) => !!p.contenu && p.contenu.length > 20 },
+  { id: 3, label: "Durée de formation renseignée", check: (p: Programme) => !!p.dureeHeures && p.dureeHeures > 0 },
+  { id: 4, label: "Référence réglementaire présente", check: (p: Programme) => !!p.referenceReglementaire },
+  { id: 5, label: "Module VSS inclus (arrêté 2024)", check: (p: Programme) => {
+    const txt = ((p.contenu ?? "") + (p.objectifs ?? "") + (p.titre ?? "")).toLowerCase();
+    return txt.includes("vss") || txt.includes("discrimin") || txt.includes("violence") || txt.includes("sexuel");
+  }},
+];
+
+function QualiopiScore({ programmes }: { programmes: Programme[] }) {
+  if (programmes.length === 0) return null;
+  const scores = programmes.map(p => {
+    const passed = QUALIOPI_INDICATEURS.filter(ind => ind.check(p)).length;
+    return { titre: p.titre, passed, total: QUALIOPI_INDICATEURS.length, pct: Math.round((passed / QUALIOPI_INDICATEURS.length) * 100) };
+  });
+  const globalPct = Math.round(scores.reduce((s, x) => s + x.pct, 0) / scores.length);
+  const color = globalPct >= 80 ? "oklch(0.40 0.15 145)" : globalPct >= 50 ? "oklch(0.50 0.17 70)" : "oklch(0.45 0.20 25)";
+  const bg = globalPct >= 80 ? "oklch(0.94 0.05 145)" : globalPct >= 50 ? "oklch(0.97 0.04 70)" : "oklch(0.97 0.03 25)";
+  return (
+    <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: bg }}>
+            <CheckCircle2 className="w-4 h-4" style={{ color }} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">Score Qualiopi estimé</p>
+            <p className="text-xs text-muted-foreground">Basé sur {QUALIOPI_INDICATEURS.length} indicateurs clés</p>
+          </div>
+        </div>
+        <span className="text-2xl font-bold" style={{ color }}>{globalPct}%</span>
+      </div>
+      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: "var(--muted)" }}>
+        <div className="h-full rounded-full transition-all" style={{ width: `${globalPct}%`, backgroundColor: color }} />
+      </div>
+      <div className="space-y-1">
+        {QUALIOPI_INDICATEURS.map(ind => {
+          const allPass = programmes.every(p => ind.check(p));
+          const somePass = programmes.some(p => ind.check(p));
+          const c = allPass ? "oklch(0.40 0.15 145)" : somePass ? "oklch(0.50 0.17 70)" : "oklch(0.45 0.20 25)";
+          const cbg = allPass ? "oklch(0.94 0.05 145)" : somePass ? "oklch(0.97 0.04 70)" : "oklch(0.97 0.03 25)";
+          return (
+            <div key={ind.id} className="flex items-center gap-2 text-xs">
+              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: cbg }}>
+                <span style={{ color: c, fontSize: 9, fontWeight: 700 }}>{allPass ? "✓" : somePass ? "~" : "✗"}</span>
+              </div>
+              <span className={allPass ? "text-foreground" : "text-muted-foreground"}>{ind.label}</span>
+            </div>
+          );
+        })}
+      </div>
+      {globalPct < 80 && (
+        <p className="text-xs text-muted-foreground border-t pt-2" style={{ borderColor: "var(--border)" }}>
+          Complétez les objectifs, le contenu et la référence réglementaire pour améliorer votre score.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Pedagogie() {
   const [showForm, setShowForm] = useState(false);
   const [filterType, setFilterType] = useState("tous");
+  const [selectedSessionId, setSelectedSessionId] = useState<number>(0);
 
-  // We use sessionId=0 for standalone programmes (not tied to a specific session)
-  const { data: programmes = [], isLoading, refetch } = trpc.pedagogie.getProgrammes.useQuery({ sessionId: 0 });
+  const { data: sessions = [] } = trpc.sessions.list.useQuery();
+  const { data: programmes = [], isLoading, refetch } = trpc.pedagogie.getProgrammes.useQuery({ sessionId: selectedSessionId });
   const createProg = trpc.pedagogie.createProgramme.useMutation({
     onSuccess: () => { refetch(); setShowForm(false); toast.success("Programme créé"); },
     onError: () => toast.error("Erreur lors de la création"),
@@ -343,7 +407,7 @@ export default function Pedagogie() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
             <GraduationCap className="w-4.5 h-4.5" style={{ color: "var(--brand-navy)" }} />
@@ -353,10 +417,29 @@ export default function Pedagogie() {
             <p className="text-xs text-muted-foreground">Programmes de formation et banque de questions QCM</p>
           </div>
         </div>
-        <Button onClick={() => setShowForm(true)} className="gap-2 text-sm text-white" style={{ backgroundColor: "var(--brand-navy)" }}>
-          <Plus className="w-4 h-4" /> Nouveau programme
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Sélecteur de session */}
+          <select
+            value={selectedSessionId}
+            onChange={e => setSelectedSessionId(Number(e.target.value))}
+            className="px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground focus:outline-none focus:ring-2"
+            style={{ minWidth: 180 }}
+          >
+            <option value={0}>Programmes généraux (toutes sessions)</option>
+            {(sessions as any[]).map(s => (
+              <option key={s.id} value={s.id}>{s.titre} — {s.dateDebut}</option>
+            ))}
+          </select>
+          <Button onClick={() => setShowForm(true)} className="gap-2 text-sm text-white" style={{ backgroundColor: "var(--brand-navy)" }}>
+            <Plus className="w-4 h-4" /> Nouveau programme
+          </Button>
+        </div>
       </div>
+
+      {/* Score Qualiopi */}
+      {(programmes as Programme[]).length > 0 && (
+        <QualiopiScore programmes={programmes as Programme[]} />
+      )}
 
       {/* Alerte réglementaire */}
       <div className="flex items-start gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50">
@@ -368,7 +451,7 @@ export default function Pedagogie() {
       </div>
 
       {/* Filtres */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         {[{ k: "tous", label: "Tous" }, ...Object.entries(TYPE_LABELS).map(([k, v]) => ({ k, label: v.label }))].map(({ k, label }) => (
           <button
             key={k}
@@ -384,7 +467,7 @@ export default function Pedagogie() {
       {/* Formulaire de création */}
       {showForm && (
         <ProgrammeForm
-          onSave={data => createProg.mutate(data)}
+          onSave={data => createProg.mutate({ ...data, sessionId: selectedSessionId })}
           onCancel={() => setShowForm(false)}
         />
       )}
@@ -398,7 +481,9 @@ export default function Pedagogie() {
         <div className="text-center py-16 bg-card rounded-xl border border-border">
           <BookOpen className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-30" />
           <p className="text-sm font-medium text-foreground">Aucun programme</p>
-          <p className="text-xs text-muted-foreground mt-1">Créez votre premier programme pédagogique</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {selectedSessionId > 0 ? "Aucun programme lié à cette session. Créez-en un ou changez de session." : "Créez votre premier programme pédagogique"}
+          </p>
           <Button onClick={() => setShowForm(true)} className="mt-4 text-sm text-white" style={{ backgroundColor: "var(--brand-navy)" }}>
             <Plus className="w-4 h-4 mr-1" /> Créer un programme
           </Button>
