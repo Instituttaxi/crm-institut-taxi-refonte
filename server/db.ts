@@ -15,6 +15,11 @@ import {
   sousFichesStagiaires, InsertSousFicheStagiaire,
   formationsCatalogue, InsertFormationCatalogue, FormationCatalogue,
   partenaires, InsertPartenaire, Partenaire,
+  formateurs, InsertFormateur,
+  planningsTheoriques, InsertPlanningTheorique,
+  creneauxTheoriques, InsertCreneauTheorique,
+  planningsPratiques, InsertPlanningPratique,
+  creneauxPratiques, InsertCreneauPratique,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -837,4 +842,156 @@ export async function listArchived(): Promise<{
 
   // Trier par date d'archivage (plus récent en premier)
   return results.sort((a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime());
+}
+
+// ─── Formateurs ─────────────────────────────────────────────────────────────
+
+export async function listFormateurs() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(formateurs).where(eq(formateurs.actif, true)).orderBy(formateurs.nom);
+}
+
+export async function createFormateur(data: Omit<InsertFormateur, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(formateurs).values(data);
+  return result.insertId;
+}
+
+export async function updateFormateur(id: number, data: Partial<InsertFormateur>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(formateurs).set(data).where(eq(formateurs.id, id));
+}
+
+export async function deleteFormateur(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(formateurs).where(eq(formateurs.id, id));
+}
+
+// ─── Plannings Théoriques ───────────────────────────────────────────────────
+
+export async function listPlanningsTheoriques() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(planningsTheoriques).where(isNull(planningsTheoriques.archivedAt)).orderBy(desc(planningsTheoriques.dateDebut));
+}
+
+export async function getPlanningTheoriqueById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(planningsTheoriques).where(eq(planningsTheoriques.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createPlanningTheorique(data: Omit<InsertPlanningTheorique, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(planningsTheoriques).values(data);
+  return result.insertId;
+}
+
+export async function updatePlanningTheorique(id: number, data: Partial<InsertPlanningTheorique>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(planningsTheoriques).set(data).where(eq(planningsTheoriques.id, id));
+}
+
+export async function deletePlanningTheorique(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxTheoriques).where(eq(creneauxTheoriques.planningId, id));
+  await db.delete(planningsTheoriques).where(eq(planningsTheoriques.id, id));
+}
+
+// ─── Créneaux Théoriques ────────────────────────────────────────────────────
+
+export async function getCreneauxByPlanning(planningId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(creneauxTheoriques).where(eq(creneauxTheoriques.planningId, planningId)).orderBy(creneauxTheoriques.date);
+}
+
+export async function createCreneauTheorique(data: Omit<InsertCreneauTheorique, "id" | "createdAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(creneauxTheoriques).values(data);
+  return result.insertId;
+}
+
+export async function createCreneauxTheoriquesBatch(data: Omit<InsertCreneauTheorique, "id" | "createdAt">[]) {
+  const db = await getDb();
+  if (!db) return;
+  if (data.length === 0) return;
+  await db.insert(creneauxTheoriques).values(data);
+}
+
+export async function deleteCreneauxByPlanning(planningId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxTheoriques).where(eq(creneauxTheoriques.planningId, planningId));
+}
+
+// ─── Plannings Pratiques ────────────────────────────────────────────────────
+
+export async function listPlanningsPratiques() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(planningsPratiques).where(isNull(planningsPratiques.archivedAt)).orderBy(desc(planningsPratiques.createdAt));
+}
+
+export async function getPlanningPratiqueById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(planningsPratiques).where(eq(planningsPratiques.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createPlanningPratique(data: Omit<InsertPlanningPratique, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(planningsPratiques).values(data);
+  return result.insertId;
+}
+
+export async function updatePlanningPratique(id: number, data: Partial<InsertPlanningPratique>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(planningsPratiques).set(data).where(eq(planningsPratiques.id, id));
+}
+
+export async function deletePlanningPratique(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, id));
+  await db.delete(planningsPratiques).where(eq(planningsPratiques.id, id));
+}
+
+// ─── Créneaux Pratiques ─────────────────────────────────────────────────────
+
+export async function getCreneauxPratiquesByPlanning(planningPratiqueId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, planningPratiqueId)).orderBy(creneauxPratiques.heureDebut);
+}
+
+export async function createCreneauxPratiquesBatch(data: Omit<InsertCreneauPratique, "id" | "createdAt">[]) {
+  const db = await getDb();
+  if (!db) return;
+  if (data.length === 0) return;
+  await db.insert(creneauxPratiques).values(data);
+}
+
+export async function updateCreneauPratique(id: number, data: Partial<InsertCreneauPratique>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(creneauxPratiques).set(data).where(eq(creneauxPratiques.id, id));
+}
+
+export async function deleteCreneauxByPlanningPratique(planningPratiqueId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(creneauxPratiques).where(eq(creneauxPratiques.planningPratiqueId, planningPratiqueId));
 }

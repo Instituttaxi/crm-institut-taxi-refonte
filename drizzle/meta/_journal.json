@@ -57,6 +57,13 @@
       "when": 1772356641805,
       "tag": "0007_elite_zarek",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1772358203744,
+      "tag": "0008_conscious_vulture",
+      "breakpoints": true
     }
   ]
 }

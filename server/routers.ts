@@ -20,8 +20,13 @@ import {
   getFormationsCatalogue, getFormationById, createFormation, updateFormation, deleteFormation,
   listPartenaires, createPartenaire, updatePartenaire, deletePartenaire, getPartenaireById,
   archiveEntity, restoreEntity, deletePermanently, listArchived,
+  listFormateurs, createFormateur, updateFormateur, deleteFormateur,
+  listPlanningsTheoriques, getPlanningTheoriqueById, createPlanningTheorique, updatePlanningTheorique, deletePlanningTheorique,
+  getCreneauxByPlanning, createCreneauxTheoriquesBatch, deleteCreneauxByPlanning,
+  listPlanningsPratiques, getPlanningPratiqueById, createPlanningPratique, updatePlanningPratique, deletePlanningPratique,
+  getCreneauxPratiquesByPlanning, createCreneauxPratiquesBatch, deleteCreneauxByPlanningPratique, updateCreneauPratique,
 } from "./db";
-import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf } from "./pdfService";
+import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { storagePut } from "./storage";
 import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
 
@@ -917,6 +922,249 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         await deletePermanently(input.entity, input.id);
         return { success: true };
+      }),
+  }),
+
+  // ─── Formateurs ──────────────────────────────────────────────────────────
+  formateurs: router({
+    list: protectedProcedure.query(async () => {
+      return listFormateurs();
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        nom: z.string().min(1),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        specialite: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const id = await createFormateur(input);
+        return { id };
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        nom: z.string().optional(),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        specialite: z.string().optional(),
+        actif: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateFormateur(id, data);
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteFormateur(input.id);
+        return { success: true };
+      }),
+  }),
+
+  // ─── Plannings Théoriques ──────────────────────────────────────────────────
+  planningsTheoriques: router({
+    list: protectedProcedure.query(async () => {
+      return listPlanningsTheoriques();
+    }),
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const planning = await getPlanningTheoriqueById(input.id);
+        if (!planning) return null;
+        const creneaux = await getCreneauxByPlanning(input.id);
+        return { ...planning, creneaux };
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        titre: z.string().min(1),
+        formule: z.enum(["jour", "soir", "weekend"]),
+        dateDebut: z.string(),
+        dateFin: z.string(),
+        heureDebut: z.string(),
+        heureFin: z.string(),
+        notes: z.string().optional(),
+        creneaux: z.array(z.object({
+          date: z.string(),
+          jour: z.string(),
+          module: z.string(),
+          formateur: z.string(),
+          formationType: z.enum(["taxi_vtc", "taxi", "vtc", "passerelle"]).default("taxi_vtc"),
+          colonne: z.enum(["principale", "secondaire"]).default("principale"),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        const { creneaux, ...planningData } = input;
+        const id = await createPlanningTheorique(planningData);
+        if (id && creneaux.length > 0) {
+          await createCreneauxTheoriquesBatch(creneaux.map(c => ({ ...c, planningId: id })));
+        }
+        return { id };
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        titre: z.string().optional(),
+        formule: z.enum(["jour", "soir", "weekend"]).optional(),
+        dateDebut: z.string().optional(),
+        dateFin: z.string().optional(),
+        heureDebut: z.string().optional(),
+        heureFin: z.string().optional(),
+        notes: z.string().optional(),
+        creneaux: z.array(z.object({
+          date: z.string(),
+          jour: z.string(),
+          module: z.string(),
+          formateur: z.string(),
+          formationType: z.enum(["taxi_vtc", "taxi", "vtc", "passerelle"]).default("taxi_vtc"),
+          colonne: z.enum(["principale", "secondaire"]).default("principale"),
+        })).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, creneaux, ...data } = input;
+        await updatePlanningTheorique(id, data);
+        if (creneaux) {
+          await deleteCreneauxByPlanning(id);
+          if (creneaux.length > 0) {
+            await createCreneauxTheoriquesBatch(creneaux.map(c => ({ ...c, planningId: id })));
+          }
+        }
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deletePlanningTheorique(input.id);
+        return { success: true };
+      }),
+    generatePdf: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const planning = await getPlanningTheoriqueById(input.id);
+        if (!planning) throw new Error("Planning introuvable");
+        const creneaux = await getCreneauxByPlanning(input.id);
+        const organisme = await getOrganismeSettings();
+        const pdfBuffer = await generatePlanningTheoriquePdf({
+          ...planning,
+          creneaux: creneaux as any,
+          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
+        });
+        const key = `plannings/theorique-${input.id}-${Date.now()}.pdf`;
+        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
+        return { url };
+      }),
+  }),
+  // ─── Plannings Pratiquess ───────────────────────────────────────────────────
+  planningsPratiques: router({
+    list: protectedProcedure.query(async () => {
+      return listPlanningsPratiques();
+    }),
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const planning = await getPlanningPratiqueById(input.id);
+        if (!planning) return null;
+        const creneaux = await getCreneauxPratiquesByPlanning(input.id);
+        return { ...planning, creneaux };
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        titre: z.string().min(1),
+        lieu: z.string().optional(),
+        adresse: z.string().optional(),
+        formateurNom: z.string().optional(),
+        formateurTelephone: z.string().optional(),
+        dureeCreneauMinutes: z.number().default(60),
+        dates: z.array(z.string()),
+        notes: z.string().optional(),
+        creneaux: z.array(z.object({
+          heureDebut: z.string(),
+          heureFin: z.string(),
+          stagiaireId: z.number().nullable().optional(),
+          stagiaireNom: z.string().optional(),
+          stagiairePrenom: z.string().optional(),
+          intitule: z.enum(["vtc", "taxi", "taxi_vtc"]).default("vtc"),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        const { creneaux, ...planningData } = input;
+        const id = await createPlanningPratique(planningData);
+        if (id && creneaux.length > 0) {
+          await createCreneauxPratiquesBatch(creneaux.map(c => ({ ...c, planningPratiqueId: id })));
+        }
+        return { id };
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        titre: z.string().optional(),
+        lieu: z.string().optional(),
+        adresse: z.string().optional(),
+        formateurNom: z.string().optional(),
+        formateurTelephone: z.string().optional(),
+        dureeCreneauMinutes: z.number().optional(),
+        dates: z.array(z.string()).optional(),
+        notes: z.string().optional(),
+        creneaux: z.array(z.object({
+          heureDebut: z.string(),
+          heureFin: z.string(),
+          stagiaireId: z.number().nullable().optional(),
+          stagiaireNom: z.string().optional(),
+          stagiairePrenom: z.string().optional(),
+          intitule: z.enum(["vtc", "taxi", "taxi_vtc"]).default("vtc"),
+        })).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, creneaux, ...data } = input;
+        await updatePlanningPratique(id, data);
+        if (creneaux) {
+          await deleteCreneauxByPlanningPratique(id);
+          if (creneaux.length > 0) {
+            await createCreneauxPratiquesBatch(creneaux.map(c => ({ ...c, planningPratiqueId: id })));
+          }
+        }
+        return { success: true };
+      }),
+    updateCreneau: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        stagiaireId: z.number().nullable().optional(),
+        stagiaireNom: z.string().optional(),
+        stagiairePrenom: z.string().optional(),
+        intitule: z.enum(["vtc", "taxi", "taxi_vtc"]).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await updateCreneauPratique(id, data);
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deletePlanningPratique(input.id);
+        return { success: true };
+      }),
+    generatePdf: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const planning = await getPlanningPratiqueById(input.id);
+        if (!planning) throw new Error("Planning introuvable");
+        const creneaux = await getCreneauxPratiquesByPlanning(input.id);
+        const organisme = await getOrganismeSettings();
+        const pdfBuffer = await generatePlanningPratiquePdf({
+          titre: planning.titre,
+          lieu: planning.lieu ?? undefined,
+          adresse: planning.adresse ?? undefined,
+          formateurNom: planning.formateurNom ?? undefined,
+          formateurTelephone: planning.formateurTelephone ?? undefined,
+          dates: (planning.dates as string[]) ?? [],
+          creneaux: creneaux as any,
+          organisme: organisme ? { nom: organisme.nom ?? undefined, adresse: organisme.adresse ?? undefined, telephone: organisme.telephone ?? undefined, email: organisme.email ?? undefined } : null,
+        });
+        const key = `plannings/pratique-${input.id}-${Date.now()}.pdf`;
+        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
+        return { url };
       }),
   }),
 });

@@ -317,3 +317,87 @@ export const partenaires = mysqlTable("partenaires", {
 
 export type Partenaire = typeof partenaires.$inferSelect;
 export type InsertPartenaire = typeof partenaires.$inferInsert;
+
+// ─── Formateurs ─────────────────────────────────────────────────────────────
+export const formateurs = mysqlTable("formateurs", {
+  id: int("id").autoincrement().primaryKey(),
+  nom: varchar("nom", { length: 128 }).notNull(),
+  telephone: varchar("telephone", { length: 32 }),
+  email: varchar("email", { length: 320 }),
+  specialite: varchar("specialite", { length: 256 }),
+  actif: boolean("actif").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Formateur = typeof formateurs.$inferSelect;
+export type InsertFormateur = typeof formateurs.$inferInsert;
+
+// ─── Plannings Théoriques ───────────────────────────────────────────────────
+export const planningsTheoriques = mysqlTable("plannings_theoriques", {
+  id: int("id").autoincrement().primaryKey(),
+  titre: varchar("titre", { length: 256 }).notNull(),
+  formule: mysqlEnum("formule", ["jour", "soir", "weekend"]).notNull(),
+  dateDebut: varchar("dateDebut", { length: 32 }).notNull(),
+  dateFin: varchar("dateFin", { length: 32 }).notNull(),
+  heureDebut: varchar("heureDebut", { length: 8 }).notNull(), // ex: "09:30"
+  heureFin: varchar("heureFin", { length: 8 }).notNull(),     // ex: "16:30"
+  notes: text("notes"),
+  archivedAt: timestamp("archivedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PlanningTheorique = typeof planningsTheoriques.$inferSelect;
+export type InsertPlanningTheorique = typeof planningsTheoriques.$inferInsert;
+
+// ─── Créneaux Théoriques (1 ligne = 1 jour dans le planning) ────────────────
+export const creneauxTheoriques = mysqlTable("creneaux_theoriques", {
+  id: int("id").autoincrement().primaryKey(),
+  planningId: int("planningId").notNull().references(() => planningsTheoriques.id, { onDelete: "cascade" }),
+  date: varchar("date", { length: 32 }).notNull(),         // "2026-02-02"
+  jour: varchar("jour", { length: 16 }).notNull(),          // "Lundi", "Mardi"...
+  module: varchar("module", { length: 128 }).notNull(),     // "MODULE A (T3P)"
+  formateur: varchar("formateur", { length: 128 }).notNull(),
+  formationType: mysqlEnum("formationType", ["taxi_vtc", "taxi", "vtc", "passerelle"]).default("taxi_vtc").notNull(),
+  colonne: mysqlEnum("colonne", ["principale", "secondaire"]).default("principale").notNull(), // pour double colonne TAXI + VTC
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CreneauTheorique = typeof creneauxTheoriques.$inferSelect;
+export type InsertCreneauTheorique = typeof creneauxTheoriques.$inferInsert;
+
+// ─── Plannings Pratiques (conduite samedis) ─────────────────────────────────
+export const planningsPratiques = mysqlTable("plannings_pratiques", {
+  id: int("id").autoincrement().primaryKey(),
+  titre: varchar("titre", { length: 256 }).notNull(),
+  lieu: varchar("lieu", { length: 256 }),
+  adresse: text("adresse"),
+  formateurNom: varchar("formateurNom", { length: 128 }),
+  formateurTelephone: varchar("formateurTelephone", { length: 32 }),
+  dureeCreneauMinutes: int("dureeCreneauMinutes").default(60).notNull(), // 1h par défaut
+  dates: json("dates").$type<string[]>().notNull(), // ["2026-01-10", "2026-01-17", "2026-01-24"]
+  notes: text("notes"),
+  archivedAt: timestamp("archivedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PlanningPratique = typeof planningsPratiques.$inferSelect;
+export type InsertPlanningPratique = typeof planningsPratiques.$inferInsert;
+
+// ─── Créneaux Pratiques (1 ligne = 1 créneau horaire avec 1 stagiaire) ──────
+export const creneauxPratiques = mysqlTable("creneaux_pratiques", {
+  id: int("id").autoincrement().primaryKey(),
+  planningPratiqueId: int("planningPratiqueId").notNull().references(() => planningsPratiques.id, { onDelete: "cascade" }),
+  heureDebut: varchar("heureDebut", { length: 8 }).notNull(), // "09:00"
+  heureFin: varchar("heureFin", { length: 8 }).notNull(),     // "10:00"
+  stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
+  stagiaireNom: varchar("stagiaireNom", { length: 256 }),   // dénormalisé pour affichage rapide
+  stagiairePrenom: varchar("stagiairePrenom", { length: 256 }),
+  intitule: mysqlEnum("intitule", ["vtc", "taxi", "taxi_vtc"]).default("vtc").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CreneauPratique = typeof creneauxPratiques.$inferSelect;
+export type InsertCreneauPratique = typeof creneauxPratiques.$inferInsert;

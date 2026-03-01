@@ -249,3 +249,22 @@
 - [x] Bouton "Envoyer par email" dans la page Partenaires (bleu marine, à côté du bouton PDF)
 - [x] Confirmation d'envoi avec toast succès/erreur + nom et email du stagiaire
 - [x] Tests vitest passés (63 tests, 11 fichiers)
+
+## Phase 21 — Page Plannings (théorique + pratique)
+
+- [ ] Table formateurs en DB (nom, telephone, email, actif)
+- [ ] Table plannings_theoriques en DB (titre, formule jour/soir/weekend, dateDebut, dateFin, heureDebut, heureFin)
+- [ ] Table creneaux_theoriques en DB (planningId, date, jour, module, sousModule, formateur, formationType TAXI/VTC/PASSERELLE, colonne)
+- [ ] Table plannings_pratiques en DB (titre, lieu, adresse, formateurId, dates samedis)
+- [ ] Table creneaux_pratiques en DB (planningPratiqueId,- [x] Tables DB : formateurs, plannings_theoriques, creneaux_theoriques, plannings_pratiques, creneaux_pratiques
+- [x] Migration DB (pnpm db:push)
+- [x] Helpers DB : CRUD formateurs, plannings théoriques, créneaux théoriques, plannings pratiques, créneaux pratiques
+- [x] Procédures tRPC : formateurs, planningsTheoriques, planningsPratiques (list/create/update/delete/getById/generatePdf)
+- [x] Page Plannings : onglets Théorique / Pratique
+- [x] Vue théorique : grille semaine (lundi-vendredi) avec modules, formateurs, couleurs par type de formation
+- [x] Formulaire création planning théorique (formule jour/soir/weekend, dates, heures, créneaux par jour)
+- [x] Vue pratique : créneaux horaires par samedi avec stagiaires assignés, lieu et formateur
+- [x] Formulaire création planning pratique (dates samedis, lieu, formateur, créneaux avec stagiaires)
+- [x] Export PDF planning théorique (format paysage, semaines groupées, couleurs par type)
+- [x] Export PDF planning pratique (format paysage, créneaux + cases signature par date)
+- [x] Tests vitest pour les procédures plannings (5 tests, 68 tests total)

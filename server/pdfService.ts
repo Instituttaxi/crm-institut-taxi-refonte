@@ -534,3 +534,358 @@ export async function generatePartenairesPdf(
     doc.end();
   });
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PLANNING THÉORIQUE PDF
+// ═══════════════════════════════════════════════════════════════════════════════
+
+interface PlanningTheoriquePdfData {
+  titre: string;
+  formule: string;
+  dateDebut: string;
+  dateFin: string;
+  heureDebut: string;
+  heureFin: string;
+  creneaux: {
+    date: string;
+    jour: string;
+    module: string;
+    formateur: string;
+    formationType: string;
+    colonne: string;
+  }[];
+  organisme?: { nom?: string; adresse?: string; telephone?: string; email?: string } | null;
+}
+
+const FORMULE_COLORS: Record<string, { bg: string; text: string }> = {
+  jour: { bg: "#fef3c7", text: "#92400e" },
+  soir: { bg: "#e0e7ff", text: "#3730a3" },
+  weekend: { bg: "#d1fae5", text: "#065f46" },
+};
+
+const FORMATION_BG: Record<string, string> = {
+  taxi_vtc: "#dbeafe",
+  taxi: "#fef9c3",
+  vtc: "#cffafe",
+  passerelle: "#ede9fe",
+};
+
+function formatDateFrPdf(dateStr: string): string {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+export async function generatePlanningTheoriquePdf(data: PlanningTheoriquePdfData): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 30 });
+    const chunks: Buffer[] = [];
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+
+    const pageW = 842;
+    const margin = 30;
+    const contentW = pageW - margin * 2;
+
+    // ── En-tête ──────────────────────────────────────────────────────────────
+    doc.rect(0, 0, pageW, 80).fill(NAVY);
+    doc.fillColor("white").fontSize(18).font("Helvetica-Bold")
+      .text(data.titre.toUpperCase(), margin, 15, { width: contentW, align: "center" });
+
+    const formuleLabel = data.formule === "jour" ? "JOUR" : data.formule === "soir" ? "SOIR" : "WEEKEND";
+    const formuleColor = FORMULE_COLORS[data.formule] ?? FORMULE_COLORS.jour;
+    doc.fillColor(formuleColor.text).fontSize(12)
+      .text(`FORMULE ${formuleLabel} — ${data.heureDebut} à ${data.heureFin}`, margin, 42, { width: contentW, align: "center" });
+
+    doc.fillColor("#d1d5db").fontSize(9)
+      .text(`Du ${formatDateFrPdf(data.dateDebut)} au ${formatDateFrPdf(data.dateFin)}`, margin, 58, { width: contentW, align: "center" });
+
+    if (data.organisme?.nom) {
+      doc.fillColor("#9ca3af").fontSize(8)
+        .text(data.organisme.nom, margin, 68, { width: contentW, align: "center" });
+    }
+
+    let y = 95;
+
+    // ── Grouper par semaine ──────────────────────────────────────────────────
+    const allDates = Array.from(new Set(data.creneaux.map(c => c.date))).sort();
+    const weeks: string[][] = [];
+    let currentWeek: string[] = [];
+    allDates.forEach((d, i) => {
+      currentWeek.push(d);
+      const dayOfWeek = new Date(d).getDay();
+      const nextDate = allDates[i + 1];
+      if (!nextDate || dayOfWeek === 0 || dayOfWeek === 5 || dayOfWeek === 6) {
+        weeks.push(currentWeek);
+        currentWeek = [];
+      } else {
+        const nextDay = new Date(nextDate).getDay();
+        if (nextDay <= dayOfWeek && nextDay !== 0) {
+          weeks.push(currentWeek);
+          currentWeek = [];
+        }
+      }
+    });
+    if (currentWeek.length > 0) weeks.push(currentWeek);
+
+    // ── Dessiner chaque semaine ──────────────────────────────────────────────
+    weeks.forEach((week, wi) => {
+      const weekCreneaux = data.creneaux.filter(c => week.includes(c.date));
+      const hasSecondaire = weekCreneaux.some(c => c.colonne === "secondaire");
+      const mainType = weekCreneaux.find(c => c.colonne === "principale")?.formationType ?? "taxi_vtc";
+      const mainLabel = mainType === "taxi_vtc" ? "TAXI/VTC" : mainType === "passerelle" ? "PASSERELLE" : mainType.toUpperCase();
+
+      // Check if we need a new page
+      const tableHeight = 25 + week.length * 22;
+      if (y + tableHeight + 30 > 560) {
+        doc.addPage({ size: "A4", layout: "landscape", margin: 30 });
+        y = 30;
+      }
+
+      // Semaine header
+      const bgColor = FORMATION_BG[mainType] ?? FORMATION_BG.taxi_vtc;
+      doc.rect(margin, y, contentW, 22).fill(bgColor);
+      doc.fillColor(NAVY).fontSize(10).font("Helvetica-Bold")
+        .text(`${mainLabel} — Semaine ${wi + 1} (${formatDateFrPdf(week[0])} au ${formatDateFrPdf(week[week.length - 1])})`, margin + 8, y + 5);
+      y += 22;
+
+      // Table header
+      const colWidths = hasSecondaire
+        ? [80, 80, 200, 120, 200, 100]
+        : [80, 100, 350, 150];
+      doc.rect(margin, y, contentW, 20).fill("#f3f4f6");
+      doc.fillColor(NAVY).fontSize(8).font("Helvetica-Bold");
+      let x = margin + 5;
+      const headers = hasSecondaire
+        ? ["Jour", "Date", "Module", "Formateur", "Module (2)", "Formateur (2)"]
+        : ["Jour", "Date", "Module", "Formateur"];
+      headers.forEach((h, i) => {
+        doc.text(h, x, y + 5, { width: colWidths[i] });
+        x += colWidths[i];
+      });
+      y += 20;
+
+      // Rows
+      week.forEach((date, ri) => {
+        const principal = weekCreneaux.find(c => c.date === date && c.colonne === "principale");
+        const secondaire = weekCreneaux.find(c => c.date === date && c.colonne === "secondaire");
+        const d = new Date(date);
+        const jourName = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"][d.getDay()];
+
+        if (ri % 2 === 0) doc.rect(margin, y, contentW, 20).fill("#fafafa");
+        else doc.rect(margin, y, contentW, 20).fill("white");
+
+        doc.fillColor("#374151").fontSize(8).font("Helvetica-Oblique");
+        x = margin + 5;
+        doc.text(jourName, x, y + 5, { width: colWidths[0] });
+        x += colWidths[0];
+        doc.font("Helvetica").text(formatDateFrPdf(date), x, y + 5, { width: colWidths[1] });
+        x += colWidths[1];
+
+        if (principal) {
+          const modBg = FORMATION_BG[principal.formationType] ?? "#dbeafe";
+          doc.rect(x, y + 2, colWidths[2] - 10, 16).fillAndStroke(modBg, modBg);
+          doc.fillColor(NAVY).fontSize(8).font("Helvetica-Bold")
+            .text(principal.module, x + 4, y + 5, { width: colWidths[2] - 15 });
+          x += colWidths[2];
+          doc.fillColor("#374151").font("Helvetica")
+            .text(principal.formateur, x, y + 5, { width: colWidths[3] });
+          x += colWidths[3];
+        } else {
+          doc.fillColor("#d1d5db").text("—", x, y + 5);
+          x += colWidths[2] + colWidths[3];
+        }
+
+        if (hasSecondaire) {
+          if (secondaire) {
+            const modBg = FORMATION_BG[secondaire.formationType] ?? "#cffafe";
+            doc.rect(x, y + 2, colWidths[4] - 10, 16).fillAndStroke(modBg, modBg);
+            doc.fillColor(NAVY).fontSize(8).font("Helvetica-Bold")
+              .text(secondaire.module, x + 4, y + 5, { width: colWidths[4] - 15 });
+            x += colWidths[4];
+            doc.fillColor("#374151").font("Helvetica")
+              .text(secondaire.formateur, x, y + 5, { width: colWidths[5] });
+          } else {
+            doc.fillColor("#d1d5db").text("—", x, y + 5);
+          }
+        }
+
+        y += 20;
+      });
+
+      y += 10;
+    });
+
+    // ── Pied de page ─────────────────────────────────────────────────────────
+    doc.rect(0, 560, pageW, 35).fill(NAVY);
+    doc.fillColor("white").fontSize(7).font("Helvetica")
+      .text("Document généré automatiquement — CRM Institut Taxi", margin, 568, { width: contentW, align: "center" });
+    if (data.organisme?.telephone || data.organisme?.email) {
+      doc.text(
+        `${data.organisme.telephone ?? ""} | ${data.organisme.email ?? ""}`,
+        margin, 578, { width: contentW, align: "center" }
+      );
+    }
+
+    doc.end();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PLANNING PRATIQUE PDF
+// ═══════════════════════════════════════════════════════════════════════════════
+
+interface PlanningPratiquePdfData {
+  titre: string;
+  lieu?: string;
+  adresse?: string;
+  formateurNom?: string;
+  formateurTelephone?: string;
+  dates: string[];
+  creneaux: {
+    heureDebut: string;
+    heureFin: string;
+    stagiaireId?: number | null;
+    stagiaireNom?: string;
+    stagiairePrenom?: string;
+    intitule: string;
+  }[];
+  organisme?: { nom?: string; adresse?: string; telephone?: string; email?: string } | null;
+}
+
+export async function generatePlanningPratiquePdf(data: PlanningPratiquePdfData): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 25 });
+    const chunks: Buffer[] = [];
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+
+    const pageW = 842;
+    const margin = 25;
+    const contentW = pageW - margin * 2;
+
+    // ── En-tête ──────────────────────────────────────────────────────────────
+    doc.rect(0, 0, pageW, 85).fill(NAVY);
+
+    doc.fillColor("white").fontSize(16).font("Helvetica-Bold")
+      .text(data.titre.toUpperCase(), margin, 12, { width: contentW, align: "center" });
+
+    // Dates des samedis
+    const datesLabel = data.dates.map(d => {
+      const dt = new Date(d);
+      return dt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }).join(" / ");
+    doc.fillColor(GOLD).fontSize(10).font("Helvetica-Bold")
+      .text(datesLabel, margin, 35, { width: contentW, align: "center" });
+
+    // Infos lieu et formateur
+    let infoLine = "";
+    if (data.adresse) infoLine += `📍 ${data.adresse}`;
+    if (data.formateurNom) infoLine += `  |  Formateur : ${data.formateurNom}`;
+    if (data.formateurTelephone) infoLine += ` (${data.formateurTelephone})`;
+    if (infoLine) {
+      doc.fillColor("#d1d5db").fontSize(8).font("Helvetica")
+        .text(infoLine, margin, 52, { width: contentW, align: "center" });
+    }
+
+    if (data.organisme?.nom) {
+      doc.fillColor("#9ca3af").fontSize(8)
+        .text(data.organisme.nom, margin, 65, { width: contentW, align: "center" });
+    }
+
+    let y = 95;
+
+    // ── Table header ─────────────────────────────────────────────────────────
+    const sigCols = data.dates.length;
+    const fixedW = 60 + 120 + 100 + 80; // intitulé + nom + prénom + horaires = 360
+    const sigColW = Math.min(90, (contentW - fixedW) / Math.max(sigCols, 1));
+    const colWidths = [60, 120, 100, 80, ...data.dates.map(() => sigColW)];
+
+    doc.rect(margin, y, contentW, 28).fill(GOLD);
+    doc.fillColor(NAVY).fontSize(8).font("Helvetica-Bold");
+    let x = margin + 4;
+    const headers = ["INTITULÉ", "NOM", "PRÉNOM", "HORAIRES"];
+    data.dates.forEach(d => {
+      headers.push(`SIGNATURE\n${formatDateFrPdf(d)}`);
+    });
+    headers.forEach((h, i) => {
+      doc.text(h, x, y + 4, { width: colWidths[i], align: "center" });
+      x += colWidths[i];
+    });
+    y += 28;
+
+    // ── Rows ─────────────────────────────────────────────────────────────────
+    data.creneaux.forEach((c, ri) => {
+      if (y + 22 > 560) {
+        doc.addPage({ size: "A4", layout: "landscape", margin: 25 });
+        y = 30;
+        // Repeat header
+        doc.rect(margin, y, contentW, 28).fill(GOLD);
+        doc.fillColor(NAVY).fontSize(8).font("Helvetica-Bold");
+        x = margin + 4;
+        headers.forEach((h, i) => {
+          doc.text(h, x, y + 4, { width: colWidths[i], align: "center" });
+          x += colWidths[i];
+        });
+        y += 28;
+      }
+
+      const rowBg = ri % 2 === 0 ? "#ffffff" : "#f9fafb";
+      doc.rect(margin, y, contentW, 20).fill(rowBg);
+
+      // Border bottom
+      doc.moveTo(margin, y + 20).lineTo(margin + contentW, y + 20).strokeColor("#e5e7eb").lineWidth(0.5).stroke();
+
+      x = margin + 4;
+      doc.fontSize(8).font("Helvetica");
+
+      // Intitulé avec couleur
+      const intBg = c.intitule === "vtc" ? "#cffafe" : c.intitule === "taxi" ? "#fef9c3" : "#dbeafe";
+      const intColor = c.intitule === "vtc" ? "#0e7490" : c.intitule === "taxi" ? "#92400e" : "#1e40af";
+      doc.rect(x, y + 3, colWidths[0] - 8, 14).fillAndStroke(intBg, intBg);
+      doc.fillColor(intColor).font("Helvetica-Bold")
+        .text(c.intitule?.toUpperCase() ?? "", x + 2, y + 5, { width: colWidths[0] - 10, align: "center" });
+      x += colWidths[0];
+
+      // Nom
+      doc.fillColor("#111827").font("Helvetica-Bold")
+        .text(c.stagiaireNom ?? "—", x, y + 5, { width: colWidths[1] });
+      x += colWidths[1];
+
+      // Prénom
+      doc.fillColor("#374151").font("Helvetica")
+        .text(c.stagiairePrenom ?? "—", x, y + 5, { width: colWidths[2] });
+      x += colWidths[2];
+
+      // Horaires
+      doc.fillColor("#6b7280").font("Helvetica")
+        .text(`${c.heureDebut} à ${c.heureFin}`, x, y + 5, { width: colWidths[3], align: "center" });
+      x += colWidths[3];
+
+      // Signature boxes
+      data.dates.forEach((_, si) => {
+        doc.rect(x + 4, y + 3, colWidths[4 + si] - 8, 14)
+          .strokeColor("#d1d5db").lineWidth(0.5).stroke();
+        x += colWidths[4 + si];
+      });
+
+      y += 20;
+    });
+
+    // ── Pied de page ─────────────────────────────────────────────────────────
+    const footerY = Math.max(y + 15, 560);
+    doc.rect(0, footerY, pageW, 35).fill(NAVY);
+    doc.fillColor("white").fontSize(7).font("Helvetica")
+      .text("Document généré automatiquement — CRM Institut Taxi", margin, footerY + 8, { width: contentW, align: "center" });
+    if (data.organisme?.telephone || data.organisme?.email) {
+      doc.text(
+        `${data.organisme.telephone ?? ""} | ${data.organisme.email ?? ""}`,
+        margin, footerY + 18, { width: contentW, align: "center" }
+      );
+    }
+
+    doc.end();
+  });
+}

@@ -27,6 +27,7 @@ import DocumentsPage from "./pages/Documents";
 import Formations from "./pages/Formations";
 import Partenaires from "./pages/Partenaires";
 import Archives from "./pages/Archives";
+import Plannings from "./pages/Plannings";
 
 // Lucide icons for placeholder pages
 import {
@@ -83,7 +84,7 @@ function AppRoutes() {
           <Route path="/stagiaires" component={Stagiaires} />
           <Route path="/sessions" component={Sessions} />
           <Route path="/plannings">
-            {() => <PlaceholderPage title="Plannings" subtitle="Calendrier des sessions" icon={Calendar} color="var(--color-info)" bg="var(--color-info-bg)" />}
+            {() => <Plannings />}
           </Route>
           <Route path="/documents" component={DocumentsPage} />
           <Route path="/facturation" component={Facturation} />
