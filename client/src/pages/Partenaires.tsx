@@ -5,7 +5,7 @@ import {
   Handshake, Plus, Pencil, Archive, Phone, Mail, MapPin, Globe,
   Search, Star, StarOff, Clock, Euro, ChevronDown, X, ExternalLink,
   Building2, Shield, Stethoscope, Landmark, Car, Banknote, Scale, MoreHorizontal,
-  Copy, User, FileDown, CheckSquare, Square, Loader2,
+  Copy, User, FileDown, CheckSquare, Square, Loader2, Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -385,8 +385,12 @@ export default function Partenaires() {
   const [editPartenaire, setEditPartenaire] = useState<any>(null);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailSearch, setEmailSearch] = useState("");
+  const [sendingStagiaireId, setSendingStagiaireId] = useState<number | null>(null);
 
   const { data: partenaires = [], isLoading, refetch } = trpc.partenaires.list.useQuery();
+  const { data: allStagiaires = [] } = trpc.stagiaires.list.useQuery();
   const archiveMut = trpc.archives.archive.useMutation({
     onSuccess: () => { toast.success("Partenaire archivé"); refetch(); },
     onError: () => toast.error("Erreur lors de l'archivage"),
@@ -430,6 +434,21 @@ export default function Partenaires() {
       toast.success("PDF généré avec succès");
     },
     onError: () => toast.error("Erreur lors de la génération du PDF"),
+  });
+
+  const sendByEmailMut = trpc.partenaires.sendByEmail.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Email envoyé à ${data.stagiaireNom} (${data.stagiaireEmail})`);
+      if (data.previewUrl) {
+        console.log("[Email Preview]", data.previewUrl);
+      }
+      setShowEmailModal(false);
+      setSendingStagiaireId(null);
+    },
+    onError: (e) => {
+      toast.error(`Erreur : ${e.message}`);
+      setSendingStagiaireId(null);
+    },
   });
 
   const handleEdit = (p: any) => { setEditPartenaire(p); setShowModal(true); };
@@ -497,8 +516,18 @@ export default function Partenaires() {
               >
                 {generatePdfMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
                 {selectionMode && selectedIds.size > 0
-                  ? `Partager (${selectedIds.size})`
-                  : "Partager aux candidats"}
+                  ? `PDF (${selectedIds.size})`
+                  : "PDF"}
+              </Button>
+              <Button
+                onClick={() => setShowEmailModal(true)}
+                className="gap-2 text-white"
+                style={{ backgroundColor: "var(--brand-navy)" }}
+              >
+                <Send className="w-4 h-4" />
+                {selectionMode && selectedIds.size > 0
+                  ? `Envoyer (${selectedIds.size})`
+                  : "Envoyer par email"}
               </Button>
             </>
           )}
@@ -668,7 +697,7 @@ export default function Partenaires() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Modal Partenaire */}
       {showModal && (
         <PartenaireModal
           open={showModal}
@@ -677,6 +706,86 @@ export default function Partenaires() {
           onSaved={() => refetch()}
         />
       )}
+
+      {/* Modal Envoi par Email */}
+      <Dialog open={showEmailModal} onOpenChange={setShowEmailModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="w-5 h-5" style={{ color: "var(--brand-navy)" }} />
+              Envoyer par email
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Sélectionnez le stagiaire à qui envoyer l'annuaire partenaires par email.
+              {selectionMode && selectedIds.size > 0
+                ? ` (${selectedIds.size} partenaires sélectionnés)`
+                : ` (${filtered.length} partenaires)`}
+            </p>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={emailSearch}
+                onChange={e => setEmailSearch(e.target.value)}
+                placeholder="Rechercher un stagiaire..."
+                className="pl-9"
+              />
+            </div>
+            <div className="max-h-[300px] overflow-y-auto space-y-1 border rounded-lg p-1">
+              {allStagiaires
+                .filter(s => {
+                  if (!emailSearch) return true;
+                  const q = emailSearch.toLowerCase();
+                  return s.nom.toLowerCase().includes(q) || (s.email ?? "").toLowerCase().includes(q);
+                })
+                .map(s => (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      if (!s.email) {
+                        toast.error(`${s.nom} n'a pas d'adresse email renseignée`);
+                        return;
+                      }
+                      setSendingStagiaireId(s.id);
+                      const ids = selectedIds.size > 0 ? Array.from(selectedIds) : filtered.map(p => p.id);
+                      sendByEmailMut.mutate({ ids, stagiaireId: s.id });
+                    }}
+                    disabled={sendByEmailMut.isPending}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
+                      sendingStagiaireId === s.id && sendByEmailMut.isPending
+                        ? "bg-blue-50"
+                        : "hover:bg-muted/50"
+                    } ${!s.email ? "opacity-50" : ""}`}
+                  >
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0" style={{ backgroundColor: "var(--brand-navy)" }}>
+                      {s.nom.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{s.nom}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {s.email ?? "Pas d'email"}
+                      </p>
+                    </div>
+                    {sendingStagiaireId === s.id && sendByEmailMut.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-blue-500 flex-shrink-0" />
+                    ) : s.email ? (
+                      <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                    ) : (
+                      <X className="w-4 h-4 text-red-400 flex-shrink-0" />
+                    )}
+                  </button>
+                ))}
+              {allStagiaires.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-6">Aucun stagiaire enregistré</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEmailModal(false)}>Fermer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

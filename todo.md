@@ -240,3 +240,12 @@
 - [x] Suppression définitive avec modal de confirmation renforcée (saisie "SUPPRIMER")
 - [x] Suppression en lot depuis les archives (sélection multiple + confirmation)
 - [x] Tests vitest pour les procédures d'archivage (5 tests, 63 tests total)
+
+## Phase 20 — Envoi PDF partenaires par email
+
+- [x] Procédure tRPC : partenaires.sendByEmail (génère le PDF + envoie par email au stagiaire sélectionné)
+- [x] Service d'envoi d'email côté serveur (nodemailer, Ethereal en dev, SMTP configurable en prod)
+- [x] Modal de sélection du stagiaire destinataire (liste avec recherche, avatar, indicateur email)
+- [x] Bouton "Envoyer par email" dans la page Partenaires (bleu marine, à côté du bouton PDF)
+- [x] Confirmation d'envoi avec toast succès/erreur + nom et email du stagiaire
+- [x] Tests vitest passés (63 tests, 11 fichiers)

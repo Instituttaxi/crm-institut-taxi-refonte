@@ -23,6 +23,7 @@ import {
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf } from "./pdfService";
 import { storagePut } from "./storage";
+import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -840,16 +841,48 @@ export const appRouter = router({
     generatePdf: protectedProcedure
       .input(z.object({ ids: z.array(z.number()).min(1) }))
       .mutation(async ({ input }) => {
-        // Récupérer les partenaires sélectionnés
         const allPartenaires = await listPartenaires();
         const selected = allPartenaires.filter(p => input.ids.includes(p.id));
         if (selected.length === 0) throw new Error("Aucun partenaire sélectionné");
-        // Récupérer les infos organisme
         const organisme = await getOrganismeSettings();
         const pdfBuffer = await generatePartenairesPdf(selected as any, organisme);
         const key = `partenaires/annuaire-${Date.now()}.pdf`;
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         return { url };
+      }),
+    sendByEmail: protectedProcedure
+      .input(z.object({
+        ids: z.array(z.number()).min(1),
+        stagiaireId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        // Récupérer le stagiaire
+        const stagiaire = await getStagiaireById(input.stagiaireId);
+        if (!stagiaire) throw new Error("Stagiaire introuvable");
+        if (!stagiaire.email) throw new Error("Ce stagiaire n'a pas d'adresse email renseignée");
+        // Générer le PDF
+        const allPartenaires = await listPartenaires();
+        const selected = allPartenaires.filter(p => input.ids.includes(p.id));
+        if (selected.length === 0) throw new Error("Aucun partenaire sélectionné");
+        const organisme = await getOrganismeSettings();
+        const pdfBuffer = await generatePartenairesPdf(selected as any, organisme);
+        // Envoyer l'email
+        const orgNom = organisme?.nom ?? "Institut Taxi";
+        const html = buildPartenairesEmailHtml(
+          stagiaire.nom,
+          orgNom,
+        );
+        const result = await sendEmail({
+          to: stagiaire.email,
+          subject: `Annuaire partenaires - ${orgNom}`,
+          html,
+          attachments: [{
+            filename: "annuaire-partenaires.pdf",
+            content: pdfBuffer,
+            contentType: "application/pdf",
+          }],
+        });
+        return { success: result.success, previewUrl: result.previewUrl, stagiaireNom: stagiaire.nom, stagiaireEmail: stagiaire.email };
       }),
   }),
 
