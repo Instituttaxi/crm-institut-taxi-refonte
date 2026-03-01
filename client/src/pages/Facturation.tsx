@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react";
-import CRMLayout from "@/components/CRMLayout";
 import { trpc } from "@/lib/trpc";
 import {
   FileText, Plus, Download, Trash2, ChevronDown, Search,
@@ -376,8 +375,7 @@ export default function Facturation() {
   ];
 
   return (
-    <CRMLayout>
-      <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -549,11 +547,10 @@ export default function Facturation() {
             </table>
           )}
         </div>
-      </div>
 
       {showForm && (
         <FactureFormModal onClose={() => setShowForm(false)} onSuccess={() => refetch()} />
       )}
-    </CRMLayout>
+    </div>
   );
 }

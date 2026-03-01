@@ -199,3 +199,7 @@
 - [x] Pré-remplissage tarif dans FactureFormModal (sélection formation → montant auto, modifiable)
 - [x] Pré-remplissage dans ProspectFormModal (sélection formation depuis catalogue)
 - [ ] Tests vitest pour les procédures formations
+
+## Bug — Double sidebar sur Facturation
+
+- [x] Corriger le double sidebar/layout sur la page Facturation (layout imbriqué)
