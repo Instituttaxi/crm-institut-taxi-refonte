@@ -217,3 +217,12 @@
 - [x] KPI : total, recommandés, nombre de catégories
 - [x] Vue groupée par catégorie
 - [x] Tests vitest pour les procédures partenaires (8 tests passés)
+
+## Phase 18 — Partager partenaires aux candidats
+
+- [x] Fonction PDF serveur : générer un document "Annuaire partenaires" avec les partenaires sélectionnés
+- [x] Procédure tRPC : partenaires.generatePdf (prend une liste d'IDs, retourne URL PDF)
+- [x] Sélection multiple sur la page Partenaires (checkboxes sur les cards, mode sélection)
+- [x] Bouton "Partager aux candidats" avec export PDF (sélection ou tous)
+- [x] Design PDF professionnel (entête organisme, partenaires groupés par catégorie, bandes couleur, recommandés)
+- [x] Tests vitest passés (58 tests, 10 fichiers)

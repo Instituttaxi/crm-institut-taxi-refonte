@@ -1,11 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
   Handshake, Plus, Pencil, Trash2, Phone, Mail, MapPin, Globe,
   Search, Star, StarOff, Clock, Euro, ChevronDown, X, ExternalLink,
   Building2, Shield, Stethoscope, Landmark, Car, Banknote, Scale, MoreHorizontal,
-  Copy, User,
+  Copy, User, FileDown, CheckSquare, Square, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // ─── Types & Config ──────────────────────────────────────────────────────────
 
@@ -245,10 +246,16 @@ function PartenaireCard({
   partenaire,
   onEdit,
   onDelete,
+  selected,
+  onToggleSelect,
+  selectionMode,
 }: {
   partenaire: any;
   onEdit: () => void;
   onDelete: () => void;
+  selected: boolean;
+  onToggleSelect: () => void;
+  selectionMode: boolean;
 }) {
   const cfg = CATEGORIE_CONFIG[partenaire.categorie as Categorie] ?? CATEGORIE_CONFIG.autre;
   const Icon = cfg.icon;
@@ -259,10 +266,21 @@ function PartenaireCard({
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-sm hover:shadow-md transition-all overflow-hidden group">
+    <div
+      className={`bg-card rounded-2xl border shadow-sm hover:shadow-md transition-all overflow-hidden group cursor-pointer ${selected ? "border-[var(--brand-navy)] ring-2 ring-[var(--brand-navy)]/20" : "border-border"}`}
+      onClick={selectionMode ? onToggleSelect : undefined}
+    >
       {/* Header avec catégorie */}
       <div className="px-5 py-3.5 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
+          {selectionMode && (
+            <Checkbox
+              checked={selected}
+              onCheckedChange={() => onToggleSelect()}
+              className="flex-shrink-0 mt-0.5"
+              onClick={e => e.stopPropagation()}
+            />
+          )}
           <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: cfg.bg }}>
             <span style={{ color: cfg.color }}><Icon className="w-5 h-5" /></span>
           </div>
@@ -365,6 +383,8 @@ export default function Partenaires() {
   const [filterCategorie, setFilterCategorie] = useState<string>("toutes");
   const [showModal, setShowModal] = useState(false);
   const [editPartenaire, setEditPartenaire] = useState<any>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const { data: partenaires = [], isLoading, refetch } = trpc.partenaires.list.useQuery();
   const deleteMut = trpc.partenaires.delete.useMutation({
@@ -404,9 +424,48 @@ export default function Partenaires() {
     return { total, recommandes, categories };
   }, [partenaires]);
 
+  const generatePdfMut = trpc.partenaires.generatePdf.useMutation({
+    onSuccess: (data) => {
+      window.open(data.url, "_blank");
+      toast.success("PDF généré avec succès");
+    },
+    onError: () => toast.error("Erreur lors de la génération du PDF"),
+  });
+
   const handleEdit = (p: any) => { setEditPartenaire(p); setShowModal(true); };
   const handleDelete = (id: number) => {
     if (confirm("Supprimer ce partenaire ?")) deleteMut.mutate({ id });
+  };
+
+  const toggleSelect = useCallback((id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const selectAll = useCallback(() => {
+    setSelectedIds(new Set(filtered.map(p => p.id)));
+  }, [filtered]);
+
+  const deselectAll = useCallback(() => {
+    setSelectedIds(new Set());
+  }, []);
+
+  const handleGeneratePdf = () => {
+    const ids = selectedIds.size > 0 ? Array.from(selectedIds) : filtered.map(p => p.id);
+    if (ids.length === 0) { toast.error("Aucun partenaire à exporter"); return; }
+    generatePdfMut.mutate({ ids });
+  };
+
+  const toggleSelectionMode = () => {
+    if (selectionMode) {
+      setSelectionMode(false);
+      setSelectedIds(new Set());
+    } else {
+      setSelectionMode(true);
+    }
   };
 
   return (
@@ -419,13 +478,38 @@ export default function Partenaires() {
             Contacts professionnels à transmettre à vos candidats
           </p>
         </div>
-        <Button
-          onClick={() => { setEditPartenaire(null); setShowModal(true); }}
-          style={{ backgroundColor: "var(--brand-navy)" }}
-          className="text-white gap-2"
-        >
-          <Plus className="w-4 h-4" /> Nouveau partenaire
-        </Button>
+        <div className="flex items-center gap-2">
+          {partenaires.length > 0 && (
+            <>
+              <Button
+                variant="outline"
+                onClick={toggleSelectionMode}
+                className={`gap-2 ${selectionMode ? "border-[var(--brand-navy)] text-[var(--brand-navy)]" : ""}`}
+              >
+                {selectionMode ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                {selectionMode ? "Annuler" : "Sélectionner"}
+              </Button>
+              <Button
+                onClick={handleGeneratePdf}
+                disabled={generatePdfMut.isPending}
+                className="gap-2 text-white"
+                style={{ backgroundColor: "oklch(0.45 0.18 145)" }}
+              >
+                {generatePdfMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
+                {selectionMode && selectedIds.size > 0
+                  ? `Partager (${selectedIds.size})`
+                  : "Partager aux candidats"}
+              </Button>
+            </>
+          )}
+          <Button
+            onClick={() => { setEditPartenaire(null); setShowModal(true); }}
+            style={{ backgroundColor: "var(--brand-navy)" }}
+            className="text-white gap-2"
+          >
+            <Plus className="w-4 h-4" /> Nouveau partenaire
+          </Button>
+        </div>
       </div>
 
       {/* KPI */}
@@ -542,6 +626,9 @@ export default function Partenaires() {
               partenaire={p}
               onEdit={() => handleEdit(p)}
               onDelete={() => handleDelete(p.id)}
+              selected={selectedIds.has(p.id)}
+              onToggleSelect={() => toggleSelect(p.id)}
+              selectionMode={selectionMode}
             />
           ))}
         </div>
@@ -569,6 +656,9 @@ export default function Partenaires() {
                       partenaire={p}
                       onEdit={() => handleEdit(p)}
                       onDelete={() => handleDelete(p.id)}
+                      selected={selectedIds.has(p.id)}
+                      onToggleSelect={() => toggleSelect(p.id)}
+                      selectionMode={selectionMode}
                     />
                   ))}
                 </div>

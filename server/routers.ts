@@ -20,7 +20,7 @@ import {
   getFormationsCatalogue, getFormationById, createFormation, updateFormation, deleteFormation,
   listPartenaires, createPartenaire, updatePartenaire, deletePartenaire, getPartenaireById,
 } from "./db";
-import { generateFacturePdf, generateEmargementPdf } from "./pdfService";
+import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf } from "./pdfService";
 import { storagePut } from "./storage";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
@@ -835,6 +835,20 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         await deletePartenaire(input.id);
         return { success: true };
+      }),
+    generatePdf: protectedProcedure
+      .input(z.object({ ids: z.array(z.number()).min(1) }))
+      .mutation(async ({ input }) => {
+        // Récupérer les partenaires sélectionnés
+        const allPartenaires = await listPartenaires();
+        const selected = allPartenaires.filter(p => input.ids.includes(p.id));
+        if (selected.length === 0) throw new Error("Aucun partenaire sélectionné");
+        // Récupérer les infos organisme
+        const organisme = await getOrganismeSettings();
+        const pdfBuffer = await generatePartenairesPdf(selected as any, organisme);
+        const key = `partenaires/annuaire-${Date.now()}.pdf`;
+        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
+        return { url };
       }),
   }),
 });

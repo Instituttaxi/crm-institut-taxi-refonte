@@ -310,3 +310,227 @@ export async function generateEmargementPdf(
     doc.end();
   });
 }
+
+
+// ─── PDF Annuaire Partenaires ────────────────────────────────────────────────
+
+export interface PartenaireInfo {
+  id: number;
+  categorie: string;
+  nom: string;
+  contact: string | null;
+  telephone: string | null;
+  email: string | null;
+  adresse: string | null;
+  codePostal: string | null;
+  ville: string | null;
+  siteWeb: string | null;
+  specialite: string | null;
+  tarifs: string | null;
+  horaires: string | null;
+  notes: string | null;
+  recommande: boolean;
+}
+
+const CATEGORIE_LABELS: Record<string, string> = {
+  cabinet_comptable: "Cabinets comptables",
+  assurance: "Assurances",
+  medecin: "Médecins (visites médicales)",
+  prefecture: "Préfectures",
+  auto_ecole: "Auto-écoles",
+  banque: "Banques",
+  avocat: "Avocats",
+  autre: "Autres partenaires",
+};
+
+const CATEGORIE_COLORS: Record<string, string> = {
+  cabinet_comptable: "#3b82f6",
+  assurance: "#22c55e",
+  medecin: "#ef4444",
+  prefecture: "#8b5cf6",
+  auto_ecole: "#f59e0b",
+  banque: "#06b6d4",
+  avocat: "#ec4899",
+  autre: "#6b7280",
+};
+
+export async function generatePartenairesPdf(
+  partenaires: PartenaireInfo[],
+  organisme?: OrganismeInfo | null,
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 40, layout: "portrait" });
+    const chunks: Buffer[] = [];
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+
+    const orgNom = organisme?.nom ?? "INSTITUT TAXI";
+    const orgContact = [organisme?.telephone, organisme?.email].filter(Boolean).join("  |  ");
+    const orgAdresse = [organisme?.adresse, organisme?.codePostal, organisme?.ville].filter(Boolean).join(" - ");
+
+    // ── En-tête ──────────────────────────────────────────────────────────────
+    doc.rect(0, 0, 595, 105).fill(NAVY);
+    doc.fillColor("white").fontSize(20).font("Helvetica-Bold")
+      .text(orgNom, 40, 20, { width: 400 });
+    doc.fillColor(GOLD).fontSize(9).font("Helvetica")
+      .text("Centre de Formation Agréé", 40, 46);
+    if (orgAdresse) {
+      doc.fillColor("white").fontSize(8).text(orgAdresse, 40, 62, { width: 400 });
+    }
+    if (orgContact) {
+      doc.fillColor("white").fontSize(8).text(orgContact, 40, 76, { width: 400 });
+    }
+
+    // Titre document
+    doc.fillColor("white").fontSize(16).font("Helvetica-Bold")
+      .text("ANNUAIRE", 380, 22, { width: 175, align: "right" });
+    doc.fillColor(GOLD).fontSize(10).font("Helvetica")
+      .text("PARTENAIRES", 380, 44, { width: 175, align: "right" });
+    doc.fillColor("white").fontSize(8)
+      .text(`${partenaires.length} contact${partenaires.length > 1 ? "s" : ""}`, 380, 62, { width: 175, align: "right" });
+
+    // ── Intro ────────────────────────────────────────────────────────────────
+    let y = 120;
+    doc.rect(40, y, 515, 40).fill("#f0f4ff");
+    doc.fillColor(NAVY).fontSize(9).font("Helvetica")
+      .text(
+        "Voici une sélection de partenaires professionnels que nous recommandons pour vous accompagner dans vos démarches. N'hésitez pas à les contacter de notre part.",
+        50, y + 10, { width: 495, align: "center" }
+      );
+    y += 55;
+
+    // ── Grouper par catégorie ────────────────────────────────────────────────
+    const grouped: Record<string, PartenaireInfo[]> = {};
+    for (const p of partenaires) {
+      if (!grouped[p.categorie]) grouped[p.categorie] = [];
+      grouped[p.categorie].push(p);
+    }
+
+    const orderedCats = [
+      "cabinet_comptable", "assurance", "medecin", "prefecture",
+      "auto_ecole", "banque", "avocat", "autre",
+    ].filter(cat => grouped[cat]?.length);
+
+    for (const cat of orderedCats) {
+      const items = grouped[cat]!;
+      const catLabel = CATEGORIE_LABELS[cat] ?? cat;
+      const catColor = CATEGORIE_COLORS[cat] ?? GRAY;
+
+      // Vérifier s'il reste assez de place pour le titre + au moins 1 card
+      if (y > 680) {
+        doc.addPage();
+        y = 40;
+      }
+
+      // Titre catégorie
+      doc.rect(40, y, 515, 24).fill(catColor);
+      doc.fillColor("white").fontSize(11).font("Helvetica-Bold")
+        .text(`${catLabel}  (${items.length})`, 50, y + 6, { width: 495 });
+      y += 32;
+
+      for (const p of items) {
+        // Estimer la hauteur de la card
+        let cardH = 60;
+        if (p.adresse || p.ville) cardH += 14;
+        if (p.horaires) cardH += 14;
+        if (p.tarifs) cardH += 14;
+        if (p.notes) cardH += 14;
+
+        if (y + cardH > 760) {
+          doc.addPage();
+          y = 40;
+        }
+
+        // Card partenaire
+        const cardTop = y;
+        doc.rect(40, y, 515, cardH).fill("#fafafa").stroke("#e5e7eb");
+
+        // Bande latérale couleur
+        doc.rect(40, y, 4, cardH).fill(catColor);
+
+        y += 8;
+
+        // Nom + recommandé
+        doc.fillColor(NAVY).fontSize(11).font("Helvetica-Bold")
+          .text(p.nom, 54, y, { width: 350 });
+        if (p.recommande) {
+          doc.fillColor(GOLD).fontSize(8).font("Helvetica-Bold")
+            .text("★ RECOMMANDÉ", 420, y + 2, { width: 130, align: "right" });
+        }
+        y += 16;
+
+        // Contact + spécialité
+        const infoParts: string[] = [];
+        if (p.contact) infoParts.push(`Contact : ${p.contact}`);
+        if (p.specialite) infoParts.push(p.specialite);
+        if (infoParts.length) {
+          doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+            .text(infoParts.join("  |  "), 54, y, { width: 495 });
+          y += 14;
+        }
+
+        // Téléphone + Email
+        const contactParts: string[] = [];
+        if (p.telephone) contactParts.push(`Tél : ${p.telephone}`);
+        if (p.email) contactParts.push(`Email : ${p.email}`);
+        if (contactParts.length) {
+          doc.fillColor("#111827").fontSize(9).font("Helvetica")
+            .text(contactParts.join("     "), 54, y, { width: 495 });
+          y += 14;
+        }
+
+        // Adresse
+        if (p.adresse || p.ville) {
+          const addr = [p.adresse, p.codePostal, p.ville].filter(Boolean).join(", ");
+          doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+            .text(`Adresse : ${addr}`, 54, y, { width: 495 });
+          y += 14;
+        }
+
+        // Site web
+        if (p.siteWeb) {
+          doc.fillColor("#2563eb").fontSize(8).font("Helvetica")
+            .text(`Web : ${p.siteWeb}`, 54, y, { width: 495 });
+          y += 14;
+        }
+
+        // Horaires
+        if (p.horaires) {
+          doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+            .text(`Horaires : ${p.horaires}`, 54, y, { width: 495 });
+          y += 14;
+        }
+
+        // Tarifs
+        if (p.tarifs) {
+          doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+            .text(`Tarifs : ${p.tarifs}`, 54, y, { width: 495 });
+          y += 14;
+        }
+
+        // Notes
+        if (p.notes) {
+          doc.fillColor(GRAY).fontSize(8).font("Helvetica-Oblique")
+            .text(p.notes, 54, y, { width: 495 });
+          y += 14;
+        }
+
+        y = cardTop + cardH + 8;
+      }
+
+      y += 8; // Espace entre catégories
+    }
+
+    // ── Pied de page ─────────────────────────────────────────────────────────
+    const footerY = 802;
+    doc.rect(0, footerY, 595, 40).fill(NAVY);
+    doc.fillColor("white").fontSize(7).font("Helvetica")
+      .text(
+        `${orgNom}  —  Annuaire partenaires généré le ${new Date().toLocaleDateString("fr-FR")}  —  Document confidentiel`,
+        40, footerY + 12, { align: "center", width: 515 }
+      );
+
+    doc.end();
+  });
+}
