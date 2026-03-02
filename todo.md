@@ -476,3 +476,13 @@
 - [x] Envoi par email directement au prospect (bouton Email par RDV)
 - [x] Onglet calendrier pour noter rapidement les RDV (formulaire rapide)
 - [x] Synchronisation avec les KPI du dashboard (invalidation)
+
+## Notifications automatiques de rappel RDV
+
+- [x] Créer une table `rdv_notifications` pour tracker les rappels envoyés (éviter doublons)
+- [x] Créer une procédure tRPC `prospects.listNotifications` + `processReminders` + `scheduleRdvReminder`
+- [x] Créer un endpoint `/api/cron/rappel-rdv` + interval interne toutes les 15 min
+- [x] Template email de rappel : date, heure, type RDV, nom prospect, formation
+- [ ] Indicateur visuel dans l'onglet RDV (abandonné pour cette itération)
+- [ ] Configuration avancée des rappels (à faire ultérieurement)
+- [x] Tests vitest passés (87 tests, 0 erreur)

@@ -587,3 +587,18 @@ export const activityLog = mysqlTable("activity_log", {
 });
 export type ActivityLog = typeof activityLog.$inferSelect;
 export type InsertActivityLog = typeof activityLog.$inferInsert;
+
+// ─── Notifications de rappel RDV ────────────────────────────────────────────
+export const rdvNotifications = mysqlTable("rdv_notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  relanceId: int("relanceId").notNull().references(() => relanceHistory.id, { onDelete: "cascade" }),
+  prospectId: int("prospectId").notNull().references(() => prospects.id, { onDelete: "cascade" }),
+  type: varchar("type", { length: 32 }).notNull(), // "email", "sms"
+  status: varchar("status", { length: 32 }).notNull().default("pending"), // "pending", "sent", "failed", "cancelled"
+  scheduledFor: timestamp("scheduledFor").notNull(), // When the notification should be sent (24h before RDV)
+  sentAt: timestamp("sentAt"), // When it was actually sent
+  errorMessage: text("errorMessage"), // Error details if failed
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type RdvNotification = typeof rdvNotifications.$inferSelect;
+export type InsertRdvNotification = typeof rdvNotifications.$inferInsert;

@@ -43,6 +43,28 @@ async function startServer() {
       createContext,
     })
   );
+
+  // Cron endpoint for RDV reminders (called by external scheduler or internal interval)
+  app.get("/api/cron/rappel-rdv", async (_req, res) => {
+    try {
+      const { processRdvReminders } = await import("../rappelRdvService");
+      const result = await processRdvReminders();
+      res.json({ success: true, ...result });
+    } catch (error: any) {
+      console.error("[Cron] Erreur rappel RDV:", error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // Start internal reminder check interval (every 15 minutes)
+  setInterval(async () => {
+    try {
+      const { processRdvReminders } = await import("../rappelRdvService");
+      await processRdvReminders();
+    } catch (error) {
+      console.error("[Cron] Erreur auto rappel RDV:", error);
+    }
+  }, 15 * 60 * 1000); // Every 15 minutes
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

@@ -1,4 +1,4 @@
-import { eq, desc, like, or, and, isNull, isNotNull, sql, gte, lt } from "drizzle-orm";
+import { eq, desc, like, or, and, isNull, isNotNull, sql, gte, lt, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -30,6 +30,7 @@ import {
   documentTemplates, InsertDocumentTemplate, DocumentTemplate,
   relanceHistory, InsertRelanceHistory, RelanceHistory,
   activityLog, InsertActivityLog, ActivityLog,
+  rdvNotifications, InsertRdvNotification, RdvNotification,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1472,4 +1473,63 @@ export async function listActivityLogsByModule(module: string, limit = 50) {
     .where(eq(activityLog.module, module))
     .orderBy(desc(activityLog.createdAt))
     .limit(limit);
+}
+
+// ─── RDV Notifications (rappels automatiques) ───────────────────────────────
+
+export async function createRdvNotification(data: InsertRdvNotification) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(rdvNotifications).values(data).$returningId();
+  return result;
+}
+
+export async function getRdvNotificationByRelanceId(relanceId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(rdvNotifications).where(eq(rdvNotifications.relanceId, relanceId)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function getPendingRdvNotifications() {
+  const db = await getDb();
+  if (!db) return [];
+  const now = new Date();
+  return db.select().from(rdvNotifications)
+    .where(and(
+      eq(rdvNotifications.status, "pending"),
+      lte(rdvNotifications.scheduledFor, now)
+    ))
+    .orderBy(rdvNotifications.scheduledFor);
+}
+
+export async function updateRdvNotificationStatus(id: number, status: string, errorMessage?: string) {
+  const db = await getDb();
+  if (!db) return;
+  const updateData: Record<string, unknown> = { status };
+  if (status === "sent") updateData.sentAt = new Date();
+  if (errorMessage) updateData.errorMessage = errorMessage;
+  await db.update(rdvNotifications).set(updateData).where(eq(rdvNotifications.id, id));
+}
+
+export async function getNotificationsForProspect(prospectId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(rdvNotifications)
+    .where(eq(rdvNotifications.prospectId, prospectId))
+    .orderBy(desc(rdvNotifications.createdAt));
+}
+
+export async function getUpcomingRdvWithoutNotification() {
+  const db = await getDb();
+  if (!db) return [];
+  // Find relances with motif "rdv_prevu" that don't have a notification yet
+  // and whose date is in the future
+  const allRdvRelances = await db.select().from(relanceHistory)
+    .where(eq(relanceHistory.motif, "rdv_prevu"));
+  
+  const existingNotifRelanceIds = (await db.select({ relanceId: rdvNotifications.relanceId }).from(rdvNotifications))
+    .map(n => n.relanceId);
+  
+  return allRdvRelances.filter(r => !existingNotifRelanceIds.includes(r.id));
 }

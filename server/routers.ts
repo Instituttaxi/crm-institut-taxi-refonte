@@ -41,6 +41,8 @@ import { generateQualiopiDocument, DOC_TYPE_INFO, type QualiopiDocType, type Org
 import { iaChat, getIaSuggestions } from "./iaAssistant";
 import { storagePut } from "./storage";
 import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
+import { processRdvReminders, scheduleRdvNotifications } from "./rappelRdvService";
+import { getNotificationsForProspect, createRdvNotification, updateRdvNotificationStatus } from "./db";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -179,6 +181,43 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const { listRelancesByProspect } = await import("./db");
         return listRelancesByProspect(input.prospectId);
+      }),
+
+    // ── Notifications de rappel RDV ──
+    listNotifications: protectedProcedure
+      .input(z.object({ prospectId: z.number() }))
+      .query(async ({ input }) => {
+        return getNotificationsForProspect(input.prospectId);
+      }),
+
+    scheduleRdvReminder: protectedProcedure
+      .input(z.object({
+        relanceId: z.number(),
+        prospectId: z.number(),
+        scheduledFor: z.string(), // ISO date string
+      }))
+      .mutation(async ({ input }) => {
+        const result = await createRdvNotification({
+          relanceId: input.relanceId,
+          prospectId: input.prospectId,
+          type: "email",
+          status: "pending",
+          scheduledFor: new Date(input.scheduledFor),
+        });
+        return result;
+      }),
+
+    cancelRdvReminder: protectedProcedure
+      .input(z.object({ notificationId: z.number() }))
+      .mutation(async ({ input }) => {
+        await updateRdvNotificationStatus(input.notificationId, "cancelled");
+        return { success: true };
+      }),
+
+    // Trigger manual processing of RDV reminders
+    processReminders: protectedProcedure
+      .mutation(async () => {
+        return processRdvReminders();
       }),
 
     // Convertir un prospect en stagiaire et l'inscrire dans une session
