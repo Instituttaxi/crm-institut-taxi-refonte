@@ -34,6 +34,7 @@ import {
   updateSessionFlyer, getSessionFlyer,
   listDocumentTemplates, getDocumentTemplate, createDocumentTemplate, updateDocumentTemplate, deleteDocumentTemplate,
   listGeneratedDocuments, createGeneratedDocument, deleteGeneratedDocument, getGeneratedDocument,
+  getSessionsParSemaine, getRendezVousSemaine,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { generateQualiopiDocument, DOC_TYPE_INFO, type QualiopiDocType, type OrganismeData, type StagiaireData, type SessionData } from "./qualiopiDocService";
@@ -150,6 +151,34 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return getProspectById(input.id);
+      }),
+
+    // Relances
+    addRelance: protectedProcedure
+      .input(z.object({
+        prospectId: z.number(),
+        type: z.string(), // "telephone", "email", "sms", "courrier"
+        motif: z.string().optional(), // "documents_manquants", "financement", etc.
+        notes: z.string().optional(),
+        resultat: z.string().optional(), // "repondu", "pas_repondu", "messagerie", "rappeler"
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { addRelance } = await import("./db");
+        return addRelance({
+          prospectId: input.prospectId,
+          type: input.type,
+          motif: input.motif ?? null,
+          notes: input.notes ?? null,
+          resultat: input.resultat ?? null,
+          auteur: ctx.user.name || "Utilisateur",
+        });
+      }),
+
+    listRelances: protectedProcedure
+      .input(z.object({ prospectId: z.number() }))
+      .query(async ({ input }) => {
+        const { listRelancesByProspect } = await import("./db");
+        return listRelancesByProspect(input.prospectId);
       }),
 
     // Convertir un prospect en stagiaire et l'inscrire dans une session
@@ -335,6 +364,8 @@ export const appRouter = router({
     prospectsParStatut: protectedProcedure.query(async () => getProspectsParStatut()),
     stagiairesParFinancement: protectedProcedure.query(async () => getStagiairesParFinancement()),
     alertesRelances: protectedProcedure.query(async () => getProspectsSansRelance()),
+    sessionsParSemaine: protectedProcedure.query(async () => getSessionsParSemaine()),
+    rendezVousSemaine: protectedProcedure.query(async () => getRendezVousSemaine()),
   }),
 
   // ─── Sessions ────────────────────────────────────────────────────────
@@ -651,10 +682,37 @@ export const appRouter = router({
         bic: z.string().optional(),
         mentionsLegales: z.string().optional(),
         certifications: z.string().optional(),
+        agrementPrefectoral: z.string().optional(),
+        organismeCertificateur: z.string().optional(),
+        dateCertification: z.string().optional(),
+        dateValiditeCertification: z.string().optional(),
+        numeroCertificat: z.string().optional(),
+        qualiopiActif: z.boolean().optional(),
       }))
       .mutation(async ({ input }) => {
         await upsertOrganismeSettings(input);
         return { success: true };
+      }),
+    uploadFile: protectedProcedure
+      .input(z.object({
+        type: z.enum(["logo", "tampon", "signature"]),
+        fileBase64: z.string(),
+        fileName: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const buffer = Buffer.from(input.fileBase64, "base64");
+        const ext = input.fileName.split(".").pop() || "png";
+        const key = `organisme/${input.type}-${Date.now()}.${ext}`;
+        const { url } = await storagePut(key, buffer, input.mimeType);
+        // Update the corresponding field in organisme settings
+        const fieldMap: Record<string, string> = {
+          logo: "logoUrl",
+          tampon: "tamponsUrl",
+          signature: "signatureUrl",
+        };
+        await upsertOrganismeSettings({ [fieldMap[input.type]]: url });
+        return { url };
       }),
   }),
 
@@ -1308,9 +1366,25 @@ export const appRouter = router({
       .input(z.object({ userId: z.number() }))
       .mutation(async ({ ctx, input }) => {
         if (ctx.user.role !== "admin") throw new Error("Seul un admin peut supprimer un utilisateur");
-        if (ctx.user.id === input.userId) throw new Error("Vous ne pouvez pas vous supprimer vous-même");
+        if (ctx.user.id === input.userId) throw new Error("Vous ne pouvez pas vous supprimer vous-m\u00eame");
         await deleteUser(input.userId);
+        const { addActivityLog } = await import("./db");
+        await addActivityLog({ userId: ctx.user.id, userName: ctx.user.name || "Admin", action: "delete", module: "utilisateurs", entityId: input.userId, entityLabel: "Utilisateur supprim\u00e9" });
         return { success: true };
+      }),
+    // Journal d'activit\u00e9
+    activityLog: protectedProcedure
+      .input(z.object({ limit: z.number().optional(), offset: z.number().optional(), module: z.string().optional() }).optional())
+      .query(async ({ input }) => {
+        const { listActivityLogs, listActivityLogsByModule, countActivityLogs } = await import("./db");
+        const limit = input?.limit ?? 50;
+        const offset = input?.offset ?? 0;
+        if (input?.module) {
+          const logs = await listActivityLogsByModule(input.module, limit);
+          return { logs, total: logs.length };
+        }
+        const [logs, total] = await Promise.all([listActivityLogs(limit, offset), countActivityLogs()]);
+        return { logs, total };
       }),
   }),
 

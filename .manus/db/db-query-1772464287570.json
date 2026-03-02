@@ -1,0 +1,80 @@
+{
+  "query": "SELECT * FROM `__drizzle_migrations` ORDER BY created_at;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute SELECT * FROM `__drizzle_migrations` ORDER BY created_at;",
+  "rows": [
+    {
+      "id": "1",
+      "hash": "814a08e40d7fc2bcfd458759d18319198ca8ae394f2fa15617a78678e9c9c93b",
+      "created_at": "1772312640358"
+    },
+    {
+      "id": "2000001",
+      "hash": "e91fcfad30a861600c94e93651473233a1f5fd6df5b41cca5e1167def25e4cfa",
+      "created_at": "1772315507264"
+    },
+    {
+      "id": "2000002",
+      "hash": "88a50f470ed17689b6c9f4770cb8c0f6a02a45c274cf295c05424b52fe3fe757",
+      "created_at": "1772316080330"
+    },
+    {
+      "id": "2030001",
+      "hash": "9f175215ef88eaf8d101dd953b0b6099dcde4ca9edd7f52ee8212c4c7338881a",
+      "created_at": "1772320594284"
+    },
+    {
+      "id": "2652289",
+      "hash": "2848f23ed85aa927c90504e06cf44c51772e9c723a584dba6cddb107b4a9535a",
+      "created_at": "1772353192111"
+    },
+    {
+      "id": "2652290",
+      "hash": "fbceb6e0ebc1dfae98ad40b284ca90e0f37b3a05d2826d82a889d4bb0800c4f1",
+      "created_at": "1772354171089"
+    },
+    {
+      "id": "3437244",
+      "hash": "61672ba2f07244329c0ca5d01ff3a4af487df0f4ac40cbedfbac41d140a6732b",
+      "created_at": "1772355810462"
+    },
+    {
+      "id": "3437245",
+      "hash": "0ac1572e41166f9c2cf7401170e641bcaa7b29fb83af4fc5437cb5fc53b9a03d",
+      "created_at": "1772356641805"
+    },
+    {
+      "id": "3467244",
+      "hash": "354a0f25cb07e8c9c552b65fae8625cc7d4524babb7ac19dccda474d939f0fc0",
+      "created_at": "1772358203744"
+    },
+    {
+      "id": "3654022",
+      "hash": "51102f8c2eb26acbe39b2eba1f62bdf7045fc3319d922c0ead1e1ffeef69cca3",
+      "created_at": "1772359707066"
+    },
+    {
+      "id": "3654023",
+      "hash": "1c6c7dbf266857d00b8d90e2e9110cb8d17b0d3b21be448bf1e3eecf14d12d15",
+      "created_at": "1772360142346"
+    },
+    {
+      "id": "3654024",
+      "hash": "0ee5a1f0dda04636d7cc6cd7310f0fa750218c4874c240374f376cbda4a0e8f4",
+      "created_at": "1772360920708"
+    },
+    {
+      "id": "3654025",
+      "hash": "10ad621f4d7fc21ce080208254b6f4997491116d4cfd69419bbd3f38d5cb8215",
+      "created_at": "1772361637191"
+    },
+    {
+      "id": "3654026",
+      "hash": "0013d4eca4cddea566d0282b6b6759549c53fa312a143b9e2569cdf851281b36",
+      "created_at": "1772362205223"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\thash\tcreated_at\n1\t814a08e40d7fc2bcfd458759d18319198ca8ae394f2fa15617a78678e9c9c93b\t1772312640358\n2000001\te91fcfad30a861600c94e93651473233a1f5fd6df5b41cca5e1167def25e4cfa\t1772315507264\n2000002\t88a50f470ed17689b6c9f4770cb8c0f6a02a45c274cf295c05424b52fe3fe757\t1772316080330\n2030001\t9f175215ef88eaf8d101dd953b0b6099dcde4ca9edd7f52ee8212c4c7338881a\t1772320594284\n2652289\t2848f23ed85aa927c90504e06cf44c51772e9c723a584dba6cddb107b4a9535a\t1772353192111\n2652290\tfbceb6e0ebc1dfae98ad40b284ca90e0f37b3a05d2826d82a889d4bb0800c4f1\t1772354171089\n3437244\t61672ba2f07244329c0ca5d01ff3a4af487df0f4ac40cbedfbac41d140a6732b\t1772355810462\n3437245\t0ac1572e41166f9c2cf7401170e641bcaa7b29fb83af4fc5437cb5fc53b9a03d\t1772356641805\n3467244\t354a0f25cb07e8c9c552b65fae8625cc7d4524babb7ac19dccda474d939f0fc0\t1772358203744\n3654022\t51102f8c2eb26acbe39b2eba1f62bdf7045fc3319d922c0ead1e1ffeef69cca3\t1772359707066\n3654023\t1c6c7dbf266857d00b8d90e2e9110cb8d17b0d3b21be448bf1e3eecf14d12d15\t1772360142346\n3654024\t0ee5a1f0dda04636d7cc6cd7310f0fa750218c4874c240374f376cbda4a0e8f4\t1772360920708\n3654025\t10ad621f4d7fc21ce080208254b6f4997491116d4cfd69419bbd3f38d5cb8215\t1772361637191\n3654026\t0013d4eca4cddea566d0282b6b6759549c53fa312a143b9e2569cdf851281b36\t1772362205223\n",
+  "stderr": "",
+  "execution_time_ms": 125
+}

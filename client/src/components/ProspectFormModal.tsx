@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { Prospect } from "./ProspectSlideOver";
 import CityAutocomplete from "./CityAutocomplete";
 
-const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Autre"];
+const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
 const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
 const COMMERCIAUX = ["Institut Admin", "Zaineb GHADGHADI", "Lynda ABDAT"];
 const PRIORITES = [

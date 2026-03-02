@@ -354,3 +354,93 @@
 - [x] Diagnostiquer pourquoi la page Utilisateurs est vide (c'était un PlaceholderPage)
 - [x] Créer la vraie page Utilisateurs avec gestion des comptes, rôles, KPI, recherche
 - [x] Remplacer le PlaceholderPage par le composant Utilisateurs dans App.tsx
+
+## Phase 39 — CAHIER DES CHARGES CORRECTIF
+
+### BLOC 1 — Onglet Organisme
+- [ ] Corriger la sauvegarde (bouton Enregistrer → persistance en BDD + message confirmation) — PRIORITAIRE
+- [ ] Ajouter champ NDA (Numéro Déclaration d'Activité) obligatoire
+- [ ] Ajouter champ Numéro d'agrément préfectoral
+- [ ] Ajouter champs Certification Qualiopi (organisme certificateur, date certification, date validité)
+- [ ] Ajouter upload logo entreprise (PNG/JPG) avec affichage sur documents
+- [ ] Ajouter upload tampon/cachet (PNG fond transparent)
+- [ ] Ajouter upload signature dirigeant
+- [ ] Injection automatique de toutes les infos organisme dans les documents générés
+
+### BLOC 2 — Dashboard
+- [ ] Supprimer KPI "Stagiaires par financement"
+- [ ] Ajouter graphique évolutif des sessions (créées, planifiées, en cours, clôturées)
+- [ ] Ajouter sélecteur de période global (Journalier / Hebdomadaire / Mensuel) avec flèches navigation
+- [ ] Tous KPI recalculés selon la période sélectionnée
+- [ ] KPI cliquables → navigation directe vers la page correspondante
+- [ ] Corriger camembert "Prospects par statut" → mise à jour dynamique temps réel
+- [ ] Corriger "Activités récentes" → rediriger vers dernière action (pas fiche générique)
+- [ ] Remplacer "Accès rapide" par "Rendez-vous prévus" (semaine en cours)
+
+### BLOC 3 — Module Prospect
+- [ ] Ajouter sources manquantes : Appel téléphonique, Passage spontané, Recommandation client, Partenaire
+- [ ] Corriger IA : recalcul dynamique basé sur données réelles (formation, objectif, infos saisies)
+- [ ] Si IA non fonctionnelle → la désactiver temporairement
+- [ ] Corriger sauvegarde modifications prospect (téléphone, statut, infos générales)
+- [ ] Synchronisation statut prospect ↔ session (annulation inscription → recalcul statut prospect)
+- [ ] Mise à jour KPI en temps réel à chaque changement de statut
+- [ ] Persistance données IA (autosave ou alerte avant quitter page)
+
+### BLOC 4 — Relances prospect adaptatives
+- [ ] Créer système de relance documents manquants (cocher les docs manquants → email auto)
+- [ ] Créer relance financement (CPF, OPCO, devis)
+- [ ] Créer relance mise à jour dossier
+- [ ] Personnalisation automatique des emails (nom, prénom, formation, session, organisme)
+- [ ] Suivi des relances dans fiche prospect (nombre, date, type, statut répondu/non)
+- [ ] Impact dashboard (KPI relances du jour, activités récentes)
+- [ ] Prévoir structure automatisation J+3, J+7
+
+### BLOC 5 — Gestion utilisateurs & droits d'accès
+- [ ] Création d'utilisateurs (nom, prénom, email, téléphone, rôle, mot de passe initial)
+- [ ] Modification profil administrateur (infos, email, mot de passe, nom affiché)
+- [ ] Gestion des rôles paramétrables (admin, responsable péda, commercial, assistant, lecture seule)
+- [ ] Restriction fine des permissions par module (lecture/création/modification/suppression)
+- [ ] Journal d'activité (traçabilité des actions utilisateurs)
+- [ ] Sécurité login (réinitialisation mdp, déconnexion auto après inactivité)
+
+## PROMPTCORRECTIF — Bloc 1 : Onglet Organisme
+
+- [x] Sauvegarde fonctionnelle : connecter la page Organisme à tRPC (organisme.get + organisme.update)
+- [x] Message de confirmation "Modifications enregistrées avec succès"
+- [x] Champs administratifs : NDA, agrément préfectoral (nouveaux champs en DB)
+- [x] Certification Qualiopi : organisme certificateur, date certification, date validité, numéro certificat
+- [x] Identité visuelle : upload logo (PNG/JPG) avec sauvegarde S3
+- [x] Identité visuelle : upload tampon (PNG fond transparent)
+- [x] Identité visuelle : upload signature dirigeant
+- [x] Structure en 3 sections : A. Infos admin, B. Certification, C. Identité visuelle
+- [ ] Injection automatique dans les documents PDF générés
+
+## PROMPTCORRECTIF — Bloc 2 : Dashboard
+
+- [x] Supprimer KPI "Stagiaires par financement"
+- [x] Ajouter graphique évolutif des sessions (hebdomadaire)
+- [x] Sélecteur de période global (Journalier / Hebdomadaire / Mensuel) avec flèches navigation
+- [x] KPI cliquables → navigation directe vers pages filtrées
+- [x] Correction activités récentes → redirection vers dernière action
+- [x] Correction camembert prospects par statut → dynamique temps réel
+- [x] Remplacer "Accès rapide" par "Rendez-vous prévus" (semaine en cours)
+
+## PROMPTCORRECTIF — Bloc 3 : Module Prospect
+
+- [x] Ajouter sources manquantes : Appel téléphonique, Passage spontané, Recommandation client, Partenaire
+- [x] Correction analyse IA : recalcul dynamique basé sur statut, relances, source
+- [x] Correction sauvegarde modifications prospect (statut, notes via tRPC)
+- [x] Synchronisation statut Prospect ↔ Dashboard (invalidation KPI en temps réel)
+- [x] Mise à jour KPI en temps réel après changement statut (invalidation dashboard)
+
+## PROMPTCORRECTIF — Bloc 4 : IA Copilote + Relances
+
+- [x] Persistance données IA : historique déjà persisté en DB (addIaConversation)
+- [x] Relances adaptatives : formulaire avec type, motif (documents manquants, financement, etc.), résultat
+- [x] Personnalisation auto des mails (nom, prénom, formation, session, organisme) via DossierSendPanel
+- [x] Suivi relances dans fiche prospect : onglet Historique avec CRUD complet (table relance_history)
+
+## PROMPTCORRECTIF — Bloc 5 : Gestion Utilisateurs & Droits
+
+- [x] Améliorer la page Utilisateurs (modification profil admin, gestion rôles)
+- [x] Journal d'activité (table activity_log, onglet dédié avec historique)

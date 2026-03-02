@@ -189,6 +189,12 @@ export const organismeSettings = mysqlTable("organisme_settings", {
   bic: varchar("bic", { length: 20 }),
   mentionsLegales: text("mentionsLegales"),
   certifications: text("certifications"), // JSON array
+  agrementPrefectoral: varchar("agrementPrefectoral", { length: 100 }),
+  organismeCertificateur: varchar("organismeCertificateur", { length: 255 }),
+  dateCertification: varchar("dateCertification", { length: 20 }),
+  dateValiditeCertification: varchar("dateValiditeCertification", { length: 20 }),
+  numeroCertificat: varchar("numeroCertificat", { length: 100 }),
+  qualiopiActif: boolean("qualiopiActif").default(false),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
@@ -547,3 +553,37 @@ export const prospectDocuments = mysqlTable("prospect_documents", {
 });
 export type ProspectDocument = typeof prospectDocuments.$inferSelect;
 export type InsertProspectDocument = typeof prospectDocuments.$inferInsert;
+
+
+// ─── Historique des Relances ────────────────────────────────────────────────
+
+export const relanceHistory = mysqlTable("relance_history", {
+  id: int("id").autoincrement().primaryKey(),
+  prospectId: int("prospectId").notNull().references(() => prospects.id, { onDelete: "cascade" }),
+  type: varchar("type", { length: 64 }).notNull(), // "telephone", "email", "sms", "courrier"
+  motif: varchar("motif", { length: 200 }), // "documents_manquants", "financement", "relance_standard", "mise_a_jour_dossier"
+  notes: text("notes"),
+  resultat: varchar("resultat", { length: 64 }), // "repondu", "pas_repondu", "messagerie", "rappeler"
+  auteur: varchar("auteur", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type RelanceHistory = typeof relanceHistory.$inferSelect;
+export type InsertRelanceHistory = typeof relanceHistory.$inferInsert;
+
+
+// ─── Journal d'activité (audit log) ─────────────────────────────────────────
+
+export const activityLog = mysqlTable("activity_log", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
+  userName: varchar("userName", { length: 128 }),
+  action: varchar("action", { length: 64 }).notNull(), // "create", "update", "delete", "login", "logout"
+  module: varchar("module", { length: 64 }).notNull(), // "prospects", "stagiaires", "sessions", "factures", "organisme", "utilisateurs"
+  entityId: int("entityId"),
+  entityLabel: varchar("entityLabel", { length: 256 }),
+  details: text("details"),
+  ipAddress: varchar("ipAddress", { length: 64 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ActivityLog = typeof activityLog.$inferSelect;
+export type InsertActivityLog = typeof activityLog.$inferInsert;

@@ -49,10 +49,23 @@ interface ProspectSlideOverProps {
   onSendDossier?: (prospect: Prospect) => void;
 }
 
-const historique = [
-  { date: "28/02/2026", action: "Prospect créé", auteur: "Institut Admin" },
-  { date: "27/02/2026", action: "Relance téléphonique effectuée", auteur: "Institut Admin" },
-  { date: "26/02/2026", action: "Email de présentation envoyé", auteur: "Institut Admin" },
+const relanceTypes = [
+  { value: "telephone", label: "Téléphone", icon: Phone },
+  { value: "email", label: "Email", icon: Mail },
+  { value: "sms", label: "SMS", icon: MessageSquare },
+];
+const relanceMotifs = [
+  { value: "relance_standard", label: "Relance standard" },
+  { value: "documents_manquants", label: "Documents manquants" },
+  { value: "financement", label: "Financement" },
+  { value: "mise_a_jour_dossier", label: "Mise à jour dossier" },
+  { value: "inscription", label: "Inscription" },
+];
+const relanceResultats = [
+  { value: "repondu", label: "Répondu" },
+  { value: "pas_repondu", label: "Pas répondu" },
+  { value: "messagerie", label: "Messagerie" },
+  { value: "rappeler", label: "Rappeler" },
 ];
 
 export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpdate, onSendDossier }: ProspectSlideOverProps) {
@@ -95,6 +108,29 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const [customFields, setCustomFields] = useState<{ key: string; label: string; value: string }[]>(
     prospect?.customFields || []
   );
+
+  // Mutation for full prospect update (phone, email, notes, etc.)
+  const updateMutation = trpc.prospects.update.useMutation({
+    onSuccess: () => {
+      utils.prospects.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      utils.dashboard.prospectsParStatut.invalidate();
+      utils.dashboard.alertesRelances.invalidate();
+      toast.success("Prospect mis \u00e0 jour avec succ\u00e8s");
+    },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+
+  // Mutation for status change specifically
+  const updateStatusMutation = trpc.prospects.updateStatus.useMutation({
+    onSuccess: () => {
+      utils.prospects.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      utils.dashboard.prospectsParStatut.invalidate();
+      utils.dashboard.alertesRelances.invalidate();
+    },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
 
   if (!prospect) return null;
 
@@ -147,7 +183,12 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
               {statusOptions.map(s => (
                 <button
                   key={s.value}
-                  onClick={() => { setEditingStatus(false); toast.success(`Statut mis à jour : ${s.value}`); }}
+                  onClick={() => {
+                    setEditingStatus(false);
+                    updateStatusMutation.mutate({ id: prospect!.id, statut: s.value });
+                    toast.success(`Statut mis \u00e0 jour : ${s.value}`);
+                    onUpdate?.({ ...prospect!, status: s.value });
+                  }}
                   className="px-2.5 py-1 rounded-full text-xs font-semibold transition-all"
                   style={{ backgroundColor: s.bg, color: s.color }}
                 >
@@ -342,7 +383,10 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
                     placeholder="Ajouter une note..."
                   />
                   <button
-                    onClick={() => { setEditingNote(false); toast.success("Note sauvegardée"); }}
+                    onClick={() => {
+                      updateMutation.mutate({ id: prospect!.id, data: { notes: note } });
+                      setEditingNote(false);
+                    }}
                     className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"
                     style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
                   >
@@ -428,60 +472,12 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
         )}
 
         {activeTab === "historique" && (
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Historique des actions</h4>
-            {historique.map((h, i) => (
-              <div key={i} className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <div className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ backgroundColor: "var(--brand-navy)" }} />
-                  {i < historique.length - 1 && <div className="w-px flex-1 mt-1" style={{ backgroundColor: "var(--border)" }} />}
-                </div>
-                <div className="pb-3 flex-1">
-                  <div className="text-sm font-medium text-foreground">{h.action}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{h.date} · {h.auteur}</div>
-                </div>
-              </div>
-            ))}
-            <button
-              className="w-full py-2 text-xs font-medium rounded-lg border border-dashed transition-colors"
-              style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
-              onClick={() => toast.info("Ajout d'action — bientôt disponible")}
-            >
-              + Ajouter une action
-            </button>
-          </div>
+          <RelanceHistoryTab prospect={prospect} />
         )}
 
         {activeTab === "ia" && (
-          <div className="space-y-4">
-            <div
-              className="rounded-xl p-4"
-              style={{ backgroundColor: "oklch(0.96 0.04 240)", borderLeft: "3px solid oklch(0.55 0.15 240)" }}
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-4 h-4" style={{ color: "oklch(0.55 0.15 240)" }} />
-                <span className="text-xs font-semibold" style={{ color: "oklch(0.40 0.15 240)" }}>Analyse IA</span>
-              </div>
-              <p className="text-sm text-foreground">
-                Ce prospect montre un intérêt fort avec {prospect.nbRelances ?? 0} relance(s). 
-                Source : {prospect.source}. Recommandation : proposer un RDV téléphonique dans les 48h.
-              </p>
-            </div>
-            <div className="space-y-2">
-              {[
-                "Probabilité de conversion : 72%",
-                "Meilleur moment de contact : Mardi-Mercredi matin",
-                "Formation recommandée : Initiale Taxi",
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-2 p-3 bg-muted/40 rounded-lg">
-                  <TrendingUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--brand-gold)" }} />
-                  <span className="text-sm text-foreground">{item}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+          <IaAnalysisTab prospect={prospect} />
+        )}      </div>
 
       {/* Modal de génération de documents après inscription */}
       {showDocGenAfterInscription && (
@@ -559,6 +555,265 @@ const DOCUMENTS_REQUIS = [
   "Casier judiciaire (bulletin n°3)",
   "RIB",
 ];
+
+function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
+  const utils = trpc.useUtils();
+  const { data: relances = [], isLoading } = trpc.prospects.listRelances.useQuery(
+    { prospectId: prospect.id },
+    { enabled: !!prospect.id }
+  );
+  const addRelanceMutation = trpc.prospects.addRelance.useMutation({
+    onSuccess: () => {
+      utils.prospects.listRelances.invalidate({ prospectId: prospect.id });
+      utils.prospects.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      toast.success("Relance enregistrée");
+      setShowForm(false);
+      setFormType("telephone");
+      setFormMotif("relance_standard");
+      setFormNotes("");
+      setFormResultat("");
+    },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+
+  const [showForm, setShowForm] = useState(false);
+  const [formType, setFormType] = useState("telephone");
+  const [formMotif, setFormMotif] = useState("relance_standard");
+  const [formNotes, setFormNotes] = useState("");
+  const [formResultat, setFormResultat] = useState("");
+
+  const handleSubmit = () => {
+    addRelanceMutation.mutate({
+      prospectId: prospect.id,
+      type: formType,
+      motif: formMotif,
+      notes: formNotes || undefined,
+      resultat: formResultat || undefined,
+    });
+  };
+
+  const typeIcons: Record<string, string> = {
+    telephone: "📞", email: "📧", sms: "📱", courrier: "📨",
+  };
+  const resultatColors: Record<string, { color: string; bg: string }> = {
+    repondu: { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+    pas_repondu: { color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.04 25)" },
+    messagerie: { color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+    rappeler: { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Historique des relances</h4>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"
+          style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+        >
+          <Plus className="w-3 h-3" /> Nouvelle relance
+        </button>
+      </div>
+
+      {/* Formulaire d'ajout */}
+      {showForm && (
+        <div className="bg-muted/40 rounded-xl p-4 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+              <select
+                value={formType}
+                onChange={e => setFormType(e.target.value)}
+                className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background"
+                style={{ borderColor: "var(--border)" }}
+              >
+                {relanceTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Motif</label>
+              <select
+                value={formMotif}
+                onChange={e => setFormMotif(e.target.value)}
+                className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background"
+                style={{ borderColor: "var(--border)" }}
+              >
+                {relanceMotifs.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Résultat</label>
+            <select
+              value={formResultat}
+              onChange={e => setFormResultat(e.target.value)}
+              className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <option value="">-- Sélectionner --</option>
+              {relanceResultats.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+            <textarea
+              value={formNotes}
+              onChange={e => setFormNotes(e.target.value)}
+              rows={2}
+              className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background resize-none"
+              style={{ borderColor: "var(--border)" }}
+              placeholder="Détails de la relance..."
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={handleSubmit}
+              disabled={addRelanceMutation.isPending}
+              className="flex-1 py-1.5 text-xs font-semibold rounded-lg"
+              style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+            >
+              {addRelanceMutation.isPending ? "Enregistrement..." : "Enregistrer la relance"}
+            </button>
+            <button
+              onClick={() => setShowForm(false)}
+              className="px-3 py-1.5 text-xs rounded-lg border"
+              style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Liste des relances */}
+      {isLoading ? (
+        <div className="text-center py-4">
+          <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground rounded-full animate-spin mx-auto" />
+        </div>
+      ) : relances.length === 0 ? (
+        <div className="text-center py-8">
+          <Clock className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+          <p className="text-xs text-muted-foreground">Aucune relance enregistrée</p>
+          <p className="text-xs text-muted-foreground mt-1">Cliquez sur "Nouvelle relance" pour en ajouter une.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {relances.map((r: any, i: number) => {
+            const rCfg = resultatColors[r.resultat] || { color: "var(--muted-foreground)", bg: "var(--muted)" };
+            return (
+              <div key={r.id || i} className="flex gap-3">
+                <div className="flex flex-col items-center">
+                  <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                    {typeIcons[r.type] || "📞"}
+                  </div>
+                  {i < relances.length - 1 && <div className="w-px flex-1 mt-1" style={{ backgroundColor: "var(--border)" }} />}
+                </div>
+                <div className="pb-3 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-foreground capitalize">{r.type}</span>
+                    {r.motif && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                        {relanceMotifs.find(m => m.value === r.motif)?.label || r.motif}
+                      </span>
+                    )}
+                    {r.resultat && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold" style={{ backgroundColor: rCfg.bg, color: rCfg.color }}>
+                        {relanceResultats.find(x => x.value === r.resultat)?.label || r.resultat}
+                      </span>
+                    )}
+                  </div>
+                  {r.notes && <p className="text-xs text-muted-foreground mt-0.5">{r.notes}</p>}
+                  <div className="text-[10px] text-muted-foreground mt-1">
+                    {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    {r.auteur && ` \u00b7 ${r.auteur}`}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IaAnalysisTab({ prospect }: { prospect: Prospect }) {
+  // Dynamic analysis based on actual prospect data
+  const nbRelances = prospect.nbRelances ?? 0;
+  const status = prospect.status;
+  const source = prospect.source;
+  const formation = prospect.formation || "Non définie";
+
+  // Dynamic conversion probability based on status progression
+  const conversionMap: Record<string, number> = {
+    "Nouveau": 25, "Contacté": 40, "Intéressé": 60, "Accord verbal": 75,
+    "Docs en attente": 80, "Docs reçus": 90, "Inscrit": 100, "Perdu": 5, "Silencieux": 15,
+  };
+  const conversionProb = conversionMap[status] ?? 30;
+
+  // Dynamic recommendation based on status
+  const recommendations: Record<string, string> = {
+    "Nouveau": "Contacter rapidement ce prospect dans les 24h. Un appel téléphonique est recommandé pour qualifier le besoin.",
+    "Contacté": `Relancer dans 48h si pas de réponse. ${nbRelances > 2 ? "Attention : déjà " + nbRelances + " relances, envisager un repositionnement." : "Proposer un RDV pour présenter la formation."} `,
+    "Intéressé": "Le prospect est intéressé ! Envoyer le programme de formation et la liste des documents requis.",
+    "Accord verbal": "Accord verbal obtenu. Envoyer le dossier d'inscription complet et fixer une date limite de retour.",
+    "Docs en attente": "Documents en attente. Relancer pour obtenir les pièces manquantes. Vérifier la complétude du dossier.",
+    "Docs reçus": "Dossier complet ! Procéder à l'inscription en session et générer les documents Qualiopi.",
+    "Inscrit": "Prospect converti en stagiaire. Suivi pédagogique en cours.",
+    "Perdu": `Prospect perdu après ${nbRelances} relance(s). Archiver ou tenter une dernière approche différente.`,
+    "Silencieux": "Aucune réponse depuis plusieurs relances. Tenter un contact par un autre canal (SMS, email).",
+  };
+  const recommendation = recommendations[status] ?? "Analyser le profil du prospect et définir une stratégie de contact.";
+
+  // Dynamic insights
+  const insights = [
+    `Probabilité de conversion : ${conversionProb}%`,
+    `Formation souhaitée : ${formation}`,
+    `Source d'acquisition : ${source}`,
+    nbRelances > 0 ? `${nbRelances} relance(s) effectuée(s)` : "Aucune relance effectuée",
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl p-4" style={{ backgroundColor: "oklch(0.96 0.04 240)", borderLeft: "3px solid oklch(0.55 0.15 240)" }}>
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles className="w-4 h-4" style={{ color: "oklch(0.55 0.15 240)" }} />
+          <span className="text-xs font-semibold" style={{ color: "oklch(0.40 0.15 240)" }}>Analyse IA</span>
+        </div>
+        <p className="text-sm text-foreground">{recommendation}</p>
+      </div>
+
+      {/* Conversion gauge */}
+      <div className="bg-muted/40 rounded-xl p-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold text-muted-foreground">Score de conversion</span>
+          <span className="text-sm font-bold" style={{ color: conversionProb >= 70 ? "oklch(0.40 0.15 145)" : conversionProb >= 40 ? "oklch(0.50 0.17 70)" : "oklch(0.45 0.20 25)" }}>
+            {conversionProb}%
+          </span>
+        </div>
+        <div className="w-full h-2 rounded-full" style={{ backgroundColor: "var(--border)" }}>
+          <div
+            className="h-2 rounded-full transition-all"
+            style={{
+              width: `${conversionProb}%`,
+              backgroundColor: conversionProb >= 70 ? "oklch(0.50 0.15 145)" : conversionProb >= 40 ? "oklch(0.60 0.17 70)" : "oklch(0.55 0.20 25)",
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        {insights.map((item, i) => (
+          <div key={i} className="flex items-center gap-2 p-3 bg-muted/40 rounded-lg">
+            <TrendingUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--brand-gold)" }} />
+            <span className="text-sm text-foreground">{item}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: () => void }) {
   const [selectedDocs, setSelectedDocs] = useState<string[]>(DOCUMENTS_REQUIS.slice());

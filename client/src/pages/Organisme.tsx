@@ -1,27 +1,229 @@
-import { Building2, MapPin, Phone, Mail, Globe, Award, FileCheck, Edit3, Save } from "lucide-react";
-import { useState } from "react";
+import {
+  Building2, MapPin, Phone, Mail, Globe, Award, FileCheck, Save, Upload,
+  Shield, Calendar, Hash, Image, Stamp, PenTool, Loader2, Trash2, Eye,
+  CheckCircle2, AlertCircle, CreditCard, FileText
+} from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
-const orgData = {
-  nom: "Institut Taxi",
-  siret: "123 456 789 00012",
-  nda: "11 92 12345 92",
-  adresse: "Gennevilliers, Hauts-de-Seine (92)",
-  telephone: "01 XX XX XX XX",
-  email: "contact@institut-taxi.fr",
-  site: "www.institut-taxi.fr",
-  certifications: ["Qualiopi", "Agrément Préfectoral", "RNCP"],
-  formations: ["Initiale Taxi", "Initiale VTC", "FCO Taxi", "FCO VTC", "Passerelle Taxi→VTC"],
-};
+type FileUploadType = "logo" | "tampon" | "signature";
+
+function FileUploadCard({
+  type,
+  label,
+  icon: Icon,
+  currentUrl,
+  onUpload,
+  onRemove,
+  uploading,
+}: {
+  type: FileUploadType;
+  label: string;
+  icon: React.ElementType;
+  currentUrl: string | null | undefined;
+  onUpload: (type: FileUploadType, file: File) => void;
+  onRemove: (type: FileUploadType) => void;
+  uploading: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Veuillez sélectionner un fichier image (PNG, JPG)");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Le fichier ne doit pas dépasser 5 Mo");
+      return;
+    }
+    onUpload(type, file);
+    e.target.value = "";
+  };
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-4" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
+      <div className="flex items-center gap-2 mb-3">
+        <Icon className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+        <span className="text-sm font-semibold text-foreground">{label}</span>
+      </div>
+      {currentUrl ? (
+        <div className="space-y-3">
+          <div className="relative rounded-lg overflow-hidden border border-border bg-muted/30" style={{ minHeight: "80px" }}>
+            <img
+              src={currentUrl}
+              alt={label}
+              className="w-full h-auto max-h-32 object-contain p-2"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 gap-1.5 text-xs"
+              onClick={() => inputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+              Remplacer
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs text-destructive hover:text-destructive"
+              onClick={() => onRemove(type)}
+              disabled={uploading}
+            >
+              <Trash2 className="w-3 h-3" />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading}
+          className="w-full border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center gap-2 hover:border-muted-foreground/50 transition-colors cursor-pointer"
+        >
+          {uploading ? (
+            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          ) : (
+            <Upload className="w-6 h-6 text-muted-foreground" />
+          )}
+          <span className="text-xs text-muted-foreground">
+            {uploading ? "Upload en cours..." : "Cliquer pour uploader"}
+          </span>
+          <span className="text-[10px] text-muted-foreground/70">PNG, JPG — max 5 Mo</span>
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/jpg"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+    </div>
+  );
+}
 
 export default function Organisme() {
-  const [editing, setEditing] = useState(false);
+  const utils = trpc.useUtils();
+  const { data: orgData, isLoading } = trpc.organisme.get.useQuery();
+  const updateMutation = trpc.organisme.update.useMutation({
+    onSuccess: () => {
+      utils.organisme.get.invalidate();
+      toast.success("Modifications enregistrées avec succès", {
+        icon: <CheckCircle2 className="w-4 h-4 text-green-500" />,
+      });
+    },
+    onError: (err) => {
+      toast.error("Erreur lors de la sauvegarde : " + err.message);
+    },
+  });
+  const uploadMutation = trpc.organisme.uploadFile.useMutation({
+    onSuccess: () => {
+      utils.organisme.get.invalidate();
+      toast.success("Fichier uploadé avec succès");
+    },
+    onError: (err) => {
+      toast.error("Erreur upload : " + err.message);
+    },
+  });
+
+  // Form state
+  const [form, setForm] = useState({
+    nom: "",
+    siret: "",
+    nda: "",
+    agrementPrefectoral: "",
+    adresse: "",
+    codePostal: "",
+    ville: "",
+    telephone: "",
+    email: "",
+    siteWeb: "",
+    tvaIntracommunautaire: "",
+    iban: "",
+    bic: "",
+    mentionsLegales: "",
+    // Certification Qualiopi
+    qualiopiActif: false,
+    organismeCertificateur: "",
+    dateCertification: "",
+    dateValiditeCertification: "",
+    numeroCertificat: "",
+  });
+
+  // Sync form with loaded data
+  useEffect(() => {
+    if (orgData) {
+      setForm({
+        nom: orgData.nom ?? "",
+        siret: orgData.siret ?? "",
+        nda: orgData.nda ?? "",
+        agrementPrefectoral: (orgData as any).agrementPrefectoral ?? "",
+        adresse: orgData.adresse ?? "",
+        codePostal: orgData.codePostal ?? "",
+        ville: orgData.ville ?? "",
+        telephone: orgData.telephone ?? "",
+        email: orgData.email ?? "",
+        siteWeb: orgData.siteWeb ?? "",
+        tvaIntracommunautaire: orgData.tvaIntracommunautaire ?? "",
+        iban: orgData.iban ?? "",
+        bic: orgData.bic ?? "",
+        mentionsLegales: orgData.mentionsLegales ?? "",
+        qualiopiActif: (orgData as any).qualiopiActif ?? false,
+        organismeCertificateur: (orgData as any).organismeCertificateur ?? "",
+        dateCertification: (orgData as any).dateCertification ?? "",
+        dateValiditeCertification: (orgData as any).dateValiditeCertification ?? "",
+        numeroCertificat: (orgData as any).numeroCertificat ?? "",
+      });
+    }
+  }, [orgData]);
+
+  const handleChange = (field: string, value: string | boolean) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSave = () => {
-    setEditing(false);
-    toast.success("Informations sauvegardées");
+    updateMutation.mutate(form);
   };
+
+  const handleFileUpload = useCallback(async (type: FileUploadType, file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = (reader.result as string).split(",")[1];
+      uploadMutation.mutate({
+        type,
+        fileBase64: base64,
+        fileName: file.name,
+        mimeType: file.type,
+      });
+    };
+    reader.readAsDataURL(file);
+  }, [uploadMutation]);
+
+  const handleFileRemove = useCallback((type: FileUploadType) => {
+    const fieldMap: Record<FileUploadType, string> = {
+      logo: "logoUrl",
+      tampon: "tamponsUrl",
+      signature: "signatureUrl",
+    };
+    updateMutation.mutate({ [fieldMap[type]]: "" } as any);
+  }, [updateMutation]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const inputClass = "w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all";
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -33,121 +235,344 @@ export default function Organisme() {
           </div>
           <div>
             <h1 className="text-base sm:text-xl font-bold text-foreground">Mon Organisme</h1>
-            <p className="text-xs text-muted-foreground">Informations de votre centre de formation</p>
+            <p className="text-xs text-muted-foreground">Informations administratives, certification et identité visuelle</p>
           </div>
         </div>
-        {editing ? (
-          <Button onClick={handleSave} className="gap-2 text-sm" style={{ backgroundColor: "var(--color-success)", color: "white" }}>
-            <Save className="w-4 h-4" /> Sauvegarder
-          </Button>
-        ) : (
-          <Button onClick={() => setEditing(true)} variant="outline" className="gap-2 text-sm">
-            <Edit3 className="w-4 h-4" /> Modifier
-          </Button>
-        )}
+        <Button
+          onClick={handleSave}
+          disabled={updateMutation.isPending}
+          className="gap-2 text-sm"
+          style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+        >
+          {updateMutation.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4" />
+          )}
+          Enregistrer les modifications
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Identité */}
-        <div className="lg:col-span-2 space-y-4">
+        {/* Left column — Informations administratives */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Section A — Informations administratives */}
           <div className="bg-card rounded-xl border border-border p-6" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
             <h3 className="font-semibold text-sm text-foreground mb-4 flex items-center gap-2">
               <Building2 className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
-              Identité de l'organisme
+              A. Informations administratives
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[
-                { label: "Raison sociale", value: orgData.nom },
-                { label: "SIRET", value: orgData.siret },
-                { label: "N° Déclaration d'activité", value: orgData.nda },
-              ].map((field) => (
-                <div key={field.label}>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">{field.label}</label>
-                  {editing ? (
-                    <input
-                      defaultValue={field.value}
-                      className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
-                      style={{ borderColor: "var(--border)" }}
-                      onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
-                      onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
-                    />
-                  ) : (
-                    <div className="text-sm font-medium text-foreground">{field.value}</div>
-                  )}
-                </div>
-              ))}
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Raison sociale *</label>
+                <input
+                  value={form.nom}
+                  onChange={(e) => handleChange("nom", e.target.value)}
+                  placeholder="Ex : Institut Taxi"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">SIRET *</label>
+                <input
+                  value={form.siret}
+                  onChange={(e) => handleChange("siret", e.target.value)}
+                  placeholder="Ex : 123 456 789 00012"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <span className="flex items-center gap-1">
+                    <FileText className="w-3 h-3" />
+                    N° Déclaration d'Activité (NDA) *
+                  </span>
+                </label>
+                <input
+                  value={form.nda}
+                  onChange={(e) => handleChange("nda", e.target.value)}
+                  placeholder="Ex : 11 92 12345 92"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <span className="flex items-center gap-1">
+                    <Shield className="w-3 h-3" />
+                    N° Agrément préfectoral
+                  </span>
+                </label>
+                <input
+                  value={form.agrementPrefectoral}
+                  onChange={(e) => handleChange("agrementPrefectoral", e.target.value)}
+                  placeholder="Ex : PREF-2024-001"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">N° TVA Intracommunautaire</label>
+                <input
+                  value={form.tvaIntracommunautaire}
+                  onChange={(e) => handleChange("tvaIntracommunautaire", e.target.value)}
+                  placeholder="Ex : FR12345678901"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
             </div>
           </div>
 
+          {/* Coordonnées */}
           <div className="bg-card rounded-xl border border-border p-6" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
             <h3 className="font-semibold text-sm text-foreground mb-4 flex items-center gap-2">
               <Phone className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
               Coordonnées
             </h3>
-            <div className="space-y-3">
-              {[
-                { label: "Adresse", value: orgData.adresse, icon: MapPin },
-                { label: "Téléphone", value: orgData.telephone, icon: Phone },
-                { label: "Email", value: orgData.email, icon: Mail },
-                { label: "Site web", value: orgData.site, icon: Globe },
-              ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
-                    <Icon className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-xs text-muted-foreground">{label}</div>
-                    {editing ? (
-                      <input
-                        defaultValue={value}
-                        className="w-full px-2 py-1 text-sm rounded border bg-background focus:outline-none mt-0.5"
-                        style={{ borderColor: "var(--border)" }}
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-foreground">{value}</div>
-                    )}
-                  </div>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> Adresse</span>
+                </label>
+                <input
+                  value={form.adresse}
+                  onChange={(e) => handleChange("adresse", e.target.value)}
+                  placeholder="Ex : 12 rue de la Formation"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Code postal</label>
+                <input
+                  value={form.codePostal}
+                  onChange={(e) => handleChange("codePostal", e.target.value)}
+                  placeholder="Ex : 92230"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Ville</label>
+                <input
+                  value={form.ville}
+                  onChange={(e) => handleChange("ville", e.target.value)}
+                  placeholder="Ex : Gennevilliers"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> Téléphone</span>
+                </label>
+                <input
+                  value={form.telephone}
+                  onChange={(e) => handleChange("telephone", e.target.value)}
+                  placeholder="Ex : 01 XX XX XX XX"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> Email</span>
+                </label>
+                <input
+                  value={form.email}
+                  onChange={(e) => handleChange("email", e.target.value)}
+                  placeholder="Ex : contact@institut-taxi.fr"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <span className="flex items-center gap-1"><Globe className="w-3 h-3" /> Site web</span>
+                </label>
+                <input
+                  value={form.siteWeb}
+                  onChange={(e) => handleChange("siteWeb", e.target.value)}
+                  placeholder="Ex : www.institut-taxi.fr"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
             </div>
+          </div>
+
+          {/* Informations bancaires */}
+          <div className="bg-card rounded-xl border border-border p-6" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
+            <h3 className="font-semibold text-sm text-foreground mb-4 flex items-center gap-2">
+              <CreditCard className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+              Informations bancaires
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">IBAN</label>
+                <input
+                  value={form.iban}
+                  onChange={(e) => handleChange("iban", e.target.value)}
+                  placeholder="Ex : FR76 XXXX XXXX XXXX"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">BIC</label>
+                <input
+                  value={form.bic}
+                  onChange={(e) => handleChange("bic", e.target.value)}
+                  placeholder="Ex : BNPAFRPP"
+                  className={inputClass}
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Mentions légales */}
+          <div className="bg-card rounded-xl border border-border p-6" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
+            <h3 className="font-semibold text-sm text-foreground mb-4 flex items-center gap-2">
+              <FileText className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+              Mentions légales
+            </h3>
+            <textarea
+              value={form.mentionsLegales}
+              onChange={(e) => handleChange("mentionsLegales", e.target.value)}
+              placeholder="Mentions légales à afficher sur les documents officiels..."
+              rows={4}
+              className={`${inputClass} resize-y`}
+              style={{ borderColor: "var(--border)" }}
+            />
           </div>
         </div>
 
         {/* Right column */}
-        <div className="space-y-4">
-          {/* Certifications */}
+        <div className="space-y-5">
+          {/* Section B — Certification Qualiopi */}
           <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-            <h3 className="font-semibold text-sm text-foreground mb-3 flex items-center gap-2">
+            <h3 className="font-semibold text-sm text-foreground mb-4 flex items-center gap-2">
               <Award className="w-4 h-4" style={{ color: "var(--brand-gold)" }} />
-              Certifications
+              B. Certification Qualiopi
             </h3>
-            <div className="space-y-2">
-              {orgData.certifications.map((cert) => (
-                <div key={cert} className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ backgroundColor: "var(--color-success-bg)" }}>
-                  <FileCheck className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--color-success)" }} />
-                  <span className="text-xs font-semibold" style={{ color: "var(--color-success)" }}>{cert}</span>
-                </div>
-              ))}
+
+            {/* Toggle Qualiopi */}
+            <div className="flex items-center justify-between mb-4 p-3 rounded-lg" style={{ backgroundColor: form.qualiopiActif ? "var(--color-success-bg)" : "oklch(0.96 0.01 0)" }}>
+              <div className="flex items-center gap-2">
+                {form.qualiopiActif ? (
+                  <CheckCircle2 className="w-4 h-4" style={{ color: "var(--color-success)" }} />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-muted-foreground" />
+                )}
+                <span className="text-sm font-medium text-foreground">
+                  {form.qualiopiActif ? "Certifié Qualiopi" : "Non certifié"}
+                </span>
+              </div>
+              <button
+                onClick={() => handleChange("qualiopiActif", !form.qualiopiActif)}
+                className={`relative w-11 h-6 rounded-full transition-colors ${form.qualiopiActif ? "" : "bg-muted"}`}
+                style={form.qualiopiActif ? { backgroundColor: "var(--color-success)" } : {}}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${form.qualiopiActif ? "translate-x-5" : ""}`}
+                />
+              </button>
             </div>
+
+            {form.qualiopiActif && (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Organisme certificateur</label>
+                  <input
+                    value={form.organismeCertificateur}
+                    onChange={(e) => handleChange("organismeCertificateur", e.target.value)}
+                    placeholder="Ex : ICPF"
+                    className={inputClass}
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Date de certification</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={form.dateCertification}
+                    onChange={(e) => handleChange("dateCertification", e.target.value)}
+                    className={inputClass}
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Date de validité</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={form.dateValiditeCertification}
+                    onChange={(e) => handleChange("dateValiditeCertification", e.target.value)}
+                    className={inputClass}
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    <span className="flex items-center gap-1"><Hash className="w-3 h-3" /> N° de certificat</span>
+                  </label>
+                  <input
+                    value={form.numeroCertificat}
+                    onChange={(e) => handleChange("numeroCertificat", e.target.value)}
+                    placeholder="Ex : CERT-2024-001"
+                    className={inputClass}
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Formations */}
+          {/* Section C — Identité visuelle */}
           <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
-            <h3 className="font-semibold text-sm text-foreground mb-3 flex items-center gap-2">
-              <Building2 className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
-              Formations dispensées
+            <h3 className="font-semibold text-sm text-foreground mb-4 flex items-center gap-2">
+              <Image className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+              C. Identité visuelle
             </h3>
-            <div className="space-y-1.5">
-              {orgData.formations.map((f, i) => {
-                const colors = ["var(--brand-navy)", "var(--brand-gold)", "var(--color-success)", "var(--color-info)", "oklch(0.55 0.15 300)"];
-                return (
-                  <div key={f} className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: colors[i % colors.length] }} />
-                    <span className="text-xs text-foreground">{f}</span>
-                  </div>
-                );
-              })}
+            <div className="space-y-4">
+              <FileUploadCard
+                type="logo"
+                label="Logo entreprise"
+                icon={Image}
+                currentUrl={orgData?.logoUrl}
+                onUpload={handleFileUpload}
+                onRemove={handleFileRemove}
+                uploading={uploadMutation.isPending}
+              />
+              <FileUploadCard
+                type="tampon"
+                label="Cachet / Tampon"
+                icon={Stamp}
+                currentUrl={orgData?.tamponsUrl}
+                onUpload={handleFileUpload}
+                onRemove={handleFileRemove}
+                uploading={uploadMutation.isPending}
+              />
+              <FileUploadCard
+                type="signature"
+                label="Signature dirigeant"
+                icon={PenTool}
+                currentUrl={orgData?.signatureUrl}
+                onUpload={handleFileUpload}
+                onRemove={handleFileRemove}
+                uploading={uploadMutation.isPending}
+              />
             </div>
+            <p className="text-[10px] text-muted-foreground mt-3">
+              Ces éléments seront automatiquement injectés dans tous les documents générés (contrats, attestations, règlement intérieur, etc.)
+            </p>
           </div>
         </div>
       </div>

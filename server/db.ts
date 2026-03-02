@@ -1,4 +1,4 @@
-import { eq, desc, like, or, and, isNull, isNotNull, sql } from "drizzle-orm";
+import { eq, desc, like, or, and, isNull, isNotNull, sql, gte, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -28,6 +28,8 @@ import {
   prospectDossierLinks, InsertProspectDossierLink, ProspectDossierLink,
   prospectDocuments, InsertProspectDocument, ProspectDocument,
   documentTemplates, InsertDocumentTemplate, DocumentTemplate,
+  relanceHistory, InsertRelanceHistory, RelanceHistory,
+  activityLog, InsertActivityLog, ActivityLog,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -320,6 +322,72 @@ export async function getProspectsSansRelance() {
     phone: p.phone,
     statut: p.statut,
   }));
+}
+
+// ─── Dashboard extras ────────────────────────────────────────────────────────
+
+export async function getSessionsParSemaine() {
+  const db = await getDb();
+  if (!db) return [];
+  const allSessions = await db.select().from(sessions).where(isNull(sessions.archivedAt));
+  // Group sessions by week (ISO week starting Monday)
+  const weekCounts: Record<string, number> = {};
+  for (const s of allSessions) {
+    const d = new Date(s.dateDebut);
+    // Get the Monday of the week
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(d);
+    monday.setDate(diff);
+    const weekKey = monday.toISOString().slice(0, 10);
+    weekCounts[weekKey] = (weekCounts[weekKey] ?? 0) + 1;
+  }
+  // Return sorted by date, last 8 weeks
+  return Object.entries(weekCounts)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-8)
+    .map(([week, count]) => {
+      const d = new Date(week);
+      const label = `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}`;
+      return { week, label, count };
+    });
+}
+
+export async function getRendezVousSemaine() {
+  const db = await getDb();
+  if (!db) return [];
+  const now = new Date();
+  // Get Monday of current week
+  const day = now.getDay();
+  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+  const monday = new Date(now);
+  monday.setDate(diff);
+  monday.setHours(0, 0, 0, 0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  
+  const mondayStr = monday.toISOString().slice(0, 10);
+  const sundayStr = sunday.toISOString().slice(0, 10);
+  
+  const allSessions = await db.select().from(sessions)
+    .where(isNull(sessions.archivedAt))
+    .orderBy(sessions.dateDebut);
+  
+  // Filter sessions that overlap with current week
+  return allSessions
+    .filter(s => s.dateDebut <= sundayStr && s.dateFin >= mondayStr)
+    .slice(0, 5)
+    .map(s => ({
+      id: s.id,
+      titre: s.titre,
+      typeFormation: s.typeFormation,
+      dateDebut: s.dateDebut,
+      dateFin: s.dateFin,
+      heureDebut: s.heureDebut,
+      lieu: s.lieu,
+      statut: s.statut,
+    }));
 }
 
 // ─── Sessions ─────────────────────────────────────────────────────────────────
@@ -1330,4 +1398,78 @@ export async function getGeneratedDocument(id: number): Promise<DbDocument | nul
   if (!db) throw new Error("DB not available");
   const rows = await db.select().from(documents).where(eq(documents.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+
+// ─── Relance History ────────────────────────────────────────────────────────
+
+export async function addRelance(data: Omit<InsertRelanceHistory, "id" | "createdAt">) {
+  const db = await getDb();
+  if (!db) return { id: 0 };
+  const [result] = await db.insert(relanceHistory).values(data);
+  // Also increment nbRelances on the prospect
+  await db.update(prospects)
+    .set({ nbRelances: sql`nbRelances + 1`, relance: "Fait" })
+    .where(eq(prospects.id, data.prospectId));
+  return { id: result.insertId };
+}
+
+export async function listRelancesByProspect(prospectId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(relanceHistory)
+    .where(eq(relanceHistory.prospectId, prospectId))
+    .orderBy(desc(relanceHistory.createdAt));
+}
+
+export async function getRelancesAujourdhui() {
+  const db = await getDb();
+  if (!db) return [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return db.select().from(relanceHistory)
+    .where(and(
+      gte(relanceHistory.createdAt, today),
+      lt(relanceHistory.createdAt, tomorrow),
+    ));
+}
+
+
+// ─── Activity Log (Journal d'activité) ──────────────────────────────────────
+
+export async function addActivityLog(data: Omit<InsertActivityLog, "id" | "createdAt">) {
+  const db = await getDb();
+  if (!db) return;
+  try {
+    await db.insert(activityLog).values(data);
+  } catch (e) {
+    console.warn("[ActivityLog] Failed to log activity:", e);
+  }
+}
+
+export async function listActivityLogs(limit = 50, offset = 0) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(activityLog)
+    .orderBy(desc(activityLog.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function countActivityLogs() {
+  const db = await getDb();
+  if (!db) return 0;
+  const [row] = await db.select({ count: sql<number>`count(*)` }).from(activityLog);
+  return row?.count ?? 0;
+}
+
+export async function listActivityLogsByModule(module: string, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(activityLog)
+    .where(eq(activityLog.module, module))
+    .orderBy(desc(activityLog.createdAt))
+    .limit(limit);
 }
