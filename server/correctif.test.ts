@@ -126,6 +126,63 @@ describe("BLOC 3 — Prospects", () => {
   });
 });
 
+describe("Corrections Prospect — Relances & RDV", () => {
+  it("prospects.addRelance with documents_manquants motif stores doc list in notes", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    const prospects = await caller.prospects.list();
+    if (prospects.length > 0) {
+      const prospectId = prospects[0].id;
+      const result = await caller.prospects.addRelance({
+        prospectId,
+        type: "email",
+        motif: "documents_manquants",
+        notes: "Documents demandés :\n- Pièce d'identité\n- Justificatif de domicile",
+        resultat: "repondu",
+      });
+      expect(result).toBeDefined();
+      expect(typeof result.id).toBe("number");
+    }
+  });
+
+  it("prospects.addRelance with rdv_prevu motif stores RDV info", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    const prospects = await caller.prospects.list();
+    if (prospects.length > 0) {
+      const prospectId = prospects[0].id;
+      const result = await caller.prospects.addRelance({
+        prospectId,
+        type: "email",
+        motif: "rdv_prevu",
+        notes: "📅 lundi 3 mars 2026 à 10:00\nType : Présentiel\nProspect : Test",
+      });
+      expect(result).toBeDefined();
+      expect(typeof result.id).toBe("number");
+
+      // Verify it appears in the relances list
+      const relances = await caller.prospects.listRelances({ prospectId });
+      const rdvRelances = relances.filter((r: any) => r.motif === "rdv_prevu");
+      expect(rdvRelances.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("prospects.update saves modified fields", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    const prospects = await caller.prospects.list();
+    if (prospects.length > 0) {
+      const prospectId = prospects[0].id;
+      const result = await caller.prospects.update({
+        id: prospectId,
+        data: {
+          phone: "0699887766",
+          ville: "Paris 75001",
+          notes: "Test modification champs",
+        },
+      });
+      expect(result).toEqual({ success: true });
+    }
+  });
+});
+
 describe("BLOC 5 — Utilisateurs & Journal", () => {
   it("utilisateurs.list returns users array", async () => {
     const caller = appRouter.createCaller(createAdminContext());

@@ -1,9 +1,9 @@
 import {
   Phone, Mail, MapPin, User, Calendar, Clock, Tag, MessageSquare,
   TrendingUp, UserCheck, Sparkles, ChevronRight, Plus, Edit2, Check, X,
-  CalendarPlus, Send, FileText, Paperclip, CheckCircle
+  CalendarPlus, Send, FileText, Paperclip, CheckCircle, Save, BookOpen
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -20,6 +20,10 @@ const statusOptions = [
   { value: "Perdu", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.04 25)" },
   { value: "Archivé", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
 ];
+
+const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
+const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
+const COMMERCIAUX = ["Institut Admin", "Zaineb GHADGHADI", "Lynda ABDAT"];
 
 export interface Prospect {
   id: number;
@@ -68,8 +72,18 @@ const relanceResultats = [
   { value: "rappeler", label: "Rappeler" },
 ];
 
+const DOCUMENTS_RELANCE = [
+  "Pièce d'identité (recto/verso)",
+  "Justificatif de domicile (-3 mois)",
+  "Permis de conduire",
+  "Photo d'identité",
+  "RIB",
+  "Attestation de droits CPAM",
+  "Avis d'imposition",
+];
+
 export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpdate, onSendDossier }: ProspectSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "historique" | "ia">("infos");
+  const [activeTab, setActiveTab] = useState<"infos" | "historique" | "rdv" | "ia">("infos");
   const [showSessionPicker, setShowSessionPicker] = useState(false);
   const [showDossierSend, setShowDossierSend] = useState(false);
   const [inscriptionEnCours, setInscriptionEnCours] = useState<number | null>(null);
@@ -86,7 +100,6 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
       utils.prospects.list.invalidate();
       utils.sessions.list.invalidate();
       utils.stagiaires.list.invalidate();
-      // Proposer la génération des documents d'inscription
       if (data.stagiaireId && inscriptionEnCours) {
         setShowDocGenAfterInscription({ stagiaireId: data.stagiaireId, sessionId: inscriptionEnCours });
       }
@@ -100,8 +113,17 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
     },
   });
   const [editingStatus, setEditingStatus] = useState(false);
-  const [editingNote, setEditingNote] = useState(false);
-  const [note, setNote] = useState(prospect?.notes || "");
+
+  // ─── Editable fields state ──────────────────────────────────────────────
+  const [editMode, setEditMode] = useState(false);
+  const [editPhone, setEditPhone] = useState(prospect?.phone || "");
+  const [editEmail, setEditEmail] = useState(prospect?.email || "");
+  const [editVille, setEditVille] = useState(prospect?.ville || "");
+  const [editSource, setEditSource] = useState(prospect?.source || "");
+  const [editCommercial, setEditCommercial] = useState(prospect?.commercial || "");
+  const [editFormation, setEditFormation] = useState(prospect?.formation || "");
+  const [editPriorite, setEditPriorite] = useState(prospect?.priorite || "moyenne");
+  const [editNotes, setEditNotes] = useState(prospect?.notes || "");
   const [showCustomFieldForm, setShowCustomFieldForm] = useState(false);
   const [newFieldLabel, setNewFieldLabel] = useState("");
   const [newFieldValue, setNewFieldValue] = useState("");
@@ -109,19 +131,36 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
     prospect?.customFields || []
   );
 
-  // Mutation for full prospect update (phone, email, notes, etc.)
+  // Reset edit fields when prospect changes
+  useEffect(() => {
+    if (prospect) {
+      setEditPhone(prospect.phone || "");
+      setEditEmail(prospect.email || "");
+      setEditVille(prospect.ville || "");
+      setEditSource(prospect.source || "");
+      setEditCommercial(prospect.commercial || "");
+      setEditFormation(prospect.formation || "");
+      setEditPriorite(prospect.priorite || "moyenne");
+      setEditNotes(prospect.notes || "");
+      setCustomFields(prospect.customFields || []);
+      setEditMode(false);
+    }
+  }, [prospect?.id]);
+
+  // Mutation for full prospect update
   const updateMutation = trpc.prospects.update.useMutation({
     onSuccess: () => {
       utils.prospects.list.invalidate();
       utils.dashboard.stats.invalidate();
       utils.dashboard.prospectsParStatut.invalidate();
       utils.dashboard.alertesRelances.invalidate();
-      toast.success("Prospect mis \u00e0 jour avec succ\u00e8s");
+      toast.success("Prospect mis à jour avec succès");
+      setEditMode(false);
     },
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
-  // Mutation for status change specifically
+  // Mutation for status change
   const updateStatusMutation = trpc.prospects.updateStatus.useMutation({
     onSuccess: () => {
       utils.prospects.list.invalidate();
@@ -135,6 +174,30 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   if (!prospect) return null;
 
   const statusCfg = statusOptions.find(s => s.value === prospect.status) || statusOptions[0];
+
+  const handleSaveAll = () => {
+    // Parse name into nom/prenom for the update
+    const nameParts = prospect.name.trim().split(/\s+/);
+    const prenom = nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : undefined;
+    const nom = nameParts[nameParts.length - 1];
+
+    updateMutation.mutate({
+      id: prospect.id,
+      data: {
+        nom,
+        prenom,
+        phone: editPhone,
+        email: editEmail || undefined,
+        ville: editVille || undefined,
+        source: editSource,
+        commercial: editCommercial || undefined,
+        formation: editFormation || undefined,
+        priorite: editPriorite as "haute" | "moyenne" | "basse",
+        notes: editNotes || undefined,
+        customFields,
+      },
+    });
+  };
 
   const handleAddCustomField = () => {
     if (!newFieldLabel.trim()) return;
@@ -153,6 +216,9 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const handleRemoveCustomField = (key: string) => {
     setCustomFields(customFields.filter(f => f.key !== key));
   };
+
+  const inputCls = "w-full px-3 py-1.5 text-sm rounded-lg border bg-background focus:outline-none transition-colors";
+  const inputStyle = { borderColor: "var(--border)" };
 
   return (
     <div className="flex flex-col h-full">
@@ -186,7 +252,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
                   onClick={() => {
                     setEditingStatus(false);
                     updateStatusMutation.mutate({ id: prospect!.id, statut: s.value });
-                    toast.success(`Statut mis \u00e0 jour : ${s.value}`);
+                    toast.success(`Statut mis à jour : ${s.value}`);
                     onUpdate?.({ ...prospect!, status: s.value });
                   }}
                   className="px-2.5 py-1 rounded-full text-xs font-semibold transition-all"
@@ -242,7 +308,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
                     .filter((s: any) => s.statut !== "Annulée" && s.statut !== "Terminée")
                     .map((s: any) => {
                       const nbInscrits = s.nbInscrits ?? 0;
-                      const isComplet = nbInscrits >= s.capaciteMax;
+                      const isComplet = nbInscrits >= (s.capaciteMax || 999);
                       const isLoading = inscriptionEnCours === s.id;
                       return (
                         <button
@@ -302,7 +368,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 
       {/* Tabs */}
       <div className="flex border-b border-border px-5 flex-shrink-0">
-        {(["infos", "historique", "ia"] as const).map((tab) => (
+        {(["infos", "historique", "rdv", "ia"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -312,7 +378,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
               color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
             }}
           >
-            {tab === "ia" ? "Analyse IA" : tab === "historique" ? "Historique" : "Informations"}
+            {tab === "ia" ? "Analyse IA" : tab === "historique" ? "Relances" : tab === "rdv" ? "Rendez-vous" : "Informations"}
           </button>
         ))}
       </div>
@@ -321,26 +387,162 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
       <div className="flex-1 overflow-y-auto p-5 space-y-4">
         {activeTab === "infos" && (
           <>
+            {/* Edit mode toggle */}
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Fiche prospect</h4>
+              <button
+                onClick={() => {
+                  if (editMode) {
+                    handleSaveAll();
+                  } else {
+                    setEditMode(true);
+                  }
+                }}
+                disabled={updateMutation.isPending}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors"
+                style={{
+                  backgroundColor: editMode ? "var(--color-success)" : "var(--brand-navy)",
+                  color: "white",
+                  opacity: updateMutation.isPending ? 0.7 : 1,
+                }}
+              >
+                {updateMutation.isPending ? (
+                  <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : editMode ? (
+                  <><Save className="w-3 h-3" /> Sauvegarder</>
+                ) : (
+                  <><Edit2 className="w-3 h-3" /> Modifier</>
+                )}
+              </button>
+            </div>
+
             {/* Coordonnées */}
-            <div className="bg-muted/40 rounded-xl p-4 space-y-2.5">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Coordonnées</h4>
-              {[
-                { icon: Phone, label: "Téléphone", value: prospect.phone },
-                { icon: Mail, label: "Email", value: prospect.email },
-                { icon: MapPin, label: "Ville", value: prospect.ville || "—" },
-                { icon: Tag, label: "Source", value: prospect.source },
-                { icon: User, label: "Commercial", value: prospect.commercial },
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
-                    <Icon className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs text-muted-foreground">{label}</div>
-                    <div className="text-sm font-medium text-foreground truncate">{value}</div>
+            <div className="bg-muted/40 rounded-xl p-4 space-y-3">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Coordonnées</h4>
+
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                  <Phone className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-muted-foreground">Téléphone</div>
+                  {editMode ? (
+                    <input type="tel" value={editPhone} onChange={e => setEditPhone(e.target.value)} className={inputCls} style={inputStyle} />
+                  ) : (
+                    <div className="text-sm font-medium text-foreground">{prospect.phone}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                  <Mail className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-muted-foreground">Email</div>
+                  {editMode ? (
+                    <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} className={inputCls} style={inputStyle} />
+                  ) : (
+                    <div className="text-sm font-medium text-foreground">{prospect.email || "—"}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                  <MapPin className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-muted-foreground">Ville</div>
+                  {editMode ? (
+                    <input type="text" value={editVille} onChange={e => setEditVille(e.target.value)} className={inputCls} style={inputStyle} />
+                  ) : (
+                    <div className="text-sm font-medium text-foreground">{prospect.ville || "—"}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Qualification */}
+            <div className="bg-muted/40 rounded-xl p-4 space-y-3">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Qualification</h4>
+
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                  <Tag className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-muted-foreground">Source</div>
+                  {editMode ? (
+                    <select value={editSource} onChange={e => setEditSource(e.target.value)} className={inputCls} style={inputStyle}>
+                      {SOURCES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  ) : (
+                    <div className="text-sm font-medium text-foreground">{prospect.source}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                  <User className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-muted-foreground">Commercial</div>
+                  {editMode ? (
+                    <select value={editCommercial} onChange={e => setEditCommercial(e.target.value)} className={inputCls} style={inputStyle}>
+                      <option value="">Non assigné</option>
+                      {COMMERCIAUX.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  ) : (
+                    <div className="text-sm font-medium text-foreground">{prospect.commercial || "—"}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+                  <BookOpen className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-muted-foreground">Formation visée</div>
+                  {editMode ? (
+                    <select value={editFormation} onChange={e => setEditFormation(e.target.value)} className={inputCls} style={inputStyle}>
+                      <option value="">Non définie</option>
+                      {FORMATIONS.map(f => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  ) : (
+                    <div className="text-sm font-medium text-foreground">{prospect.formation || "—"}</div>
+                  )}
+                </div>
+              </div>
+
+              {editMode && (
+                <div>
+                  <div className="text-xs text-muted-foreground mb-1.5">Priorité</div>
+                  <div className="flex gap-2">
+                    {[
+                      { value: "haute", label: "Haute", color: "oklch(0.55 0.20 25)", bg: "oklch(0.97 0.04 25)" },
+                      { value: "moyenne", label: "Moyenne", color: "oklch(0.60 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+                      { value: "basse", label: "Basse", color: "oklch(0.55 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+                    ].map(p => (
+                      <button
+                        key={p.value}
+                        type="button"
+                        onClick={() => setEditPriorite(p.value)}
+                        className="flex-1 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all"
+                        style={{
+                          backgroundColor: editPriorite === p.value ? p.bg : "transparent",
+                          color: editPriorite === p.value ? p.color : "var(--muted-foreground)",
+                          borderColor: editPriorite === p.value ? p.color : "var(--border)",
+                        }}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              ))}
+              )}
             </div>
 
             {/* Suivi */}
@@ -362,39 +564,18 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 
             {/* Notes */}
             <div className="bg-muted/40 rounded-xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</h4>
-                <button
-                  onClick={() => setEditingNote(!editingNote)}
-                  className="text-xs font-medium flex items-center gap-1"
-                  style={{ color: "var(--brand-navy)" }}
-                >
-                  <Edit2 className="w-3 h-3" /> {editingNote ? "Annuler" : "Modifier"}
-                </button>
-              </div>
-              {editingNote ? (
-                <div className="space-y-2">
-                  <textarea
-                    value={note}
-                    onChange={e => setNote(e.target.value)}
-                    rows={3}
-                    className="w-full px-3 py-2 text-sm rounded-lg border bg-background resize-none focus:outline-none"
-                    style={{ borderColor: "var(--border)" }}
-                    placeholder="Ajouter une note..."
-                  />
-                  <button
-                    onClick={() => {
-                      updateMutation.mutate({ id: prospect!.id, data: { notes: note } });
-                      setEditingNote(false);
-                    }}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"
-                    style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
-                  >
-                    <Check className="w-3 h-3" /> Sauvegarder
-                  </button>
-                </div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Notes</h4>
+              {editMode ? (
+                <textarea
+                  value={editNotes}
+                  onChange={e => setEditNotes(e.target.value)}
+                  rows={3}
+                  className="w-full px-3 py-2 text-sm rounded-lg border bg-background resize-none focus:outline-none"
+                  style={{ borderColor: "var(--border)" }}
+                  placeholder="Ajouter une note..."
+                />
               ) : (
-                <p className="text-sm text-foreground">{note || <span className="text-muted-foreground italic">Aucune note</span>}</p>
+                <p className="text-sm text-foreground">{prospect.notes || <span className="text-muted-foreground italic">Aucune note</span>}</p>
               )}
             </div>
 
@@ -411,11 +592,24 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
                 </button>
               </div>
 
-              {customFields.map((field) => (
+              {customFields.map((field, idx) => (
                 <div key={field.key} className="flex items-center gap-2 mb-2 group">
                   <div className="flex-1 bg-card rounded-lg px-3 py-2">
                     <div className="text-xs text-muted-foreground">{field.label}</div>
-                    <div className="text-sm font-medium text-foreground">{field.value || "—"}</div>
+                    {editMode ? (
+                      <input
+                        type="text"
+                        value={field.value}
+                        onChange={e => {
+                          const updated = [...customFields];
+                          updated[idx] = { ...field, value: e.target.value };
+                          setCustomFields(updated);
+                        }}
+                        className="w-full text-sm font-medium text-foreground bg-transparent border-b border-border focus:outline-none"
+                      />
+                    ) : (
+                      <div className="text-sm font-medium text-foreground">{field.value || "—"}</div>
+                    )}
                   </div>
                   <button
                     onClick={() => handleRemoveCustomField(field.key)}
@@ -475,9 +669,14 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
           <RelanceHistoryTab prospect={prospect} />
         )}
 
+        {activeTab === "rdv" && (
+          <RendezVousTab prospect={prospect} />
+        )}
+
         {activeTab === "ia" && (
           <IaAnalysisTab prospect={prospect} />
-        )}      </div>
+        )}
+      </div>
 
       {/* Modal de génération de documents après inscription */}
       {showDocGenAfterInscription && (
@@ -550,12 +749,12 @@ const DOCUMENTS_REQUIS = [
   "Justificatif de domicile (-3 mois)",
   "Permis de conduire",
   "Photo d'identité",
-  "Attestation PSC1 (si disponible)",
-  "Certificat médical (groupe lourd)",
-  "Casier judiciaire (bulletin n°3)",
   "RIB",
+  "Attestation de droits CPAM",
+  "Avis d'imposition",
 ];
 
+// ─── Relance History Tab ──────────────────────────────────────────────────────
 function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
   const utils = trpc.useUtils();
   const { data: relances = [], isLoading } = trpc.prospects.listRelances.useQuery(
@@ -573,6 +772,7 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
       setFormMotif("relance_standard");
       setFormNotes("");
       setFormResultat("");
+      setSelectedDocs([]);
     },
     onError: (e) => toast.error("Erreur : " + e.message),
   });
@@ -582,13 +782,37 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
   const [formMotif, setFormMotif] = useState("relance_standard");
   const [formNotes, setFormNotes] = useState("");
   const [formResultat, setFormResultat] = useState("");
+  const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
+
+  // When motif changes to documents_manquants, pre-select all docs
+  const handleMotifChange = (motif: string) => {
+    setFormMotif(motif);
+    if (motif === "documents_manquants") {
+      setSelectedDocs(DOCUMENTS_RELANCE.slice());
+    } else {
+      setSelectedDocs([]);
+    }
+  };
+
+  const toggleDoc = (doc: string) => {
+    setSelectedDocs(prev =>
+      prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]
+    );
+  };
 
   const handleSubmit = () => {
+    // Build notes with selected documents if motif is documents_manquants
+    let finalNotes = formNotes;
+    if (formMotif === "documents_manquants" && selectedDocs.length > 0) {
+      const docsList = selectedDocs.map(d => `- ${d}`).join("\n");
+      finalNotes = `Documents demandés :\n${docsList}${formNotes ? "\n\n" + formNotes : ""}`;
+    }
+
     addRelanceMutation.mutate({
       prospectId: prospect.id,
       type: formType,
       motif: formMotif,
-      notes: formNotes || undefined,
+      notes: finalNotes || undefined,
       resultat: formResultat || undefined,
     });
   };
@@ -602,6 +826,11 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
     messagerie: { color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
     rappeler: { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
   };
+
+  // Generate dynamic mail preview when type is email and motif is documents_manquants
+  const mailPreview = formType === "email" && formMotif === "documents_manquants" && selectedDocs.length > 0
+    ? `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nNous revenons vers vous concernant votre inscription à la formation ${prospect.formation || 'Taxi/VTC'}.\n\nAfin de finaliser votre dossier, nous avons besoin des documents suivants :\n${selectedDocs.map(d => `• ${d}`).join('\n')}\n\nMerci de nous les transmettre dans les meilleurs délais.\n\nCordialement,\nInstitut Taxi`
+    : null;
 
   return (
     <div className="space-y-4">
@@ -635,7 +864,7 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
               <label className="text-xs text-muted-foreground mb-1 block">Motif</label>
               <select
                 value={formMotif}
-                onChange={e => setFormMotif(e.target.value)}
+                onChange={e => handleMotifChange(e.target.value)}
                 className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background"
                 style={{ borderColor: "var(--border)" }}
               >
@@ -643,6 +872,41 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
               </select>
             </div>
           </div>
+
+          {/* Document checkboxes when motif is documents_manquants */}
+          {formMotif === "documents_manquants" && (
+            <div className="bg-card rounded-lg p-3 border border-border">
+              <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5" /> Documents manquants à demander :
+              </p>
+              <div className="space-y-1.5">
+                {DOCUMENTS_RELANCE.map(doc => (
+                  <label key={doc} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedDocs.includes(doc)}
+                      onChange={() => toggleDoc(doc)}
+                      className="rounded"
+                    />
+                    <span className="text-xs text-foreground">{doc}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mail preview when type is email and docs are selected */}
+          {mailPreview && (
+            <div className="bg-card rounded-lg p-3 border border-border">
+              <p className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5" /> Aperçu du mail :
+              </p>
+              <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-sans leading-relaxed bg-muted/40 rounded p-2">
+                {mailPreview}
+              </pre>
+            </div>
+          )}
+
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">Résultat</label>
             <select
@@ -710,7 +974,7 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
                   {i < relances.length - 1 && <div className="w-px flex-1 mt-1" style={{ backgroundColor: "var(--border)" }} />}
                 </div>
                 <div className="pb-3 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-medium text-foreground capitalize">{r.type}</span>
                     {r.motif && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
@@ -723,10 +987,10 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
                       </span>
                     )}
                   </div>
-                  {r.notes && <p className="text-xs text-muted-foreground mt-0.5">{r.notes}</p>}
+                  {r.notes && <p className="text-xs text-muted-foreground mt-0.5 whitespace-pre-line">{r.notes}</p>}
                   <div className="text-[10px] text-muted-foreground mt-1">
                     {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    {r.auteur && ` \u00b7 ${r.auteur}`}
+                    {r.auteur && ` · ${r.auteur}`}
                   </div>
                 </div>
               </div>
@@ -738,21 +1002,222 @@ function RelanceHistoryTab({ prospect }: { prospect: Prospect }) {
   );
 }
 
+// ─── Rendez-vous Tab ──────────────────────────────────────────────────────────
+function RendezVousTab({ prospect }: { prospect: Prospect }) {
+  const utils = trpc.useUtils();
+  const [showForm, setShowForm] = useState(false);
+  const [rdvDate, setRdvDate] = useState("");
+  const [rdvHeure, setRdvHeure] = useState("");
+  const [rdvNotes, setRdvNotes] = useState("");
+  const [rdvType, setRdvType] = useState("presentiel");
+
+  // Use relances with motif "rdv" as rendez-vous storage
+  const { data: relances = [], isLoading } = trpc.prospects.listRelances.useQuery(
+    { prospectId: prospect.id },
+    { enabled: !!prospect.id }
+  );
+
+  const rdvList = relances.filter((r: any) => r.motif === "rdv_prevu");
+
+  const addRelanceMutation = trpc.prospects.addRelance.useMutation({
+    onSuccess: () => {
+      utils.prospects.listRelances.invalidate({ prospectId: prospect.id });
+      utils.prospects.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      toast.success("Rendez-vous enregistré");
+      setShowForm(false);
+      setRdvDate("");
+      setRdvHeure("");
+      setRdvNotes("");
+    },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+
+  const handleSubmit = () => {
+    if (!rdvDate || !rdvHeure) {
+      toast.error("Veuillez renseigner la date et l'heure");
+      return;
+    }
+    const rdvInfo = `📅 ${new Date(rdvDate).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} à ${rdvHeure}\nType : ${rdvType === "presentiel" ? "Présentiel" : rdvType === "telephone" ? "Téléphonique" : "Visio"}\nProspect : ${prospect.name}${rdvNotes ? "\nNotes : " + rdvNotes : ""}`;
+
+    addRelanceMutation.mutate({
+      prospectId: prospect.id,
+      type: rdvType === "telephone" ? "telephone" : "email",
+      motif: "rdv_prevu",
+      notes: rdvInfo,
+      resultat: undefined,
+    });
+  };
+
+  const handleSendEmail = (rdv: any) => {
+    if (!prospect.email) {
+      toast.error("Ce prospect n'a pas d'adresse email");
+      return;
+    }
+    // Extract date info from notes
+    const mailBody = `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nNous vous confirmons votre rendez-vous :\n\n${rdv.notes}\n\nÀ bientôt,\nInstitut Taxi`;
+    const mailtoLink = `mailto:${prospect.email}?subject=Confirmation de rendez-vous - Institut Taxi&body=${encodeURIComponent(mailBody)}`;
+    window.open(mailtoLink, "_blank");
+    toast.success("Ouverture de votre client mail...");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Rendez-vous prévus</h4>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"
+          style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+        >
+          <Plus className="w-3 h-3" /> Nouveau RDV
+        </button>
+      </div>
+
+      {/* Formulaire d'ajout */}
+      {showForm && (
+        <div className="bg-muted/40 rounded-xl p-4 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Date</label>
+              <input
+                type="date"
+                value={rdvDate}
+                onChange={e => setRdvDate(e.target.value)}
+                className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background"
+                style={{ borderColor: "var(--border)" }}
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Heure</label>
+              <input
+                type="time"
+                value={rdvHeure}
+                onChange={e => setRdvHeure(e.target.value)}
+                className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background"
+                style={{ borderColor: "var(--border)" }}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Type de rendez-vous</label>
+            <div className="flex gap-2">
+              {[
+                { value: "presentiel", label: "Présentiel" },
+                { value: "telephone", label: "Téléphonique" },
+                { value: "visio", label: "Visioconférence" },
+              ].map(t => (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setRdvType(t.value)}
+                  className="flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+                  style={{
+                    backgroundColor: rdvType === t.value ? "oklch(0.96 0.04 240)" : "transparent",
+                    color: rdvType === t.value ? "oklch(0.40 0.15 240)" : "var(--muted-foreground)",
+                    borderColor: rdvType === t.value ? "oklch(0.55 0.15 240)" : "var(--border)",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+            <textarea
+              value={rdvNotes}
+              onChange={e => setRdvNotes(e.target.value)}
+              rows={2}
+              className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background resize-none"
+              style={{ borderColor: "var(--border)" }}
+              placeholder="Objet du rendez-vous..."
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={handleSubmit}
+              disabled={addRelanceMutation.isPending}
+              className="flex-1 py-1.5 text-xs font-semibold rounded-lg"
+              style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+            >
+              {addRelanceMutation.isPending ? "Enregistrement..." : "Enregistrer le RDV"}
+            </button>
+            <button
+              onClick={() => setShowForm(false)}
+              className="px-3 py-1.5 text-xs rounded-lg border"
+              style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Liste des rendez-vous */}
+      {isLoading ? (
+        <div className="text-center py-4">
+          <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground rounded-full animate-spin mx-auto" />
+        </div>
+      ) : rdvList.length === 0 ? (
+        <div className="text-center py-8">
+          <Calendar className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+          <p className="text-xs text-muted-foreground">Aucun rendez-vous prévu</p>
+          <p className="text-xs text-muted-foreground mt-1">Cliquez sur "Nouveau RDV" pour planifier un rendez-vous.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {rdvList.map((r: any, i: number) => (
+            <div key={r.id || i} className="bg-card rounded-xl p-3 border border-border">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Calendar className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                    <span className="text-sm font-semibold text-foreground">Rendez-vous</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground whitespace-pre-line">{r.notes}</p>
+                  <div className="text-[10px] text-muted-foreground mt-1.5">
+                    Créé le {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                    {r.auteur && ` · ${r.auteur}`}
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleSendEmail(r)}
+                  className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
+                  style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}
+                  title="Envoyer par email"
+                >
+                  <Send className="w-3 h-3" /> Email
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Info */}
+      <div className="rounded-lg p-3" style={{ backgroundColor: "oklch(0.97 0.04 70)", borderLeft: "3px solid oklch(0.60 0.17 70)" }}>
+        <p className="text-xs" style={{ color: "oklch(0.40 0.12 70)" }}>
+          Les rendez-vous sont synchronisés avec le Dashboard. Vous pouvez envoyer une confirmation par email directement depuis cette fiche.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── IA Analysis Tab ──────────────────────────────────────────────────────────
 function IaAnalysisTab({ prospect }: { prospect: Prospect }) {
-  // Dynamic analysis based on actual prospect data
   const nbRelances = prospect.nbRelances ?? 0;
   const status = prospect.status;
   const source = prospect.source;
   const formation = prospect.formation || "Non définie";
 
-  // Dynamic conversion probability based on status progression
   const conversionMap: Record<string, number> = {
     "Nouveau": 25, "Contacté": 40, "Intéressé": 60, "Accord verbal": 75,
     "Docs en attente": 80, "Docs reçus": 90, "Inscrit": 100, "Perdu": 5, "Silencieux": 15,
   };
   const conversionProb = conversionMap[status] ?? 30;
 
-  // Dynamic recommendation based on status
   const recommendations: Record<string, string> = {
     "Nouveau": "Contacter rapidement ce prospect dans les 24h. Un appel téléphonique est recommandé pour qualifier le besoin.",
     "Contacté": `Relancer dans 48h si pas de réponse. ${nbRelances > 2 ? "Attention : déjà " + nbRelances + " relances, envisager un repositionnement." : "Proposer un RDV pour présenter la formation."} `,
@@ -766,7 +1231,6 @@ function IaAnalysisTab({ prospect }: { prospect: Prospect }) {
   };
   const recommendation = recommendations[status] ?? "Analyser le profil du prospect et définir une stratégie de contact.";
 
-  // Dynamic insights
   const insights = [
     `Probabilité de conversion : ${conversionProb}%`,
     `Formation souhaitée : ${formation}`,
@@ -784,7 +1248,6 @@ function IaAnalysisTab({ prospect }: { prospect: Prospect }) {
         <p className="text-sm text-foreground">{recommendation}</p>
       </div>
 
-      {/* Conversion gauge */}
       <div className="bg-muted/40 rounded-xl p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-semibold text-muted-foreground">Score de conversion</span>
@@ -815,11 +1278,12 @@ function IaAnalysisTab({ prospect }: { prospect: Prospect }) {
   );
 }
 
+// ─── Dossier Send Panel ──────────────────────────────────────────────────────
 function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: () => void }) {
   const [selectedDocs, setSelectedDocs] = useState<string[]>(DOCUMENTS_REQUIS.slice());
   const [includeFlyer, setIncludeFlyer] = useState(true);
   const [message, setMessage] = useState(
-    `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nSuite \u00e0 notre \u00e9change, veuillez trouver ci-joint le programme de formation ${prospect.formation || 'Taxi/VTC'} ainsi que la liste des documents \u00e0 fournir pour finaliser votre inscription.\n\nMerci de nous retourner ces documents compl\u00e9t\u00e9s dans les meilleurs d\u00e9lais.\n\nCordialement,\nInstitut Taxi`
+    `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nSuite à notre échange, veuillez trouver ci-joint le programme de formation ${prospect.formation || 'Taxi/VTC'} ainsi que la liste des documents à fournir pour finaliser votre inscription.\n\nDocuments requis :\n${DOCUMENTS_REQUIS.map(d => `• ${d}`).join('\n')}\n\nMerci de nous retourner ces documents complétés dans les meilleurs délais.\n\nCordialement,\nInstitut Taxi`
   );
   const [sending, setSending] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
@@ -830,6 +1294,14 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
       prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]
     );
   };
+
+  // Update message when selected docs change
+  useEffect(() => {
+    const docsList = selectedDocs.map(d => `• ${d}`).join('\n');
+    setMessage(
+      `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nSuite à notre échange, veuillez trouver ci-joint le programme de formation ${prospect.formation || 'Taxi/VTC'} ainsi que la liste des documents à fournir pour finaliser votre inscription.\n\nDocuments requis :\n${docsList}\n\nMerci de nous retourner ces documents complétés dans les meilleurs délais.\n\nCordialement,\nInstitut Taxi`
+    );
+  }, [selectedDocs]);
 
   const handleSend = async () => {
     if (!prospect.email) {
@@ -843,15 +1315,14 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
         formation: prospect.formation || undefined,
         documentsRequis: selectedDocs,
         message,
-        flyerUrl: includeFlyer ? undefined : undefined, // flyerUrl would come from session
+        flyerUrl: includeFlyer ? undefined : undefined,
       });
       const link = `${window.location.origin}/dossier/${result.token}`;
       setGeneratedLink(link);
-      // Copy to clipboard
       await navigator.clipboard.writeText(link).catch(() => {});
-      toast.success("Lien du formulaire g\u00e9n\u00e9r\u00e9 et copi\u00e9 !");
+      toast.success("Lien du formulaire généré et copié !");
     } catch {
-      toast.error("Erreur lors de la cr\u00e9ation du dossier");
+      toast.error("Erreur lors de la création du dossier");
     } finally {
       setSending(false);
     }
@@ -869,7 +1340,6 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
           </button>
         </div>
 
-        {/* Flyer toggle */}
         <label className="flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
@@ -881,10 +1351,9 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
           <span className="text-xs text-foreground">Joindre le flyer de la session</span>
         </label>
 
-        {/* Documents checklist */}
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
-            <FileText className="w-3.5 h-3.5" /> Documents \u00e0 fournir :
+            <FileText className="w-3.5 h-3.5" /> Documents à fournir :
           </p>
           <div className="space-y-1.5 max-h-36 overflow-y-auto">
             {DOCUMENTS_REQUIS.map(doc => (
@@ -901,7 +1370,6 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
           </div>
         </div>
 
-        {/* Message */}
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-1">Message :</p>
           <textarea
@@ -913,7 +1381,6 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
           />
         </div>
 
-        {/* Send button */}
         <Button
           onClick={handleSend}
           disabled={sending || !prospect.email}
@@ -923,14 +1390,13 @@ function DossierSendPanel({ prospect, onClose }: { prospect: Prospect; onClose: 
           {sending ? (
             <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           ) : (
-            <><Send className="w-3.5 h-3.5" /> Envoyer \u00e0 {prospect.email || 'aucun email'}</>
+            <><Send className="w-3.5 h-3.5" /> Envoyer à {prospect.email || 'aucun email'}</>
           )}
         </Button>
         {!prospect.email && (
           <p className="text-xs text-center" style={{ color: "var(--color-danger)" }}>Ce prospect n'a pas d'email renseigné</p>
         )}
 
-        {/* Generated link */}
         {generatedLink && (
           <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
             <p className="text-xs font-semibold text-green-800 flex items-center gap-1">

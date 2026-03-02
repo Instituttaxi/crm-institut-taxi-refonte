@@ -444,3 +444,35 @@
 
 - [x] Améliorer la page Utilisateurs (modification profil admin, gestion rôles)
 - [x] Journal d'activité (table activity_log, onglet dédié avec historique)
+
+## Corrections Onglet Prospect — Nouvelles demandes
+
+### 4.5 Suppression documents inutiles
+- [x] Supprimer définitivement le document "Certificat PSC1" des listes de documents
+- [x] Supprimer définitivement le document "Casier judiciaire" des listes de documents
+- [x] Supprimer définitivement le document "Certificat médical" des listes de documents
+
+### 4.3 Champs prospect modifiables et sauvegardables
+- [x] Rendre tous les champs prospect modifiables (téléphone, email, ville, source, commercial, formation, priorité, notes)
+- [x] Sauvegarder les modifications via tRPC (bouton Modifier/Sauvegarder)
+- [x] Possibilité d'ajouter de nouveaux champs personnalisés
+
+### 5.1 Types de relance améliorés
+- [x] Relance "Documents manquants" avec cases à cocher pour chaque document
+- [x] Relance "Financement"
+- [x] Relance "Mise à jour dossier / rappel"
+
+### 5.2 Mail dynamique
+- [x] Si documents cochés : le mail doit lister uniquement les documents sélectionnés (aperçu dynamique)
+
+### 5.3 Historisation des relances
+- [x] Chaque relance enregistrée en base (table relance_history)
+- [x] Mise à jour de la date de dernière relance
+- [x] Visible dans l'historique du prospect (onglet Relances)
+
+### Onglet Rendez-vous
+- [x] Ajouter un onglet "Rendez-vous prévu" dans la fiche prospect
+- [x] Formulaire : Date, Heure, Type (Présentiel/Téléphonique/Visio), Notes
+- [x] Envoi par email directement au prospect (bouton Email par RDV)
+- [x] Onglet calendrier pour noter rapidement les RDV (formulaire rapide)
+- [x] Synchronisation avec les KPI du dashboard (invalidation)
