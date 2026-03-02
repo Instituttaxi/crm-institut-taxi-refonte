@@ -88,10 +88,13 @@ describe("BLOC 2 — Dashboard", () => {
     expect(Array.isArray(result)).toBe(true);
   });
 
-  it("dashboard.rendezVousSemaine returns sessions for the week", async () => {
+  it("dashboard.rendezVousSemaine returns sessions and rdvProspects for the week", async () => {
     const caller = appRouter.createCaller(createAdminContext());
     const result = await caller.dashboard.rendezVousSemaine();
-    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveProperty("sessions");
+    expect(result).toHaveProperty("rdvProspects");
+    expect(Array.isArray(result.sessions)).toBe(true);
+    expect(Array.isArray(result.rdvProspects)).toBe(true);
   });
 });
 

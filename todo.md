@@ -486,3 +486,25 @@
 - [ ] Indicateur visuel dans l'onglet RDV (abandonné pour cette itération)
 - [ ] Configuration avancée des rappels (à faire ultérieurement)
 - [x] Tests vitest passés (87 tests, 0 erreur)
+
+## Refonte Fiche Prospect — Cases Relance + Documents
+
+### Suppressions
+- [x] Supprimer l'onglet "Relances" actuel (RelanceHistoryTab)
+- [x] Supprimer l'onglet "Envoyer dossier" (DossierSendPanel)
+
+### Case 1 : Relance manuelle
+- [x] Cases à cocher : Pièce d'identité R/V, Justificatif de domicile -3 mois, Permis R/V, Photo+signature fond blanc, Financement
+- [x] Mail dynamique qui s'adapte aux cases cochées
+- [x] Bouton envoyer la relance par email
+- [x] Historique des relances sur le côté (date, type, documents relancés)
+
+### Case 2 : Envoyer documents d'inscription
+- [x] Mêmes cases à cocher (Pièce d'identité, Justificatif, Permis, Photo/signature)
+- [x] Possibilité d'insérer le flyer de la session
+- [x] Aperçu du mail dynamique avec liste des documents demandés
+- [x] Bouton d'envoi des documents d'inscription par email
+
+### Dashboard — KPI Rendez-vous
+- [x] Synchroniser les RDV pris sur la fiche prospect avec le widget "Rendez-vous prévus" du dashboard
+- [x] Section dédiée "RDV Prospects" dans le dashboard avec nom, date, heure, type

@@ -110,7 +110,9 @@ export default function Dashboard() {
   const { data: prospectsStatut } = trpc.dashboard.prospectsParStatut.useQuery();
   const { data: sessionsParSemaine } = trpc.dashboard.sessionsParSemaine.useQuery();
   const { data: alertes } = trpc.dashboard.alertesRelances.useQuery();
-  const { data: rendezVous } = trpc.dashboard.rendezVousSemaine.useQuery();
+  const { data: rendezVousData } = trpc.dashboard.rendezVousSemaine.useQuery();
+  const rendezVous = rendezVousData?.sessions;
+  const rdvProspects = rendezVousData?.rdvProspects;
 
   const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -291,10 +293,56 @@ export default function Dashboard() {
             <Calendar className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
             <h2 className="text-sm font-semibold text-foreground">Rendez-vous prévus</h2>
           </div>
-          <p className="text-[10px] text-muted-foreground -mt-1">Sessions de la semaine en cours</p>
+          <p className="text-[10px] text-muted-foreground -mt-1">Sessions & RDV prospects de la semaine</p>
 
+          {/* RDV Prospects */}
+          {rdvProspects && rdvProspects.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 mt-1">
+                <Users className="w-3 h-3" style={{ color: "var(--color-success)" }} />
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">RDV Prospects ({rdvProspects.length})</span>
+              </div>
+              {rdvProspects.map((rdv: any) => (
+                <div key={`rdv-${rdv.id}`}
+                  className="p-2.5 rounded-xl cursor-pointer transition-colors border"
+                  style={{ borderColor: "var(--color-success)", borderLeftWidth: 3 }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
+                  onClick={() => navigate("/prospects")}
+                >
+                  <div className="text-xs font-semibold text-foreground truncate mb-1">{rdv.prospectNom}</div>
+                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <Calendar className="w-3 h-3 flex-shrink-0" />
+                    <span>{formatDateFr(rdv.date)}</span>
+                    {rdv.heure && (
+                      <>
+                        <Clock className="w-3 h-3 flex-shrink-0 ml-1" />
+                        <span>{rdv.heure}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full font-medium"
+                      style={{ backgroundColor: "var(--color-success-bg)", color: "var(--color-success)" }}>
+                      {rdv.type}
+                    </span>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full font-medium"
+                      style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                      {rdv.statut}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Sessions */}
           {rendezVous && rendezVous.length > 0 ? (
             <div className="space-y-2">
+              <div className="flex items-center gap-1.5 mt-1">
+                <GraduationCap className="w-3 h-3" style={{ color: "var(--brand-navy)" }} />
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Sessions ({rendezVous.length})</span>
+              </div>
               {rendezVous.map((rdv) => (
                 <div key={rdv.id}
                   className="p-2.5 rounded-xl cursor-pointer transition-colors border"
@@ -341,16 +389,16 @@ export default function Dashboard() {
                 Voir toutes les sessions →
               </button>
             </div>
-          ) : (
+          ) : !rdvProspects?.length ? (
             <div className="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 text-center">
               <div className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
                 style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
                 <Calendar className="w-5 h-5" style={{ color: "var(--brand-navy)" }} />
               </div>
-              <p className="text-sm font-semibold text-foreground">Aucune session cette semaine</p>
-              <p className="text-xs text-muted-foreground mt-1">Planifiez vos prochaines sessions</p>
+              <p className="text-sm font-semibold text-foreground">Aucun rendez-vous cette semaine</p>
+              <p className="text-xs text-muted-foreground mt-1">Planifiez vos prochaines sessions ou RDV prospects</p>
             </div>
-          )}
+          ) : null}
 
           {/* Relances du jour — compact */}
           {alertes && alertes.length > 0 && (

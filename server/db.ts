@@ -356,9 +356,8 @@ export async function getSessionsParSemaine() {
 
 export async function getRendezVousSemaine() {
   const db = await getDb();
-  if (!db) return [];
+  if (!db) return { sessions: [], rdvProspects: [] };
   const now = new Date();
-  // Get Monday of current week
   const day = now.getDay();
   const diff = now.getDate() - day + (day === 0 ? -6 : 1);
   const monday = new Date(now);
@@ -367,28 +366,51 @@ export async function getRendezVousSemaine() {
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
   sunday.setHours(23, 59, 59, 999);
-  
   const mondayStr = monday.toISOString().slice(0, 10);
   const sundayStr = sunday.toISOString().slice(0, 10);
-  
+
   const allSessions = await db.select().from(sessions)
     .where(isNull(sessions.archivedAt))
     .orderBy(sessions.dateDebut);
-  
-  // Filter sessions that overlap with current week
-  return allSessions
+  const sessionList = allSessions
     .filter(s => s.dateDebut <= sundayStr && s.dateFin >= mondayStr)
     .slice(0, 5)
     .map(s => ({
-      id: s.id,
-      titre: s.titre,
-      typeFormation: s.typeFormation,
-      dateDebut: s.dateDebut,
-      dateFin: s.dateFin,
-      heureDebut: s.heureDebut,
-      lieu: s.lieu,
-      statut: s.statut,
+      id: s.id, titre: s.titre, typeFormation: s.typeFormation,
+      dateDebut: s.dateDebut, dateFin: s.dateFin, heureDebut: s.heureDebut,
+      lieu: s.lieu, statut: s.statut,
     }));
+
+  // Get prospect RDVs from relance_history (motif = rdv_prevu)
+  const allRdv = await db.select({
+    id: relanceHistory.id, prospectId: relanceHistory.prospectId,
+    notes: relanceHistory.notes, resultat: relanceHistory.resultat,
+    createdAt: relanceHistory.createdAt,
+    prospectNom: prospects.nom, prospectPrenom: prospects.prenom,
+    prospectPhone: prospects.phone,
+  }).from(relanceHistory)
+    .innerJoin(prospects, eq(relanceHistory.prospectId, prospects.id))
+    .where(eq(relanceHistory.motif, "rdv_prevu"))
+    .orderBy(relanceHistory.createdAt);
+
+  const rdvProspects = allRdv.filter(r => {
+    const m = r.notes?.match(/Date:\s*(\d{4}-\d{2}-\d{2})/);
+    if (!m) return false;
+    return m[1] >= mondayStr && m[1] <= sundayStr;
+  }).map(r => {
+    const dateM = r.notes?.match(/Date:\s*(\d{4}-\d{2}-\d{2})/);
+    const heureM = r.notes?.match(/Heure:\s*(\d{2}:\d{2})/);
+    const typeM = r.notes?.match(/Type:\s*([^|]+)/);
+    return {
+      id: r.id, prospectId: r.prospectId,
+      prospectNom: `${r.prospectPrenom || ""} ${r.prospectNom}`.trim(),
+      date: dateM?.[1] || "", heure: heureM?.[1] || "",
+      type: typeM?.[1]?.trim() || "Pr\u00e9sentiel",
+      statut: r.resultat || "Programm\u00e9",
+    };
+  });
+
+  return { sessions: sessionList, rdvProspects };
 }
 
 // ─── Sessions ─────────────────────────────────────────────────────────────────
