@@ -7,6 +7,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import SessionFormModal from "./SessionFormModal";
+import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "./StagiaireSlideOver";
 
 const STATUT_SESSION_COLORS: Record<string, { color: string; bg: string }> = {
   "Planifiée": { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -58,6 +59,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const [tableSearch, setTableSearch] = useState("");
   const [sortCol, setSortCol] = useState<string>("nom");
   const [sortAsc, setSortAsc] = useState(true);
+  const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -607,12 +609,31 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                     style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
                                     {/* Nom */}
                                     <td className="px-3 py-2">
-                                      <div className="flex items-center gap-2">
+                                      <div
+                                        className="flex items-center gap-2 cursor-pointer group"
+                                        onClick={() => setSelectedStagiaire({
+                                          id: stagiaire.id,
+                                          initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
+                                          name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                          phone: stagiaire.phone ?? "",
+                                          email: stagiaire.email ?? "",
+                                          adresse: stagiaire.adresse ?? undefined,
+                                          codePostal: stagiaire.codePostal ?? undefined,
+                                          ville: stagiaire.ville ?? undefined,
+                                          financement: stagiaire.financement ?? "",
+                                          formations: 0,
+                                          inscrit: "",
+                                          numeroCMA: stagiaire.numeroCMA ?? undefined,
+                                          statutCMA: stagiaire.statutCMA ?? undefined,
+                                          montantTotal: Number(stagiaire.montantTotal ?? 0),
+                                          montantPaye: Number((stagiaire as any).montantPaye ?? 0),
+                                          notes: stagiaire.notes ?? undefined,
+                                        })}>
                                         <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
                                           style={{ backgroundColor: "var(--brand-navy)" }}>
                                           {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
                                         </div>
-                                        <span className="font-semibold text-foreground whitespace-nowrap">{stagiaire.prenom} {stagiaire.nom}</span>
+                                        <span className="font-semibold text-foreground whitespace-nowrap group-hover:underline group-hover:opacity-80 transition-opacity">{stagiaire.prenom} {stagiaire.nom}</span>
                                       </div>
                                     </td>
                                     {/* Formation (initiale only) */}
@@ -792,6 +813,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
           onClose={() => setShowEdit(false)}
           onSuccess={() => utils.sessions.getById.invalidate({ id: sessionId })}
           session={session}
+        />
+      )}
+
+      {/* Stagiaire slide-over */}
+      {selectedStagiaire && (
+        <StagiaireSlideOver
+          stagiaire={selectedStagiaire}
+          onClose={() => setSelectedStagiaire(null)}
         />
       )}
     </>
