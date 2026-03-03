@@ -84,6 +84,7 @@ const stagiaireCreateSchema = z.object({
   montantTotal: z.number().min(0).default(0),
   statutCMA: z.string().default("Non initié"),
   numeroCMA: z.string().optional(),
+  statutExamenTheorique: z.enum(["en_attente", "reussi", "echoue"]).optional(),
   notes: z.string().optional(),
   customFields: z.array(customFieldSchema).optional(),
   // Acompte initial optionnel

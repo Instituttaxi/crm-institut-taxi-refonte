@@ -105,6 +105,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
+  const updateExamenMutation = trpc.stagiaires.update.useMutation({
+    onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
+  });
+
   const updateStatutMutation = trpc.sessions.update.useMutation({
     onSuccess: () => {
       utils.sessions.getById.invalidate({ id: sessionId! });
@@ -670,10 +674,18 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                     {/* Examen théorique (initiale only) */}
                                     {isInitiale && (
                                       <td className="px-3 py-2">
-                                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
+                                        <select
+                                          value={examen}
+                                          onChange={e => {
+                                            const val = e.target.value as "en_attente" | "reussi" | "echoue";
+                                            updateExamenMutation.mutate({ id: stagiaire.id, data: { statutExamenTheorique: val } });
+                                          }}
+                                          className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer"
                                           style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
-                                          {exCfg.label}
-                                        </span>
+                                          <option value="en_attente">En attente</option>
+                                          <option value="reussi">Réussi</option>
+                                          <option value="echoue">Échoué</option>
+                                        </select>
                                       </td>
                                     )}
                                     {/* Actions */}
