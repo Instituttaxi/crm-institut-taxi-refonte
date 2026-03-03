@@ -72,6 +72,8 @@ export const stagiaires = mysqlTable("stagiaires", {
   datePaiementCMA: varchar("datePaiementCMA", { length: 32 }),
   dateEnvoiCMA: varchar("dateEnvoiCMA", { length: 32 }),
   dateValidationCMA: varchar("dateValidationCMA", { length: 32 }),
+  // Examen théorique
+  statutExamenTheorique: mysqlEnum("statutExamenTheorique", ["en_attente", "reussi", "echoue"]).default("en_attente").notNull(),
   // Divers
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
@@ -133,6 +135,8 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   id: int("id").autoincrement().primaryKey(),
   sessionId: int("sessionId").notNull().references(() => sessions.id, { onDelete: "cascade" }),
   stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
+  // Créneau (pour sessions initiales)
+  creneau: mysqlEnum("creneau", ["jour", "soir", "weekend", "repassage"]).default("jour").notNull(),
   // Présence
   present: boolean("present").default(false).notNull(),
   statutPresence: varchar("statutPresence", { length: 64 }).default("Inscrit").notNull(),

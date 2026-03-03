@@ -570,3 +570,9 @@
 ## Badge typeSession sur cartes Session
 
 - [x] Badge coloré typeSession sur chaque carte session (initiale=bleu, continue=vert, mobilite=violet)
+
+## Champs structurels session initiale
+
+- [x] Ajout creneau ENUM (jour/soir/weekend/repassage) sur inscriptions_sessions (DEFAULT 'jour')
+- [x] Ajout statutExamenTheorique ENUM (en_attente/reussi/echoue) sur stagiaires (DEFAULT 'en_attente')
+- [x] Migration SQL exécutée, 0 donnée supprimée, 96 tests passés

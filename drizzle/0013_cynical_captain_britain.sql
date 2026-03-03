@@ -1,0 +1,2 @@
+ALTER TABLE `inscriptions_sessions` ADD `creneau` enum('jour','soir','weekend','repassage') DEFAULT 'jour' NOT NULL;--> statement-breakpoint
+ALTER TABLE `stagiaires` ADD `statutExamenTheorique` enum('en_attente','reussi','echoue') DEFAULT 'en_attente' NOT NULL;
