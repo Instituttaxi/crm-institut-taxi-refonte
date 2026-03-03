@@ -178,7 +178,16 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
       let va = "";
       let vb = "";
       if (sortCol === "nom") { va = `${a.stagiaire.prenom ?? ""} ${a.stagiaire.nom}`; vb = `${b.stagiaire.prenom ?? ""} ${b.stagiaire.nom}`; }
-      else if (sortCol === "formation") { va = a.stagiaire.formation ?? ""; vb = b.stagiaire.formation ?? ""; }
+      else if (sortCol === "formation") {
+        const formOrder: Record<string, number> = {
+          "Taxi 75": 0, "Taxi 93": 1, "VTC": 2,
+          "Passerelle Taxi 75": 3, "Passerelle Taxi 93": 4, "Passerelle VTC": 5,
+          "Continue Taxi": 6, "Continue VTC": 7,
+        };
+        const fo_a = formOrder[a.stagiaire.formation ?? ""] ?? 99;
+        const fo_b = formOrder[b.stagiaire.formation ?? ""] ?? 99;
+        return sortAsc ? fo_a - fo_b : fo_b - fo_a;
+      }
       else if (sortCol === "cma") {
         const cmaOrder: Record<string, number> = { "Non initié": 0, "En cours": 1, "Validé CMA": 2, "Payé traitement": 3 };
         const cma_a = cmaOrder[a.stagiaire.statutCMA ?? "Non initié"] ?? 0;
