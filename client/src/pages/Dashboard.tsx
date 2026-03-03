@@ -346,7 +346,7 @@ export default function Dashboard() {
                   style={{ borderColor: "var(--color-success)", borderLeftWidth: 3 }}
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
-                  onClick={() => navigate("/prospects")}
+                  onClick={() => navigate(`/prospects?open=${rdv.prospectId}&tab=rdv`)}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <div className="text-xs font-semibold text-foreground truncate">{rdv.prospectNom}</div>

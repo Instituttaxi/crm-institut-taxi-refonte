@@ -57,6 +57,7 @@ export interface Prospect {
 }
 
 interface ProspectSlideOverProps {
+  initialTab?: string;
   prospect: Prospect | null;
   onClose: () => void;
   onInscrire?: (prospect: Prospect) => void;
@@ -64,8 +65,12 @@ interface ProspectSlideOverProps {
   onSendDossier?: (prospect: Prospect) => void;
 }
 
-export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpdate }: ProspectSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "relance" | "documents" | "rdv" | "ia">("infos");
+export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpdate, initialTab }: ProspectSlideOverProps) {
+  const validTabs = ["infos", "relance", "documents", "rdv", "ia"] as const;
+  type Tab = typeof validTabs[number];
+  const [activeTab, setActiveTab] = useState<Tab>(
+    initialTab && validTabs.includes(initialTab as Tab) ? (initialTab as Tab) : "infos"
+  );
   const [showSessionPicker, setShowSessionPicker] = useState(false);
   const [inscriptionEnCours, setInscriptionEnCours] = useState<number | null>(null);
   const sessionsQuery = trpc.sessions.list.useQuery(undefined, { enabled: showSessionPicker });

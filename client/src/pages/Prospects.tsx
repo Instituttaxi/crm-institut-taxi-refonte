@@ -2,7 +2,8 @@ import {
   Search, Plus, Filter, LayoutGrid, List, UserCheck,
   TrendingUp, Users, Clock, AlertCircle, ChevronRight, Loader2, Trash2
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearch } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import SlideOver from "@/components/SlideOver";
@@ -65,11 +66,27 @@ export default function Prospects() {
   const [filterStatus, setFilterStatus] = useState("Tous");
   const [selectedProspect, setSelectedProspect] = useState<UIProspect | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
+  const [initialTab, setInitialTab] = useState<string | undefined>(undefined);
 
+  const searchStr = useSearch();
   const utils = trpc.useUtils();
 
   // Fetch prospects from DB
   const { data: rawProspects = [], isLoading } = trpc.prospects.list.useQuery({ search: search || undefined });
+
+  // Auto-open prospect from URL params (?open=ID&tab=rdv)
+  useEffect(() => {
+    if (!rawProspects.length || !searchStr) return;
+    const params = new URLSearchParams(searchStr);
+    const openId = params.get("open");
+    const tab = params.get("tab") ?? undefined;
+    if (!openId) return;
+    const found = rawProspects.find((p: any) => String(p.id) === openId);
+    if (found) {
+      setSelectedProspect(toUIProspect(found));
+      setInitialTab(tab);
+    }
+  }, [rawProspects, searchStr]);
 
   const createMutation = trpc.prospects.create.useMutation({
     onSuccess: () => { utils.prospects.list.invalidate(); },
@@ -359,7 +376,8 @@ export default function Prospects() {
       <SlideOver open={!!selectedProspect} onClose={() => setSelectedProspect(null)}>
         <ProspectSlideOver
           prospect={selectedProspect}
-          onClose={() => setSelectedProspect(null)}
+          initialTab={initialTab}
+          onClose={() => { setSelectedProspect(null); setInitialTab(undefined); }}
           onInscrire={handleInscrire}
           onUpdate={(updated) => {
             if (updated.status !== selectedProspect?.status) {
