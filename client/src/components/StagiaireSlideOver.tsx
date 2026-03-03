@@ -73,12 +73,12 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
   const [paiements, setPaiements] = useState(stagiaire?.paiements || []);
 
   // Sync states when stagiaire changes (prevents stale values when switching between stagiaires)
+  // NOTE: no tab reset — user keeps their current tab when navigating between stagiaires
   useEffect(() => {
     if (!stagiaire) return;
     setStatutCMA(stagiaire.statutCMA || "Non initié");
     setCustomFields(stagiaire.customFields || []);
     setPaiements(stagiaire.paiements || []);
-    setActiveTab("infos");
   }, [stagiaire?.id]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
 
@@ -109,7 +109,11 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
   });
 
   const updateCreneauMutation = trpc.sessions.updateCreneau.useMutation({
-    onSuccess: () => { utils.stagiaires.getSessions.invalidate({ stagiaireId: stagiaire?.id ?? 0 }); },
+    onSuccess: (_data, variables) => {
+      utils.stagiaires.getSessions.invalidate({ stagiaireId: stagiaire?.id ?? 0 });
+      // Also invalidate the session detail so tab counters update
+      utils.sessions.getById.invalidate();
+    },
     onError: () => toast.error("Erreur lors de la mise à jour du créneau"),
   });
 
