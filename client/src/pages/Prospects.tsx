@@ -2,7 +2,7 @@ import {
   Search, Plus, Filter, LayoutGrid, List, UserCheck,
   TrendingUp, Users, Clock, AlertCircle, ChevronRight, Loader2, Trash2
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearch } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,7 @@ export default function Prospects() {
   const [selectedProspect, setSelectedProspect] = useState<UIProspect | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
   const [initialTab, setInitialTab] = useState<string | undefined>(undefined);
+  const autoOpenedRef = useRef<string | null>(null);
 
   const searchStr = useSearch();
   const utils = trpc.useUtils();
@@ -76,13 +77,15 @@ export default function Prospects() {
 
   // Auto-open prospect from URL params (?open=ID&tab=rdv)
   useEffect(() => {
-    if (!rawProspects.length || !searchStr) return;
+    if (!searchStr) return;
     const params = new URLSearchParams(searchStr);
     const openId = params.get("open");
     const tab = params.get("tab") ?? undefined;
-    if (!openId) return;
+    if (!openId || autoOpenedRef.current === openId) return;
+    if (!rawProspects.length) return; // wait for data
     const found = rawProspects.find((p: any) => String(p.id) === openId);
     if (found) {
+      autoOpenedRef.current = openId;
       setSelectedProspect(toUIProspect(found));
       setInitialTab(tab);
     }
