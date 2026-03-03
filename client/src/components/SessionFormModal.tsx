@@ -1,21 +1,15 @@
 import { useState } from "react";
-import { X, Calendar, MapPin, User, Users, Clock, CheckSquare } from "lucide-react";
+import { X, Calendar, MapPin, User, Users, Clock } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
-const TYPES_FORMATION = [
-  "Initiale Taxi",
-  "Initiale VTC",
-  "FCO Taxi",
-  "FCO VTC",
-  "Passerelle BTC",
-  "Passerelle VTC→Taxi",
-  "Passerelle Taxi→VTC",
-  "Recyclage",
-  "VMDTR",
-  "Capacité de transport",
-  "Autre",
-];
+const SESSION_TYPES = [
+  { value: "initiale", label: "Formation initiale" },
+  { value: "continue", label: "Formation continue" },
+  { value: "mobilite", label: "Mobilité" },
+] as const;
+
+type SessionType = "initiale" | "continue" | "mobilite";
 
 const STATUTS_SESSION = ["Planifiée", "En cours", "Terminée", "Annulée", "Complète"];
 
@@ -27,6 +21,7 @@ interface SessionFormModalProps {
     id: number;
     titre: string;
     typeFormation: string;
+    typeSession?: string | null;
     dateDebut: string;
     dateFin: string;
     heureDebut?: string | null;
@@ -39,20 +34,13 @@ interface SessionFormModalProps {
   };
 }
 
-function parseFormations(typeFormation: string): string[] {
-  if (!typeFormation) return [];
-  return typeFormation.split(",").map(s => s.trim()).filter(Boolean);
-}
 
-function formatFormations(selected: string[]): string {
-  return selected.join(", ");
-}
 
 export default function SessionFormModal({ open, onClose, onSuccess, session }: SessionFormModalProps) {
   const isEdit = !!session;
 
-  const [selectedFormations, setSelectedFormations] = useState<string[]>(
-    session?.typeFormation ? parseFormations(session.typeFormation) : ["Initiale Taxi"]
+  const [typeSession, setTypeSession] = useState<SessionType>(
+    (session?.typeSession as SessionType) ?? "initiale"
   );
 
   const [form, setForm] = useState({
@@ -91,36 +79,15 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
-  const generateAutoTitle = (formations: string[], dateDebut: string) => {
-    if (formations.length === 0) return "";
-    const formationsStr = formations.length <= 3
-      ? formations.join(" / ")
-      : formations.slice(0, 2).join(" / ") + ` +${formations.length - 2}`;
+  const generateAutoTitle = (type: SessionType, dateDebut: string) => {
+    const label = SESSION_TYPES.find(t => t.value === type)?.label ?? "";
     if (dateDebut) {
       const d = new Date(dateDebut);
       const mois = d.toLocaleDateString("fr-FR", { month: "long" });
       const annee = d.getFullYear();
-      return `${formationsStr} — ${mois.charAt(0).toUpperCase() + mois.slice(1)} ${annee}`;
+      return `${label} — ${mois.charAt(0).toUpperCase() + mois.slice(1)} ${annee}`;
     }
-    return formationsStr;
-  };
-
-  const toggleFormation = (type: string) => {
-    setSelectedFormations(prev => {
-      let next: string[];
-      if (prev.includes(type)) {
-        if (prev.length === 1) return prev;
-        next = prev.filter(t => t !== type);
-      } else {
-        next = [...prev, type];
-      }
-      // Auto-generate title if user hasn't manually edited it or it matches a previous auto-title
-      const currentAutoTitle = generateAutoTitle(prev, form.dateDebut);
-      if (!form.titre.trim() || form.titre === currentAutoTitle) {
-        setForm(f => ({ ...f, titre: generateAutoTitle(next, f.dateDebut) }));
-      }
-      return next;
-    });
+    return label;
   };
 
   const validate = () => {
@@ -131,7 +98,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (form.dateFin && form.dateDebut && form.dateFin < form.dateDebut)
       e.dateFin = "La date de fin doit être après la date de début";
     if (form.capaciteMax < 1) e.capaciteMax = "Capacité minimum : 1";
-    if (selectedFormations.length === 0) e.formations = "Sélectionnez au moins une formation";
+    if (!typeSession) e.typeSession = "Sélectionnez un type de session";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -141,7 +108,8 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (!validate()) return;
     const payload = {
       titre: form.titre.trim(),
-      typeFormation: formatFormations(selectedFormations),
+      typeSession,
+      typeFormation: SESSION_TYPES.find(t => t.value === typeSession)?.label ?? typeSession,
       dateDebut: form.dateDebut,
       dateFin: form.dateFin,
       heureDebut: form.heureDebut || undefined,
@@ -162,11 +130,10 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
   const set = (field: string, value: string | number) => {
     setForm(f => {
       const next = { ...f, [field]: value };
-      // Auto-generate title when date changes
       if (field === "dateDebut" && typeof value === "string") {
-        const currentAutoTitle = generateAutoTitle(selectedFormations, f.dateDebut);
+        const currentAutoTitle = generateAutoTitle(typeSession, f.dateDebut);
         if (!f.titre.trim() || f.titre === currentAutoTitle) {
-          next.titre = generateAutoTitle(selectedFormations, value);
+          next.titre = generateAutoTitle(typeSession, value);
         }
       }
       return next;
@@ -215,50 +182,28 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
             {errors.titre && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.titre}</p>}
           </div>
 
-          {/* Formations multi-select */}
+          {/* Type de session */}
           <div>
-            <label className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-              <CheckSquare className="w-3.5 h-3.5" /> Formations * <span className="text-muted-foreground font-normal">(sélectionnez une ou plusieurs)</span>
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {TYPES_FORMATION.map(type => {
-                const isSelected = selectedFormations.includes(type);
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => toggleFormation(type)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left"
-                    style={{
-                      borderColor: isSelected ? "var(--brand-navy)" : "var(--border)",
-                      backgroundColor: isSelected ? "oklch(0.95 0.03 240)" : "transparent",
-                      color: isSelected ? "var(--brand-navy)" : "var(--foreground)",
-                    }}
-                  >
-                    <div
-                      className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 transition-colors"
-                      style={{
-                        backgroundColor: isSelected ? "var(--brand-navy)" : "transparent",
-                        border: isSelected ? "none" : "2px solid var(--border)",
-                      }}
-                    >
-                      {isSelected && (
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </div>
-                    {type}
-                  </button>
-                );
-              })}
-            </div>
-            {errors.formations && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.formations}</p>}
-            {selectedFormations.length > 1 && (
-              <p className="text-xs text-muted-foreground mt-2">
-                {selectedFormations.length} formations sélectionnées : {formatFormations(selectedFormations)}
-              </p>
-            )}
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Type de session *</label>
+            <select
+              value={typeSession}
+              onChange={e => {
+                const val = e.target.value as SessionType;
+                setTypeSession(val);
+                const autoTitle = generateAutoTitle(val, form.dateDebut);
+                if (!form.titre.trim() || SESSION_TYPES.some(t => form.titre === generateAutoTitle(t.value as SessionType, form.dateDebut))) {
+                  setForm(f => ({ ...f, titre: autoTitle }));
+                }
+              }}
+              required
+              className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
+              style={{ borderColor: errors.typeSession ? "var(--color-danger)" : "var(--border)" }}
+            >
+              {SESSION_TYPES.map(t => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+            {errors.typeSession && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.typeSession}</p>}
           </div>
 
           {/* Dates */}

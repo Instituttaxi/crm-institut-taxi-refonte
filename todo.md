@@ -562,3 +562,7 @@
 - [x] Mettre à jour le schema Drizzle avec enum (initiale/continue/mobilite)
 - [x] Migration safe des anciennes valeurs (16 sessions → initiale)
 - [x] Validation TypeScript 0 erreur
+
+## Formulaire session — typeSession select
+
+- [x] Remplacer champ libre typeFormation par select enum (initiale/continue/mobilite) dans formulaire session
