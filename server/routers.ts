@@ -444,6 +444,7 @@ export const appRouter = router({
       .input(z.object({
         titre: z.string().min(1),
         typeFormation: z.string().min(1),
+        typeSession: z.enum(["initiale", "continue", "mobilite"]).default("initiale"),
         dateDebut: z.string(),
         dateFin: z.string(),
         heureDebut: z.string().optional(),
@@ -469,6 +470,7 @@ export const appRouter = router({
         data: z.object({
           titre: z.string().optional(),
           typeFormation: z.string().optional(),
+          typeSession: z.enum(["initiale", "continue", "mobilite"]).optional(),
           dateDebut: z.string().optional(),
           dateFin: z.string().optional(),
           heureDebut: z.string().optional(),

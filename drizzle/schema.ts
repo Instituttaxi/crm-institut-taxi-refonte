@@ -105,6 +105,7 @@ export const sessions = mysqlTable("sessions", {
   // Identification
   titre: varchar("titre", { length: 256 }).notNull(),
   typeFormation: varchar("typeFormation", { length: 512 }).notNull(), // Comma-separated: "Initiale Taxi, Initiale VTC, FCO Taxi"...
+  typeSession: mysqlEnum("typeSession", ["initiale", "continue", "mobilite"]).default("initiale"),
   // Dates
   dateDebut: varchar("dateDebut", { length: 32 }).notNull(),
   dateFin: varchar("dateFin", { length: 32 }).notNull(),

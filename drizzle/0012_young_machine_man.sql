@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` ADD `typeSession` enum('initiale','continue','mobilite') DEFAULT 'initiale';

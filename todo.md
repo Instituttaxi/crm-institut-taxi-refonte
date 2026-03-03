@@ -555,3 +555,10 @@
 - [x] Stagiaires : cartes verticales mobile (< 768px), tableau desktop inchangé
 - [x] RDV : clic navigue vers page Prospects (même logique que les autres items)
 - [x] RDV : invalidate rendezVousSemaine + recentActivity après création
+
+## Normalisation session.type
+
+- [x] Auditer valeurs actuelles de session.type en base
+- [x] Mettre à jour le schema Drizzle avec enum (initiale/continue/mobilite)
+- [x] Migration safe des anciennes valeurs (16 sessions → initiale)
+- [x] Validation TypeScript 0 erreur
