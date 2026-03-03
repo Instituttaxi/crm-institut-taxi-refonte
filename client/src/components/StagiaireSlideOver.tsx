@@ -1,6 +1,6 @@
 import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
-  Plus, Edit2, Check, X, ChevronDown, AlertCircle, History,
+  Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt
 } from "lucide-react";
 import { useState } from "react";
@@ -462,12 +462,15 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
                           <p className="text-sm font-semibold text-foreground truncate">{session.titre}</p>
                           <p className="text-xs text-muted-foreground">{session.typeFormation}</p>
                         </div>
-                        <span
-                          className="px-2 py-0.5 rounded-full text-xs font-semibold flex-shrink-0"
-                          style={{ backgroundColor: statutBg, color: statutColor }}
-                        >
-                          {inscription.statutPresence || "Inscrit"}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          <span
+                            className="px-2 py-0.5 rounded-full text-xs font-semibold"
+                            style={{ backgroundColor: statutBg, color: statutColor }}
+                          >
+                            {inscription.statutPresence || "Inscrit"}
+                          </span>
+                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground opacity-60" />
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
