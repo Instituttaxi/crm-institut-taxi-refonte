@@ -87,6 +87,18 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
       { enabled: !!stagiaire && showInscriptionModal }
     );
 
+  const utils = trpc.useUtils();
+
+  const updateCMAMutation = trpc.stagiaires.updateCMA.useMutation({
+    onSuccess: () => { utils.stagiaires.list.invalidate(); },
+    onError: () => toast.error("Erreur lors de la mise à jour CMA"),
+  });
+
+  const addPaiementMutation = trpc.stagiaires.addPaiement.useMutation({
+    onSuccess: () => { utils.stagiaires.list.invalidate(); },
+    onError: () => toast.error("Erreur lors de l'ajout du paiement"),
+  });
+
   const inscrireMutation = trpc.sessions.inscrire.useMutation({
     onSuccess: () => {
       toast.success("Stagiaire inscrit à la session !");
@@ -114,7 +126,16 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
 
   const handleAddPaiement = () => {
     if (!newPaiement.montant) return;
-    setPaiements([...paiements, { ...newPaiement, montant: Number(newPaiement.montant), date: newPaiement.date || new Date().toLocaleDateString("fr-FR") }]);
+    const montantNum = Number(newPaiement.montant);
+    const dateStr = newPaiement.date || new Date().toLocaleDateString("fr-FR");
+    setPaiements([...paiements, { ...newPaiement, montant: montantNum, date: dateStr }]);
+    addPaiementMutation.mutate({
+      stagiaireId: stagiaire.id,
+      date: dateStr,
+      montant: montantNum,
+      mode: newPaiement.mode,
+      ref: newPaiement.ref || undefined,
+    });
     setNewPaiement({ date: "", montant: "", mode: "Virement", ref: "" });
     setShowAddPaiement(false);
     toast.success("Paiement ajouté");
@@ -264,7 +285,12 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
                   {cmaStatuts.map(s => (
                     <button
                       key={s.value}
-                      onClick={() => { setStatutCMA(s.value); setShowCMAStatuts(false); toast.success(`CMA mis à jour : ${s.value}`); }}
+                      onClick={() => {
+                        setStatutCMA(s.value);
+                        setShowCMAStatuts(false);
+                        toast.success(`CMA mis à jour : ${s.value}`);
+                        updateCMAMutation.mutate({ id: stagiaire.id, statutCMA: s.value });
+                      }}
                       className="w-full px-3 py-2 rounded-lg text-sm font-semibold text-left transition-all"
                       style={{ backgroundColor: s.bg, color: s.color }}
                     >
