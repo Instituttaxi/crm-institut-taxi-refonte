@@ -958,6 +958,7 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
   const [rdvHeure, setRdvHeure] = useState("");
   const [rdvNotes, setRdvNotes] = useState("");
   const [rdvType, setRdvType] = useState("presentiel");
+  const [selectedRdvId, setSelectedRdvId] = useState<number | null>(null);
 
   const { data: relances = [], isLoading } = trpc.prospects.listRelances.useQuery(
     { prospectId: prospect.id },
@@ -1067,33 +1068,72 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
       ) : (
         <div className="space-y-2">
           {rdvList.map((r: any, i: number) => (
-            <div key={r.id || i} className="bg-card rounded-xl p-3 border border-border">
-              <div className="flex items-start justify-between">
+            <div
+              key={r.id || i}
+              className="bg-card rounded-xl border border-border overflow-hidden cursor-pointer"
+              onClick={() => setSelectedRdvId(selectedRdvId === r.id ? null : r.id)}
+            >
+              {/* Card header */}
+              <div className="flex items-start justify-between p-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <Calendar className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
                     <span className="text-sm font-semibold text-foreground">Rendez-vous</span>
+                    {r.rdvStatut && r.rdvStatut !== "prevu" && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: r.rdvStatut === "effectue" ? "oklch(0.93 0.06 145)" : r.rdvStatut === "annule" ? "oklch(0.93 0.06 25)" : "oklch(0.93 0.01 0)",
+                          color: r.rdvStatut === "effectue" ? "oklch(0.40 0.12 145)" : r.rdvStatut === "annule" ? "oklch(0.40 0.12 25)" : "oklch(0.45 0.05 0)",
+                        }}>
+                        {r.rdvStatut === "effectue" ? "✓ Effectué" : r.rdvStatut === "annule" ? "× Annulé" : "Archivé"}
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xs text-muted-foreground whitespace-pre-line">{r.notes}</p>
+                  <p className="text-xs text-muted-foreground whitespace-pre-line">{r.notes?.replace(/^DATE_ISO:.*\n/, "")}</p>
                   <div className="text-[10px] text-muted-foreground mt-1.5">
                     Créé le {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
+                <ChevronRight className={`w-4 h-4 text-muted-foreground/50 flex-shrink-0 mt-0.5 transition-transform ${selectedRdvId === r.id ? "rotate-90" : ""}`} />
+              </div>
+
+              {/* Inline action panel */}
+              {selectedRdvId === r.id && (
+                <div className="border-t border-border px-3 py-2 flex flex-wrap gap-1.5" onClick={e => e.stopPropagation()}>
+                  <button
+                    onClick={() => updateRdvStatutMutation.mutate({ id: r.id, rdvStatut: "prevu" })}
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
+                    style={{ backgroundColor: r.rdvStatut === "prevu" || !r.rdvStatut ? "oklch(0.90 0.06 240)" : "oklch(0.95 0.02 240)", color: "oklch(0.35 0.15 240)" }}
+                  >
+                    <Calendar className="w-3 h-3" /> Planifié
+                  </button>
+                  <button
+                    onClick={() => updateRdvStatutMutation.mutate({ id: r.id, rdvStatut: "effectue" })}
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
+                    style={{ backgroundColor: r.rdvStatut === "effectue" ? "oklch(0.88 0.08 145)" : "oklch(0.95 0.03 145)", color: "oklch(0.35 0.14 145)" }}
+                  >
+                    <CheckCircle className="w-3 h-3" /> Effectué
+                  </button>
+                  <button
+                    onClick={() => updateRdvStatutMutation.mutate({ id: r.id, rdvStatut: "annule" })}
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
+                    style={{ backgroundColor: r.rdvStatut === "annule" ? "oklch(0.88 0.08 25)" : "oklch(0.95 0.03 25)", color: "oklch(0.40 0.14 25)" }}
+                  >
+                    <X className="w-3 h-3" /> Annulé
+                  </button>
                   <button onClick={() => handleSendEmail(r)} className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
-                    style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }} title="Envoyer par email">
+                    style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
                     <Send className="w-3 h-3" /> Email
                   </button>
                   <button
                     onClick={() => updateRdvStatutMutation.mutate({ id: r.id, rdvStatut: "archive" })}
                     className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors opacity-60 hover:opacity-100"
                     style={{ backgroundColor: "oklch(0.95 0.01 0)", color: "oklch(0.45 0.05 0)" }}
-                    title="Archiver ce rendez-vous"
                   >
                     <Archive className="w-3 h-3" /> Archiver
                   </button>
                 </div>
-              </div>
+              )}
             </div>
           ))}
         </div>
