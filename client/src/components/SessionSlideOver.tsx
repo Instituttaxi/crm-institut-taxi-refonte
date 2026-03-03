@@ -186,6 +186,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
         const cb = crOrder[b.inscription.creneau ?? "jour"] ?? 0;
         return sortAsc ? ca - cb : cb - ca;
       }
+      else if (sortCol === "theorique") {
+        const exOrder: Record<string, number> = { en_attente: 0, reussi: 1, echoue: 2 };
+        const ea = exOrder[(a.stagiaire as any).statutExamenTheorique ?? "en_attente"] ?? 0;
+        const eb = exOrder[(b.stagiaire as any).statutExamenTheorique ?? "en_attente"] ?? 0;
+        return sortAsc ? ea - eb : eb - ea;
+      }
       else if (sortCol === "paye") { return sortAsc ? Number((a.stagiaire as any).montantPaye ?? 0) - Number((b.stagiaire as any).montantPaye ?? 0) : Number((b.stagiaire as any).montantPaye ?? 0) - Number((a.stagiaire as any).montantPaye ?? 0); }
       else if (sortCol === "reste") {
         const ra = Math.max(0, Number(a.stagiaire.montantTotal ?? 0) - Number((a.stagiaire as any).montantPaye ?? 0));
@@ -613,7 +619,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Théorique</th>}
+                                {isInitiale && <Th col="theorique" label="Théorique" />}
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                               </tr>
                             </thead>
