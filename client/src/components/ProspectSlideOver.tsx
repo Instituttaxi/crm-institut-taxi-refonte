@@ -971,6 +971,7 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
       utils.prospects.list.invalidate();
       utils.dashboard.stats.invalidate();
       utils.dashboard.rendezVousSemaine.invalidate();
+      utils.dashboard.recentActivity.invalidate();
       toast.success("Rendez-vous enregistré");
       setShowForm(false);
       setRdvDate(""); setRdvHeure(""); setRdvNotes("");

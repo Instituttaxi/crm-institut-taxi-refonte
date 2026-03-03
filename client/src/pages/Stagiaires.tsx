@@ -1,5 +1,6 @@
 import {
-  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Trash2
+  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Trash2,
+  Phone, Mail, MapPin
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -191,9 +192,95 @@ export default function Stagiaires() {
         </div>
       )}
 
-      {/* Tableau */}
+      {/* Mobile cards (< 768px) */}
       {!isLoading && (
-        <div className="bg-card rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)" }}>
+        <div className="md:hidden space-y-3">
+          {filtered.length === 0 ? (
+            <div className="text-center py-16">
+              <GraduationCap className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-30" />
+              <p className="text-sm text-muted-foreground">Aucun stagiaire trouvé</p>
+              <button onClick={() => setShowFormModal(true)} className="mt-3 text-xs font-semibold" style={{ color: "var(--brand-navy)" }}>
+                + Ajouter le premier stagiaire
+              </button>
+            </div>
+          ) : (
+            filtered.map((s) => {
+              const finCfg = financementColors[s.financement] || financementColors["—"];
+              const cmaCfg = cmaColors[s.statutCMA ?? "Non initié"] || cmaColors["Non initié"];
+              const montantPaye = s.montantPaye ?? 0;
+              const montantTotal = s.montantTotal ?? 0;
+              const pct = montantTotal > 0 ? Math.min(100, Math.round((montantPaye / montantTotal) * 100)) : 0;
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => setSelectedStagiaire(s)}
+                  className="flex items-center gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+                  style={{
+                    backgroundColor: "var(--card)",
+                    borderRadius: "18px",
+                    padding: "14px 16px",
+                    boxShadow: "0 4px 16px rgba(0,0,0,0.07)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  {/* Avatar */}
+                  <div
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                    style={{ background: "linear-gradient(135deg, oklch(0.35 0.10 145), oklch(0.50 0.14 145))" }}
+                  >
+                    {s.initials}
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-foreground truncate">{s.name}</div>
+                    {(s.ville || s.codePostal) && (
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3 flex-shrink-0 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground truncate">
+                          {[s.codePostal, s.ville].filter(Boolean).join(" ")}
+                        </span>
+                      </div>
+                    )}
+                    {s.phone && (
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <Phone className="w-3 h-3 flex-shrink-0 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">{s.phone}</span>
+                      </div>
+                    )}
+                    {s.email && (
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <Mail className="w-3 h-3 flex-shrink-0 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground truncate">{s.email}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 mt-2 flex-wrap">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                        style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
+                        {s.financement}
+                      </span>
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                        style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
+                        {s.statutCMA}
+                      </span>
+                      {montantTotal > 0 && (
+                        <span className="text-[10px] text-muted-foreground">{pct}% payé</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Chevron */}
+                  <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Desktop table (>= 768px) */}
+      {!isLoading && (
+        <div className="hidden md:block bg-card rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)" }}>
           {filtered.length === 0 ? (
             <div className="text-center py-16">
               <GraduationCap className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-30" />

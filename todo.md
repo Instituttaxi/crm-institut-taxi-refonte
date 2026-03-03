@@ -543,3 +543,15 @@
 - [x] CTA bouton flottant "+ Nouveau" bas droite (FAB mobile)
 - [x] Bottom nav icône active en bleu
 - [x] Bug fix : sélecteur période déclenche re-render KPI + graphiques avec données filtrées
+
+## Mobile Stagiaires + Corrections RDV
+
+- [ ] Stagiaires mobile : cartes verticales (< 768px), tableau conservé sur desktop (≥ 1024px)
+- [ ] RDV : clic sur un nom navigue vers la fiche prospect via ID
+- [ ] RDV : re-fetch automatique après création d'un rendez-vous
+
+## Stagiaires Mobile + RDV Corrections
+
+- [x] Stagiaires : cartes verticales mobile (< 768px), tableau desktop inchangé
+- [x] RDV : clic navigue vers page Prospects (même logique que les autres items)
+- [x] RDV : invalidate rendezVousSemaine + recentActivity après création
