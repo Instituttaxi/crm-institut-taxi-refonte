@@ -500,7 +500,11 @@ export const appRouter = router({
         const s = await getSessionById(input.id);
         if (!s) return null;
         const inscrits = await listInscriptionsBySession(s.id);
-        return { ...s, inscrits };
+        const inscritsEnriched = await Promise.all(inscrits.map(async (i) => {
+          const montantPaye = await sumPaiementsByStagiaire(i.stagiaire.id);
+          return { ...i, stagiaire: { ...i.stagiaire, montantPaye } };
+        }));
+        return { ...s, inscrits: inscritsEnriched };
       }),
 
     inscrire: protectedProcedure

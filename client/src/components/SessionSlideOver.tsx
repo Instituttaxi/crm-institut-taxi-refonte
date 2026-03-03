@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
@@ -30,6 +30,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const [showEdit, setShowEdit] = useState(false);
   const [showInscription, setShowInscription] = useState(false);
   const [searchStagiaire, setSearchStagiaire] = useState("");
+  const [activeTab, setActiveTab] = useState<string>("all");
 
   const utils = trpc.useUtils();
 
@@ -237,20 +238,22 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
 
               {/* Liste inscrits */}
               <div>
+                {/* Header : titre + bouton inscrire */}
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    Stagiaires inscrits ({nbInscrits})
-                  </h3>
-                  {nbInscrits < session.capaciteMax && (
-                    <button
-                      onClick={() => setShowInscription(v => !v)}
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">Stagiaires inscrits</h3>
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                      {nbInscrits}
+                    </span>
+                  </div>
+                  {nbInscrits < session.capaciteMax ? (
+                    <button onClick={() => setShowInscription(v => !v)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
                       style={{ backgroundColor: "var(--brand-navy)" }}>
-                      <UserPlus className="w-3.5 h-3.5" />
-                      Inscrire
+                      <UserPlus className="w-3.5 h-3.5" /> Inscrire
                     </button>
-                  )}
-                  {nbInscrits >= session.capaciteMax && (
+                  ) : (
                     <span className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-lg"
                       style={{ backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)" }}>
                       <AlertCircle className="w-3 h-3" /> Session complète
@@ -262,111 +265,335 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 {showInscription && (
                   <div className="mb-3 rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
                     <div className="p-3 border-b" style={{ borderColor: "var(--border)" }}>
-                      <input
-                        value={searchStagiaire}
-                        onChange={e => setSearchStagiaire(e.target.value)}
+                      <input value={searchStagiaire} onChange={e => setSearchStagiaire(e.target.value)}
                         placeholder="Rechercher un stagiaire..."
                         className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
-                        style={{ borderColor: "var(--border)" }}
-                        autoFocus
-                      />
+                        style={{ borderColor: "var(--border)" }} autoFocus />
                     </div>
                     <div className="max-h-48 overflow-y-auto">
                       {stagiairesDisponibles.length === 0 ? (
                         <p className="text-xs text-muted-foreground text-center py-4">
                           {searchStagiaire ? "Aucun résultat" : "Tous les stagiaires sont déjà inscrits"}
                         </p>
-                      ) : (
-                        stagiairesDisponibles.map(s => (
-                          <button
-                            key={s.id}
-                            onClick={() => inscrireMutation.mutate({ sessionId: session.id, stagiaireId: s.id })}
-                            disabled={inscrireMutation.isPending}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
-                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
-                          >
-                            <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                              style={{ backgroundColor: "var(--brand-navy)" }}>
-                              {(s.prenom?.[0] ?? s.nom[0]).toUpperCase()}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-semibold text-foreground truncate">
-                                {s.prenom} {s.nom}
-                              </div>
-                              <div className="text-xs text-muted-foreground">{s.financement}</div>
-                            </div>
-                            <UserPlus className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                          </button>
-                        ))
-                      )}
+                      ) : stagiairesDisponibles.map(s => (
+                        <button key={s.id}
+                          onClick={() => inscrireMutation.mutate({ sessionId: session.id, stagiaireId: s.id })}
+                          disabled={inscrireMutation.isPending}
+                          className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
+                          onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
+                          onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
+                          <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                            style={{ backgroundColor: "var(--brand-navy)" }}>
+                            {(s.prenom?.[0] ?? s.nom[0]).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-semibold text-foreground truncate">{s.prenom} {s.nom}</div>
+                            <div className="text-xs text-muted-foreground">{s.financement}</div>
+                          </div>
+                          <UserPlus className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
 
-                {/* Liste inscrits */}
-                {session.inscrits && session.inscrits.length > 0 ? (
-                  <div className="space-y-2">
-                    {session.inscrits.map(({ inscription, stagiaire }) => {
-                      const isPresent = inscription.present;
-                      const statPres = inscription.statutPresence;
-                      return (
-                        <div key={inscription.id}
-                          className="flex items-center gap-3 p-3 rounded-xl border"
-                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
-                          <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                            style={{ backgroundColor: "var(--brand-navy)" }}>
-                            {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold text-foreground truncate">
-                              {stagiaire.prenom} {stagiaire.nom}
-                            </div>
-                            <div className="text-xs text-muted-foreground">{stagiaire.financement}</div>
-                          </div>
-                          {/* Présence */}
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              onClick={() => presenceMutation.mutate({
-                                inscriptionId: inscription.id, present: true, statutPresence: "Présent"
-                              })}
-                              className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                {/* ─── INITIALE ─── */}
+                {session.typeSession === "initiale" && (() => {
+                  const TABS_INITIALE = [
+                    { key: "jour", label: "Jour" },
+                    { key: "soir", label: "Soir" },
+                    { key: "weekend", label: "Week-end" },
+                    { key: "repassage", label: "Repassage" },
+                  ] as const;
+                  const counts = TABS_INITIALE.reduce((acc, t) => {
+                    acc[t.key] = (session.inscrits ?? []).filter(i => i.inscription.creneau === t.key).length;
+                    return acc;
+                  }, {} as Record<string, number>);
+                  const tab = TABS_INITIALE.some(t => t.key === activeTab) ? activeTab : "jour";
+                  const filtered = (session.inscrits ?? []).filter(i => i.inscription.creneau === tab);
+                  const EXAMEN_CFG: Record<string, { label: string; color: string; bg: string }> = {
+                    en_attente: { label: "En attente", color: "oklch(0.45 0.12 70)", bg: "oklch(0.97 0.04 70)" },
+                    reussi: { label: "Réussi", color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
+                    echoue: { label: "Échoué", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.03 25)" },
+                  };
+                  return (
+                    <>
+                      {/* Onglets */}
+                      <div className="flex gap-1 mb-3 overflow-x-auto pb-1">
+                        {TABS_INITIALE.map(t => (
+                          <button key={t.key} onClick={() => setActiveTab(t.key)}
+                            className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
+                            style={{
+                              backgroundColor: tab === t.key ? "var(--brand-navy)" : "transparent",
+                              color: tab === t.key ? "#fff" : "var(--muted-foreground)",
+                              borderColor: tab === t.key ? "var(--brand-navy)" : "var(--border)",
+                            }}>
+                            {t.label}
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
                               style={{
-                                backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)",
-                                color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)",
-                              }}
-                              title="Présent">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => presenceMutation.mutate({
-                                inscriptionId: inscription.id, present: false, statutPresence: "Absent"
-                              })}
-                              className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
-                              style={{
-                                backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)",
-                                color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)",
-                              }}
-                              title="Absent">
-                              <XCircle className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => { if (confirm("Désinscrire ce stagiaire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
-                              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
-                              title="Désinscrire">
-                              <Trash2 className="w-3 h-3 text-muted-foreground" />
-                            </button>
-                          </div>
+                                backgroundColor: tab === t.key ? "rgba(255,255,255,0.25)" : "var(--muted)",
+                                color: tab === t.key ? "#fff" : "var(--foreground)",
+                              }}>{counts[t.key]}</span>
+                          </button>
+                        ))}
+                      </div>
+                      {/* Liste */}
+                      {filtered.length === 0 ? (
+                        <div className="py-6 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                          <p className="text-sm text-muted-foreground">Aucun stagiaire dans ce créneau</p>
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="py-8 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
-                    <Users className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
-                    <p className="text-sm text-muted-foreground">Aucun stagiaire inscrit</p>
-                    <p className="text-xs text-muted-foreground mt-1">Cliquez sur "Inscrire" pour ajouter des stagiaires</p>
-                  </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {filtered.map(({ inscription, stagiaire }) => {
+                            const montantTotal = Number(stagiaire.montantTotal ?? 0);
+                            const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+                            const reste = Math.max(0, montantTotal - montantPaye);
+                            const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
+                            const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
+                            const isPresent = inscription.present;
+                            const statPres = inscription.statutPresence;
+                            return (
+                              <div key={inscription.id} className="p-3 rounded-xl border"
+                                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                                <div className="flex items-center gap-2 mb-2">
+                                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                    style={{ backgroundColor: "var(--brand-navy)" }}>
+                                    {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
+                                    <div className="text-xs text-muted-foreground truncate">{stagiaire.formation ?? stagiaire.financement ?? "—"}</div>
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
+                                      className="w-6 h-6 rounded flex items-center justify-center transition-colors"
+                                      style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
+                                      <CheckCircle2 className="w-3 h-3" />
+                                    </button>
+                                    <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
+                                      className="w-6 h-6 rounded flex items-center justify-center transition-colors"
+                                      style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
+                                      <XCircle className="w-3 h-3" />
+                                    </button>
+                                    <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                                      className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
+                                      <Trash2 className="w-3 h-3 text-muted-foreground" />
+                                    </button>
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                                  <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
+                                    <div className="text-muted-foreground mb-0.5">CMA</div>
+                                    <div className="font-semibold text-foreground truncate">{stagiaire.statutCMA ?? "Non initié"}</div>
+                                  </div>
+                                  <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
+                                    <div className="text-muted-foreground mb-0.5">Payé</div>
+                                    <div className="font-semibold text-foreground">{montantPaye.toFixed(0)} €</div>
+                                  </div>
+                                  <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
+                                    <div className="text-muted-foreground mb-0.5">Reste</div>
+                                    <div className="font-semibold" style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>{reste.toFixed(0)} €</div>
+                                  </div>
+                                </div>
+                                <div className="mt-1.5">
+                                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                                    style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
+                                    Théorique : {exCfg.label}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+
+                {/* ─── CONTINUE ─── */}
+                {session.typeSession === "continue" && (() => {
+                  const TABS_CONTINUE = [
+                    { key: "taxi", label: "Taxi" },
+                    { key: "vtc", label: "VTC" },
+                  ] as const;
+                  const counts = TABS_CONTINUE.reduce((acc, t) => {
+                    acc[t.key] = (session.inscrits ?? []).filter(i =>
+                      (i.stagiaire.formation ?? "").toLowerCase().includes(t.key)
+                    ).length;
+                    return acc;
+                  }, {} as Record<string, number>);
+                  const tab = TABS_CONTINUE.some(t => t.key === activeTab) ? activeTab : "taxi";
+                  const filtered = (session.inscrits ?? []).filter(i =>
+                    (i.stagiaire.formation ?? "").toLowerCase().includes(tab)
+                  );
+                  return (
+                    <>
+                      <div className="flex gap-1 mb-3">
+                        {TABS_CONTINUE.map(t => (
+                          <button key={t.key} onClick={() => setActiveTab(t.key)}
+                            className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
+                            style={{
+                              backgroundColor: tab === t.key ? "var(--brand-navy)" : "transparent",
+                              color: tab === t.key ? "#fff" : "var(--muted-foreground)",
+                              borderColor: tab === t.key ? "var(--brand-navy)" : "var(--border)",
+                            }}>
+                            {t.label}
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                              style={{ backgroundColor: tab === t.key ? "rgba(255,255,255,0.25)" : "var(--muted)", color: tab === t.key ? "#fff" : "var(--foreground)" }}>
+                              {counts[t.key]}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      {filtered.length === 0 ? (
+                        <div className="py-6 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                          <p className="text-sm text-muted-foreground">Aucun stagiaire dans cet onglet</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {filtered.map(({ inscription, stagiaire }) => {
+                            const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+                            const isPresent = inscription.present;
+                            const statPres = inscription.statutPresence;
+                            return (
+                              <div key={inscription.id} className="flex items-center gap-3 p-3 rounded-xl border"
+                                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                  style={{ backgroundColor: "var(--brand-navy)" }}>
+                                  {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
+                                  <div className="text-xs text-muted-foreground">{montantPaye.toFixed(0)} € payé{stagiaire.numeroCMA ? ` • ${stagiaire.numeroCMA}` : ""}</div>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                    style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                    style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
+                                    <XCircle className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
+                                    <Trash2 className="w-3 h-3 text-muted-foreground" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+
+                {/* ─── MOBILITE ─── */}
+                {session.typeSession === "mobilite" && (() => {
+                  const filtered = session.inscrits ?? [];
+                  return (
+                    <>
+                      <div className="flex gap-1 mb-3">
+                        <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
+                          style={{ backgroundColor: "var(--brand-navy)" }}>
+                          Taxi
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/25">{filtered.length}</span>
+                        </span>
+                      </div>
+                      {filtered.length === 0 ? (
+                        <div className="py-6 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                          <p className="text-sm text-muted-foreground">Aucun stagiaire inscrit</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {filtered.map(({ inscription, stagiaire }) => {
+                            const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+                            const isPresent = inscription.present;
+                            const statPres = inscription.statutPresence;
+                            return (
+                              <div key={inscription.id} className="flex items-center gap-3 p-3 rounded-xl border"
+                                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                  style={{ backgroundColor: "var(--brand-navy)" }}>
+                                  {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
+                                  <div className="text-xs text-muted-foreground">{montantPaye.toFixed(0)} € payé{stagiaire.numeroCMA ? ` • ${stagiaire.numeroCMA}` : ""}</div>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                    style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                    style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
+                                    <XCircle className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
+                                    <Trash2 className="w-3 h-3 text-muted-foreground" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+
+                {/* ─── FALLBACK (typeSession null/inconnu) ─── */}
+                {!session.typeSession && (
+                  session.inscrits && session.inscrits.length > 0 ? (
+                    <div className="space-y-2">
+                      {session.inscrits.map(({ inscription, stagiaire }) => {
+                        const isPresent = inscription.present;
+                        const statPres = inscription.statutPresence;
+                        return (
+                          <div key={inscription.id} className="flex items-center gap-3 p-3 rounded-xl border"
+                            style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                            <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                              style={{ backgroundColor: "var(--brand-navy)" }}>
+                              {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
+                              <div className="text-xs text-muted-foreground">{stagiaire.financement}</div>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
+                                className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
+                                className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
+                                <XCircle className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
+                                <Trash2 className="w-3 h-3 text-muted-foreground" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                      <Users className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
+                      <p className="text-sm text-muted-foreground">Aucun stagiaire inscrit</p>
+                      <p className="text-xs text-muted-foreground mt-1">Cliquez sur "Inscrire" pour ajouter des stagiaires</p>
+                    </div>
+                  )
                 )}
               </div>
 

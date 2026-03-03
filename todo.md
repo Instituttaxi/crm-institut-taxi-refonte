@@ -576,3 +576,12 @@
 - [x] Ajout creneau ENUM (jour/soir/weekend/repassage) sur inscriptions_sessions (DEFAULT 'jour')
 - [x] Ajout statutExamenTheorique ENUM (en_attente/reussi/echoue) sur stagiaires (DEFAULT 'en_attente')
 - [x] Migration SQL exécutée, 0 donnée supprimée, 96 tests passés
+
+## UI Session — Affichage conditionnel par typeSession
+
+- [x] SessionSlideOver : bloc inscrits conditionnel selon typeSession
+- [x] Initiale : onglets Jour/Soir/Week-end/Repassage + CMA/Payé/Reste/Examen théorique
+- [x] Continue : onglets Taxi/VTC + Payé/Numéro carte pro
+- [x] Mobilité : onglet Taxi unique + Payé/Numéro carte pro
+- [x] Backend sessions.getById enrichi avec montantPaye par stagiaire
+- [x] 0 erreur TypeScript, 96 tests passés
