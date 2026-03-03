@@ -508,3 +508,9 @@
 ### Dashboard — KPI Rendez-vous
 - [x] Synchroniser les RDV pris sur la fiche prospect avec le widget "Rendez-vous prévus" du dashboard
 - [x] Section dédiée "RDV Prospects" dans le dashboard avec nom, date, heure, type
+
+## Bug fix — Widget Rendez-vous prévus
+
+- [x] Supprimer les sessions de formation du widget "Rendez-vous prévus"
+- [x] N'afficher que les RDV pris via la fiche prospect (relance_history motif rdv_prevu)
+- [x] Afficher : nom prospect, date, heure, type de RDV
