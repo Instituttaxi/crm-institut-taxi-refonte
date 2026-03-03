@@ -647,13 +647,34 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                       </td>
                                     )}
                                     {/* CMA inline dropdown (initiale only) */}
-                                    {isInitiale && (
-                                      <td className="px-3 py-2">
-                                        <span className="text-xs text-foreground whitespace-nowrap">
-                                          {stagiaire.statutCMA ?? "Non initié"}
-                                        </span>
-                                      </td>
-                                    )}
+                                    {isInitiale && (() => {
+                                      const cmaVal = stagiaire.statutCMA ?? "Non initié";
+                                      const cmaCfg: Record<string, { bg: string; color: string }> = {
+                                        "Non initié": { bg: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" },
+                                        "En cours": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)" },
+                                        "Validé CMA": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
+                                        "Payé traitement": { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
+                                        "En attente": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)" },
+                                      };
+                                      const cfg = cmaCfg[cmaVal] ?? cmaCfg["Non initié"];
+                                      return (
+                                        <td className="px-3 py-2">
+                                          <select
+                                            value={cmaVal}
+                                            onChange={e => {
+                                              updateExamenMutation.mutate({ id: stagiaire.id, data: { statutCMA: e.target.value } });
+                                            }}
+                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer"
+                                            style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+                                            <option value="Non initié">Non initié</option>
+                                            <option value="En cours">En cours</option>
+                                            <option value="Validé CMA">Validé CMA</option>
+                                            <option value="Payé traitement">Payé traitement</option>
+                                            <option value="En attente">En attente</option>
+                                          </select>
+                                        </td>
+                                      );
+                                    })()}
                                     {/* Payé */}
                                     <td className="px-3 py-2 text-xs font-semibold text-foreground whitespace-nowrap">
                                       {montantPaye.toFixed(0)} €
