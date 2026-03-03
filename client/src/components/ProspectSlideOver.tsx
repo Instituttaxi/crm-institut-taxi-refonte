@@ -2,7 +2,7 @@ import {
   Phone, Mail, MapPin, User, Calendar, Clock, Tag, MessageSquare,
   TrendingUp, UserCheck, Sparkles, ChevronRight, Plus, Edit2, Check, X,
   CalendarPlus, Send, FileText, Paperclip, CheckCircle, Save, BookOpen,
-  Upload, History
+  Upload, History, Archive
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
@@ -963,7 +963,16 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
     { prospectId: prospect.id },
     { enabled: !!prospect.id }
   );
-  const rdvList = relances.filter((r: any) => r.motif === "rdv_prevu");
+  const rdvList = relances.filter((r: any) => r.motif === "rdv_prevu" && r.rdvStatut !== "archive");
+
+  const updateRdvStatutMutation = trpc.prospects.updateRdvStatut.useMutation({
+    onSuccess: () => {
+      utils.prospects.listRelances.invalidate({ prospectId: prospect.id });
+      utils.dashboard.rendezVousSemaine.invalidate();
+      toast.success("Rendez-vous archivé");
+    },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
 
   const addRelanceMutation = trpc.prospects.addRelance.useMutation({
     onSuccess: () => {
@@ -1070,10 +1079,20 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
                     Créé le {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
                   </div>
                 </div>
-                <button onClick={() => handleSendEmail(r)} className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
-                  style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }} title="Envoyer par email">
-                  <Send className="w-3 h-3" /> Email
-                </button>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => handleSendEmail(r)} className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
+                    style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }} title="Envoyer par email">
+                    <Send className="w-3 h-3" /> Email
+                  </button>
+                  <button
+                    onClick={() => updateRdvStatutMutation.mutate({ id: r.id, rdvStatut: "archive" })}
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors opacity-60 hover:opacity-100"
+                    style={{ backgroundColor: "oklch(0.95 0.01 0)", color: "oklch(0.45 0.05 0)" }}
+                    title="Archiver ce rendez-vous"
+                  >
+                    <Archive className="w-3 h-3" /> Archiver
+                  </button>
+                </div>
               </div>
             </div>
           ))}

@@ -569,6 +569,7 @@ export const relanceHistory = mysqlTable("relance_history", {
   motif: varchar("motif", { length: 200 }), // "documents_manquants", "financement", "relance_standard", "mise_a_jour_dossier"
   notes: text("notes"),
   resultat: varchar("resultat", { length: 64 }), // "repondu", "pas_repondu", "messagerie", "rappeler"
+  rdvStatut: varchar("rdvStatut", { length: 32 }).default("prevu"), // "prevu" | "effectue" | "annule" | "archive"
   auteur: varchar("auteur", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

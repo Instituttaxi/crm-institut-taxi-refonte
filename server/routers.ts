@@ -188,6 +188,21 @@ export const appRouter = router({
         return listRelancesByProspect(input.prospectId);
       }),
 
+    updateRdvStatut: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        rdvStatut: z.enum(["prevu", "effectue", "annule", "archive"]),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { relanceHistory } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.update(relanceHistory).set({ rdvStatut: input.rdvStatut }).where(eq(relanceHistory.id, input.id));
+        return { success: true };
+      }),
+
     // ── Notifications de rappel RDV ──
     listNotifications: protectedProcedure
       .input(z.object({ prospectId: z.number() }))

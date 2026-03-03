@@ -398,6 +398,7 @@ export async function getRendezVousSemaine() {
   const allRdv = await db.select({
     id: relanceHistory.id, prospectId: relanceHistory.prospectId,
     notes: relanceHistory.notes, resultat: relanceHistory.resultat,
+    rdvStatut: relanceHistory.rdvStatut,
     createdAt: relanceHistory.createdAt,
     prospectNom: prospects.nom, prospectPrenom: prospects.prenom,
     prospectPhone: prospects.phone,
@@ -407,6 +408,8 @@ export async function getRendezVousSemaine() {
     .orderBy(relanceHistory.createdAt);
 
   const rdvProspects = allRdv.filter(r => {
+    // Exclude archived RDVs
+    if (r.rdvStatut === "archive") return false;
     // Try ISO date format first: "DATE_ISO: YYYY-MM-DD"
     const isoM = r.notes?.match(/DATE_ISO:\s*(\d{4}-\d{2}-\d{2})/);
     if (isoM) return isoM[1] >= mondayStr && isoM[1] <= sundayStr;

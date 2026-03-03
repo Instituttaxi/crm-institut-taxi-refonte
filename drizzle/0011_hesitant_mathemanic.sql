@@ -1,0 +1,1 @@
+ALTER TABLE `relance_history` ADD `rdvStatut` varchar(32) DEFAULT 'prevu';
