@@ -179,7 +179,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
       let vb = "";
       if (sortCol === "nom") { va = `${a.stagiaire.prenom ?? ""} ${a.stagiaire.nom}`; vb = `${b.stagiaire.prenom ?? ""} ${b.stagiaire.nom}`; }
       else if (sortCol === "formation") { va = a.stagiaire.formation ?? ""; vb = b.stagiaire.formation ?? ""; }
-      else if (sortCol === "cma") { va = a.stagiaire.statutCMA ?? ""; vb = b.stagiaire.statutCMA ?? ""; }
+      else if (sortCol === "cma") {
+        const cmaOrder: Record<string, number> = { "Non initié": 0, "En cours": 1, "Validé CMA": 2, "Payé traitement": 3 };
+        const cma_a = cmaOrder[a.stagiaire.statutCMA ?? "Non initié"] ?? 0;
+        const cma_b = cmaOrder[b.stagiaire.statutCMA ?? "Non initié"] ?? 0;
+        return sortAsc ? cma_a - cma_b : cma_b - cma_a;
+      }
       else if (sortCol === "creneau") {
         const crOrder: Record<string, number> = { jour: 0, soir: 1, weekend: 2, repassage: 3 };
         const ca = crOrder[a.inscription.creneau ?? "jour"] ?? 0;
