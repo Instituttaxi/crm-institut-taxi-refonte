@@ -163,8 +163,23 @@ export default function Sessions() {
 
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-sm text-foreground line-clamp-2">{session.titre}</h3>
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold text-sm text-foreground line-clamp-2">{session.titre}</h3>
+                      {session.typeSession && (() => {
+                        const cfg2 = session.typeSession === "initiale"
+                          ? { bg: "oklch(0.92 0.06 240)", color: "oklch(0.35 0.15 240)", label: "Initiale" }
+                          : session.typeSession === "continue"
+                          ? { bg: "oklch(0.92 0.06 145)", color: "oklch(0.35 0.15 145)", label: "Continue" }
+                          : { bg: "oklch(0.92 0.06 300)", color: "oklch(0.35 0.15 300)", label: "Mobilité" };
+                        return (
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0"
+                            style={{ backgroundColor: cfg2.bg, color: cfg2.color }}>
+                            {cfg2.label}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
                       {session.typeFormation.split(",").map((f: string) => f.trim()).filter(Boolean).map((f: string, i: number) => (
                         <span key={i} className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium"
                           style={{ backgroundColor: "oklch(0.95 0.03 240)", color: "oklch(0.40 0.12 240)" }}>

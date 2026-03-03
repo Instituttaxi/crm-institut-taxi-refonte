@@ -566,3 +566,7 @@
 ## Formulaire session — typeSession select
 
 - [x] Remplacer champ libre typeFormation par select enum (initiale/continue/mobilite) dans formulaire session
+
+## Badge typeSession sur cartes Session
+
+- [x] Badge coloré typeSession sur chaque carte session (initiale=bleu, continue=vert, mobilite=violet)
