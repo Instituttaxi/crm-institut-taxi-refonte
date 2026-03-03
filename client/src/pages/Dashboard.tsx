@@ -5,7 +5,7 @@ import {
   Users, TrendingUp, Award, AlertTriangle,
   ArrowUpRight, ArrowDownRight, Minus, UserPlus, GraduationCap,
   Phone, Calendar, UserCheck, ChevronLeft, ChevronRight, MapPin,
-  Clock, BarChart3,
+  Clock, BarChart3, Plus,
 } from "lucide-react";
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
@@ -36,56 +36,85 @@ function PeriodSelector({ period, onChange, onPrev, onNext }: {
   const labels: Record<Period, string> = { day: "Jour", week: "Semaine", month: "Mois" };
   return (
     <div className="flex items-center gap-2">
-      <button onClick={onPrev} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
-        <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+      <button
+        onClick={onPrev}
+        className="w-11 h-11 rounded-full flex items-center justify-center transition-colors"
+        style={{ backgroundColor: "oklch(0.96 0.02 255)", color: "var(--brand-navy)" }}
+      >
+        <ChevronLeft className="w-5 h-5" />
       </button>
-      <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--border)" }}>
+      <div className="flex rounded-full overflow-hidden p-1 gap-1" style={{ backgroundColor: "oklch(0.94 0.02 255)" }}>
         {(["day", "week", "month"] as Period[]).map((p) => (
           <button
             key={p}
             onClick={() => onChange(p)}
-            className="px-3 py-1.5 text-xs font-medium transition-colors"
-            style={period === p ? { backgroundColor: "var(--brand-navy)", color: "white" } : { color: "var(--muted-foreground)" }}
+            className="px-4 text-sm font-semibold transition-all rounded-full"
+            style={{
+              minHeight: "44px",
+              ...(period === p
+                ? { backgroundColor: "var(--brand-navy)", color: "white", boxShadow: "0 2px 8px rgba(30,45,90,0.25)" }
+                : { color: "var(--muted-foreground)", backgroundColor: "transparent" }),
+            }}
           >
             {labels[p]}
           </button>
         ))}
       </div>
-      <button onClick={onNext} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
-        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+      <button
+        onClick={onNext}
+        className="w-11 h-11 rounded-full flex items-center justify-center transition-colors"
+        style={{ backgroundColor: "oklch(0.96 0.02 255)", color: "var(--brand-navy)" }}
+      >
+        <ChevronRight className="w-5 h-5" />
       </button>
     </div>
   );
 }
 
-function KpiCard({ icon: Icon, label, value, sub, trend, color, bg, onClick }: {
+function KpiCard({ icon: Icon, label, value, sub, trend, color, bg, progress, onClick }: {
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   label: string; value: string | number; sub?: string;
   trend?: "up" | "down" | "flat"; color: string; bg: string;
+  progress?: number; // 0-100
   onClick?: () => void;
 }) {
   const TrendIcon = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : Minus;
   const trendColor = trend === "up" ? "oklch(0.40 0.15 145)" : trend === "down" ? "oklch(0.45 0.20 25)" : "oklch(0.55 0 0)";
   return (
     <div
-      className={`rounded-2xl p-3 sm:p-5 flex flex-col gap-2 sm:gap-3 transition-all ${onClick ? "cursor-pointer hover:shadow-md hover:scale-[1.02]" : ""}`}
-      style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}
+      className={`flex flex-col gap-2 transition-all ${onClick ? "cursor-pointer active:scale-[0.98]" : ""}`}
+      style={{
+        backgroundColor: "var(--card)",
+        borderRadius: "20px",
+        padding: "16px",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
+        border: "1px solid var(--border)",
+      }}
       onClick={onClick}
     >
       <div className="flex items-center justify-between">
-        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center" style={{ backgroundColor: bg }}>
-          <Icon className="w-4 h-4 sm:w-5 sm:h-5" style={{ color }} />
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
+          <Icon className="w-5 h-5" style={{ color }} />
         </div>
         {trend && sub && (
-          <div className="flex items-center gap-0.5 text-[10px] sm:text-xs font-semibold" style={{ color: trendColor }}>
-            <TrendIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" /><span className="truncate max-w-[70px] sm:max-w-none">{sub}</span>
+          <div className="flex items-center gap-0.5 text-xs font-semibold" style={{ color: trendColor }}>
+            <TrendIcon className="w-3.5 h-3.5" />
+            <span className="truncate max-w-[80px]">{sub}</span>
           </div>
         )}
       </div>
       <div>
-        <div className="text-lg sm:text-2xl font-bold text-foreground leading-tight">{value}</div>
-        <div className="text-xs sm:text-sm text-muted-foreground mt-0.5 leading-tight">{label}</div>
+        <div className="text-2xl font-bold text-foreground leading-tight">{value}</div>
+        <div className="text-xs text-muted-foreground mt-0.5 leading-tight">{label}</div>
       </div>
+      {progress !== undefined && (
+        <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: "var(--muted)" }}>
+          <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{ width: `${Math.min(100, Math.max(0, progress))}%`, backgroundColor: color }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -105,13 +134,13 @@ export default function Dashboard() {
   const [period, setPeriod] = useState<Period>("week");
   const [_offset, setOffset] = useState(0);
 
-  const { data: stats, isLoading: loadingStats } = trpc.dashboard.stats.useQuery();
+  // Pass period to stats query so KPIs update on period change
+  const { data: stats, isLoading: loadingStats } = trpc.dashboard.stats.useQuery({ period });
   const { data: activity, isLoading: loadingActivity } = trpc.dashboard.recentActivity.useQuery({ limit: 8 });
   const { data: prospectsStatut } = trpc.dashboard.prospectsParStatut.useQuery();
   const { data: sessionsParSemaine } = trpc.dashboard.sessionsParSemaine.useQuery();
   const { data: alertes } = trpc.dashboard.alertesRelances.useQuery();
   const { data: rendezVousData } = trpc.dashboard.rendezVousSemaine.useQuery();
-  const rendezVous = rendezVousData?.sessions;
   const rdvProspects = rendezVousData?.rdvProspects;
 
   const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -121,14 +150,21 @@ export default function Dashboard() {
     return labels[period];
   }, [period]);
 
+  // Progress bar values (relative to some max for visual)
+  const prospectsProgress = Math.min(100, ((stats?.prospectsActifs ?? 0) / Math.max(1, (stats?.totalProspects ?? 1))) * 100);
+  const stagiaireProgress = Math.min(100, ((stats?.nouveauxStagiairesMois ?? 0) / Math.max(1, 10)) * 100);
+  const caProgress = stats?.caTotal ? Math.min(100, ((stats?.caEncaisse ?? 0) / stats.caTotal) * 100) : 0;
+  const cmaProgress = Math.min(100, ((stats?.cmaValides ?? 0) / Math.max(1, (stats?.cmaValides ?? 0) + (stats?.cmaEnAttente ?? 0))) * 100);
+
   return (
-    <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-screen-xl mx-auto">
+    <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-screen-xl mx-auto pb-20 lg:pb-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">Dashboard</h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 capitalize">{today}</p>
         </div>
+        {/* Period selector — visible on all sizes */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <PeriodSelector
             period={period}
@@ -136,9 +172,10 @@ export default function Dashboard() {
             onPrev={() => setOffset(o => o - 1)}
             onNext={() => setOffset(o => o + 1)}
           />
+          {/* CTA visible on desktop only — mobile uses FAB */}
           <button
             onClick={() => navigate("/stagiaires")}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="hidden sm:flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
             style={{ backgroundColor: "var(--brand-navy)" }}
           >
             <UserPlus className="w-4 h-4" />
@@ -147,90 +184,97 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* KPI Cards — cliquables */}
+      {/* KPI Cards — 2×2 grid */}
       {loadingStats ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="rounded-2xl p-3 sm:p-5 h-20 sm:h-28 animate-pulse" style={{ backgroundColor: "var(--muted)" }} />
+            <div key={i} className="h-28 animate-pulse" style={{ borderRadius: "20px", backgroundColor: "var(--muted)" }} />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KpiCard icon={Users} label="Prospects actifs" value={stats?.prospectsActifs ?? 0}
-            sub={`+${stats?.nouveauxProspectsMois ?? 0} ce mois`} trend="up"
+            sub={`+${stats?.nouveauxProspectsMois ?? 0} ${periodLabel.toLowerCase()}`} trend="up"
             color="oklch(0.40 0.15 240)" bg="oklch(0.96 0.04 240)"
+            progress={prospectsProgress}
             onClick={() => navigate("/prospects")} />
           <KpiCard icon={GraduationCap} label="Stagiaires inscrits" value={stats?.totalStagiaires ?? 0}
-            sub={`+${stats?.nouveauxStagiairesMois ?? 0} ce mois`} trend="up"
+            sub={`+${stats?.nouveauxStagiairesMois ?? 0} ${periodLabel.toLowerCase()}`} trend="up"
             color="oklch(0.40 0.15 145)" bg="oklch(0.94 0.05 145)"
+            progress={stagiaireProgress}
             onClick={() => navigate("/stagiaires")} />
           <KpiCard icon={TrendingUp} label="CA encaissé" value={formatEuro(stats?.caEncaisse ?? 0)}
             sub={`/ ${formatEuro(stats?.caTotal ?? 0)}`} trend="flat"
             color="oklch(0.50 0.17 70)" bg="oklch(0.97 0.04 70)"
+            progress={caProgress}
             onClick={() => navigate("/facturation")} />
           <KpiCard icon={Award} label="CMA validés" value={stats?.cmaValides ?? 0}
             sub={`${stats?.cmaEnAttente ?? 0} en attente`}
             trend={stats?.cmaEnAttente ? "down" : "flat"}
             color="oklch(0.40 0.12 270)" bg="oklch(0.96 0.04 270)"
+            progress={cmaProgress}
             onClick={() => navigate("/stagiaires")} />
         </div>
       )}
 
       {/* Graphiques */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-        {/* Prospects par statut — camembert dynamique */}
-        <div className="rounded-2xl p-3 sm:p-5" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
-          <h2 className="text-sm font-semibold text-foreground mb-3 sm:mb-4">Prospects par statut</h2>
+        {/* Prospects par statut — donut centré */}
+        <div style={{ backgroundColor: "var(--card)", borderRadius: "20px", padding: "16px 16px 12px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", border: "1px solid var(--border)" }}>
+          <h2 className="text-sm font-semibold text-foreground mb-3">Prospects par statut</h2>
           {prospectsStatut && prospectsStatut.length > 0 ? (
-            <ResponsiveContainer width="100%" height={180}>
+            <ResponsiveContainer width="100%" height={200}>
               <PieChart>
-                <Pie data={prospectsStatut} dataKey="count" nameKey="statut"
-                  cx="50%" cy="50%" outerRadius={65} innerRadius={40} paddingAngle={3}>
+                <Pie
+                  data={prospectsStatut} dataKey="count" nameKey="statut"
+                  cx="50%" cy="45%" outerRadius={72} innerRadius={44} paddingAngle={3}
+                >
                   {prospectsStatut.map((entry, i) => (
                     <Cell key={i} fill={STATUT_COLORS[entry.statut] ?? "#94a3b8"} />
                   ))}
                 </Pie>
                 <Tooltip />
-                <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: "11px" }} />
+                <Legend
+                  iconType="circle" iconSize={8}
+                  wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }}
+                  layout="horizontal" align="center" verticalAlign="bottom"
+                />
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-[180px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <div className="h-[200px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
               <Users className="w-8 h-8 opacity-20" />
               Aucun prospect enregistré
             </div>
           )}
         </div>
 
-        {/* Sessions par semaine — graphique évolutif */}
-        <div className="rounded-2xl p-3 sm:p-5" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
-          <div className="flex items-center gap-2 mb-3 sm:mb-4">
+        {/* Sessions par semaine */}
+        <div style={{ backgroundColor: "var(--card)", borderRadius: "20px", padding: "16px 16px 12px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center gap-2 mb-3">
             <BarChart3 className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
             <h2 className="text-sm font-semibold text-foreground">Sessions par semaine</h2>
           </div>
           {sessionsParSemaine && sessionsParSemaine.length > 0 ? (
-            <ResponsiveContainer width="100%" height={180}>
-              <LineChart data={sessionsParSemaine}>
+            <ResponsiveContainer width="100%" height={200}>
+              <LineChart data={sessionsParSemaine} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "12px" }}
+                  contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "12px", fontSize: "12px" }}
                   formatter={(value: number) => [`${value} session${value > 1 ? "s" : ""}`, "Sessions"]}
                 />
                 <Line
-                  type="monotone"
-                  dataKey="count"
-                  name="Sessions"
-                  stroke="var(--brand-navy)"
-                  strokeWidth={2.5}
+                  type="monotone" dataKey="count" name="Sessions"
+                  stroke="var(--brand-navy)" strokeWidth={2.5}
                   dot={{ fill: "var(--brand-navy)", r: 4 }}
                   activeDot={{ r: 6, fill: "var(--brand-gold)" }}
                 />
               </LineChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-[180px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <div className="h-[200px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
               <Calendar className="w-8 h-8 opacity-20" />
               Aucune session planifiée
             </div>
@@ -241,15 +285,15 @@ export default function Dashboard() {
       {/* Activités récentes + Rendez-vous prévus */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
         {/* Activités récentes */}
-        <div className="lg:col-span-2 rounded-2xl p-3 sm:p-5" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
-          <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <div className="lg:col-span-2" style={{ backgroundColor: "var(--card)", borderRadius: "20px", padding: "16px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-foreground">Activités récentes</h2>
             <span className="text-xs text-muted-foreground">{periodLabel}</span>
           </div>
           {loadingActivity ? (
             <div className="space-y-3">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-10 rounded-lg animate-pulse" style={{ backgroundColor: "var(--muted)" }} />
+                <div key={i} className="h-10 rounded-xl animate-pulse" style={{ backgroundColor: "var(--muted)" }} />
               ))}
             </div>
           ) : activity && activity.length > 0 ? (
@@ -261,41 +305,39 @@ export default function Dashboard() {
                 const bg = isProspect ? "oklch(0.96 0.04 240)" : "oklch(0.94 0.05 145)";
                 return (
                   <div key={i}
-                    className="flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl cursor-pointer transition-colors"
+                    className="flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-colors"
                     onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
                     onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
                     onClick={() => navigate(isProspect ? "/prospects" : "/stagiaires")}
                   >
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
-                      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color }} />
+                    <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
+                      <Icon className="w-4 h-4" style={{ color }} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-semibold text-foreground truncate">{item.name}</div>
-                      <div className="text-[10px] sm:text-xs text-muted-foreground truncate">{item.detail}</div>
+                      <div className="text-sm font-semibold text-foreground truncate">{item.name}</div>
+                      <div className="text-xs text-muted-foreground truncate">{item.detail}</div>
                     </div>
-                    <div className="flex-shrink-0 text-[10px] sm:text-xs text-muted-foreground hidden sm:block">{timeAgo(item.date)}</div>
+                    <div className="flex-shrink-0 text-xs text-muted-foreground">{timeAgo(item.date)}</div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="py-8 sm:py-10 text-center">
+            <div className="py-10 text-center">
               <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-20 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">Aucune activité récente.</p>
-              <p className="text-xs text-muted-foreground mt-1">Ajoutez vos premiers prospects ou stagiaires !</p>
             </div>
           )}
         </div>
 
-        {/* Rendez-vous prévus (remplace "Accès rapide") */}
-        <div className="rounded-2xl p-3 sm:p-5 flex flex-col gap-2 sm:gap-3" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
-          <div className="flex items-center gap-2 mb-1">
+        {/* Rendez-vous prévus */}
+        <div className="flex flex-col gap-3" style={{ backgroundColor: "var(--card)", borderRadius: "20px", padding: "16px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
             <h2 className="text-sm font-semibold text-foreground">Rendez-vous prévus</h2>
           </div>
           <p className="text-[10px] text-muted-foreground -mt-1">RDV pris via les fiches prospects</p>
 
-          {/* RDV Prospects uniquement */}
           {rdvProspects && rdvProspects.length > 0 ? (
             <div className="space-y-2">
               {rdvProspects.map((rdv: any) => (
@@ -331,7 +373,7 @@ export default function Dashboard() {
               ))}
             </div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 text-center">
+            <div className="flex-1 flex flex-col items-center justify-center py-6 text-center">
               <div className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
                 style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
                 <Calendar className="w-5 h-5" style={{ color: "var(--brand-navy)" }} />
@@ -341,16 +383,15 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Relances du jour — compact */}
           {alertes && alertes.length > 0 && (
-            <div className="mt-auto pt-2 sm:pt-3 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="mt-auto pt-3 border-t" style={{ borderColor: "var(--border)" }}>
               <div className="flex items-center gap-1.5 mb-2">
                 <AlertTriangle className="w-3.5 h-3.5" style={{ color: "oklch(0.50 0.17 70)" }} />
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Relances du jour</span>
               </div>
               {alertes.slice(0, 3).map((a, i) => (
                 <div key={i}
-                  className="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer"
+                  className="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer mb-1"
                   style={{ backgroundColor: "oklch(0.97 0.04 70)" }}
                   onClick={() => navigate("/prospects")}
                 >
@@ -362,6 +403,19 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {/* FAB — Mobile CTA "+ Nouveau" */}
+      <button
+        onClick={() => navigate("/stagiaires")}
+        className="lg:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg transition-transform active:scale-95"
+        style={{
+          backgroundColor: "var(--brand-navy)",
+          boxShadow: "0 8px 24px rgba(30,45,90,0.35)",
+        }}
+        aria-label="Nouveau stagiaire"
+      >
+        <Plus className="w-6 h-6" />
+      </button>
     </div>
   );
 }

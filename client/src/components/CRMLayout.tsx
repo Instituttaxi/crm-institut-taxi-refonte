@@ -347,43 +347,52 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Topbar */}
-        <header className="h-12 sm:h-14 flex items-center gap-2 sm:gap-3 px-2 sm:px-4 lg:px-6 border-b bg-card flex-shrink-0"
-          style={{ borderColor: "var(--border)" }}>
-          {/* Mobile hamburger */}
+        {/* Mobile header — blue background */}
+        <header className="lg:hidden h-14 flex items-center px-3 flex-shrink-0 relative"
+          style={{ backgroundColor: "var(--brand-navy)" }}>
+          {/* Hamburger left — 44px touch target */}
           <button onClick={() => setMobileOpen(true)}
-            className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted flex-shrink-0"
-            style={{ color: "var(--foreground)" }}>
+            className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-opacity active:opacity-70"
+            style={{ color: "white" }}>
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Mobile logo */}
-          <div className="lg:hidden flex items-center gap-1.5 flex-shrink-0">
-            <div className="w-7 h-7 rounded-md flex items-center justify-center font-black text-[10px]"
-              style={{ backgroundColor: "var(--brand-gold)", color: "var(--brand-navy)" }}>
-              iT
-            </div>
+          {/* Centered title */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="text-base font-bold tracking-wide" style={{ color: "white" }}>iTTi CRM</span>
           </div>
 
-          {/* Search globale */}
-          <div className="flex-1 max-w-md hidden sm:block">
-            <GlobalSearch />
-          </div>
-
-          {/* Right actions */}
-          <div className="flex items-center gap-2 ml-auto">
-            <span className="text-xs hidden md:inline" style={{ color: "var(--muted-foreground)" }}>
-              {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}
-            </span>
-            <button className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted relative"
-              style={{ color: "var(--muted-foreground)" }}>
-              <Bell className="w-4 h-4" />
+          {/* Right actions — bell + avatar */}
+          <div className="flex items-center gap-1 ml-auto">
+            <button className="w-11 h-11 rounded-xl flex items-center justify-center transition-opacity active:opacity-70"
+              style={{ color: "white" }}>
+              <Bell className="w-5 h-5" />
             </button>
-            {/* Mobile avatar */}
-            <Link href="/parametres" className="lg:hidden">
-              <div className="w-8 h-8 flex-shrink-0">
+            <Link href="/parametres">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0"
+                style={{ backgroundColor: "var(--brand-gold)", color: "var(--brand-navy)" }}>
                 {renderAvatar("sm")}
               </div>
             </Link>
+          </div>
+        </header>
+
+        {/* Desktop header */}
+        <header className="hidden lg:flex h-14 items-center gap-3 px-6 border-b bg-card flex-shrink-0"
+          style={{ borderColor: "var(--border)" }}>
+          {/* Search globale */}
+          <div className="flex-1 max-w-md">
+            <GlobalSearch />
+          </div>
+          {/* Right actions */}
+          <div className="flex items-center gap-2 ml-auto">
+            <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+              {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}
+            </span>
+            <button className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted"
+              style={{ color: "var(--muted-foreground)" }}>
+              <Bell className="w-4 h-4" />
+            </button>
           </div>
         </header>
 

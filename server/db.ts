@@ -205,12 +205,12 @@ export async function sumPaiementsByStagiaire(stagiaireId: number): Promise<numb
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
-export async function getDashboardStats() {
+export async function getDashboardStats(period: "day" | "week" | "month" = "month") {
   const db = await getDb();
   if (!db) return {
     totalProspects: 0, prospectsActifs: 0, totalStagiaires: 0,
     cmaValides: 0, cmaEnAttente: 0, caEncaisse: 0, caTotal: 0,
-    nouveauxProspectsMois: 0, nouveauxStagiairesMois: 0,
+    nouveauxProspectsMois: 0, nouveauxStagiairesMois: 0, period,
   };
 
   const [allProspects, allStagiaires, allPaiements] = await Promise.all([
@@ -220,7 +220,16 @@ export async function getDashboardStats() {
   ]);
 
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  // Compute period start date
+  let periodStart: Date;
+  if (period === "day") {
+    periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  } else if (period === "week") {
+    const dayOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1; // Monday = 0
+    periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek, 0, 0, 0);
+  } else {
+    periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
 
   const prospectsActifs = allProspects.filter(p =>
     !["Inscrit", "Perdu", "Archivé"].includes(p.statut)
@@ -231,14 +240,17 @@ export async function getDashboardStats() {
     ["En attente", "Payé traitement", "Dossier complexe"].includes(s.statutCMA ?? "")
   ).length;
 
-  const caEncaisse = allPaiements.reduce((sum, p) => sum + Number(p.montant), 0);
+  // Filter paiements by period
+  const periodPaiements = allPaiements.filter(p => new Date(p.createdAt) >= periodStart);
+  const caEncaisse = periodPaiements.reduce((sum, p) => sum + Number(p.montant), 0);
   const caTotal = allStagiaires.reduce((sum, s) => sum + Number(s.montantTotal ?? 0), 0);
 
+  // New prospects/stagiaires in period
   const nouveauxProspectsMois = allProspects.filter(p =>
-    new Date(p.createdAt) >= startOfMonth
+    new Date(p.createdAt) >= periodStart
   ).length;
   const nouveauxStagiairesMois = allStagiaires.filter(s =>
-    new Date(s.createdAt) >= startOfMonth
+    new Date(s.createdAt) >= periodStart
   ).length;
 
   return {
@@ -251,6 +263,7 @@ export async function getDashboardStats() {
     caTotal,
     nouveauxProspectsMois,
     nouveauxStagiairesMois,
+    period,
   };
 }
 

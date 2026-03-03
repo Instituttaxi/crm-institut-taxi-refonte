@@ -533,3 +533,13 @@
 
 ### Bug sidebar double
 - [x] Corriger le bug sidebar qui s'affiche deux fois sur la page Facturation (suppression du CRMLayout wrapper en doublon)
+
+## Dashboard Mobile Premium + Bug Sélecteur Période
+
+- [x] Header fond bleu plein, texte centré "iTTi CRM", zones tactiles 44px
+- [x] Sélecteur période : boutons pill 44px min, onglet actif bleu
+- [x] KPI cards : border-radius 20px, ombre douce, barre de progression fine
+- [x] Graphique donut centré, légende alignée
+- [x] CTA bouton flottant "+ Nouveau" bas droite (FAB mobile)
+- [x] Bottom nav icône active en bleu
+- [x] Bug fix : sélecteur période déclenche re-render KPI + graphiques avec données filtrées

@@ -37,7 +37,7 @@ export default function BottomNav() {
                   )}
                   style={
                     isActive
-                      ? { backgroundColor: "oklch(0.78 0.16 85 / 0.2)", color: "var(--brand-gold)" }
+                      ? { backgroundColor: "oklch(0.27 0.08 255 / 0.12)", color: "var(--brand-navy)" }
                       : {}
                   }
                 >
@@ -48,7 +48,7 @@ export default function BottomNav() {
                     "text-[10px] leading-tight font-medium",
                     isActive ? "font-semibold" : ""
                   )}
-                  style={isActive ? { color: "var(--brand-navy)" } : {}}
+                  style={isActive ? { color: "var(--brand-navy)", fontWeight: 700 } : {}}
                 >
                   {item.label}
                 </span>

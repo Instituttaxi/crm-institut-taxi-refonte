@@ -401,7 +401,9 @@ export const appRouter = router({
   // ─── Recherche globale ────────────────────────────────────────────────────────
   // ─── Dashboard ────────────────────────────────────────────────────────
   dashboard: router({
-    stats: protectedProcedure.query(async () => getDashboardStats()),
+    stats: protectedProcedure
+      .input(z.object({ period: z.enum(["day", "week", "month"]).optional() }).optional())
+      .query(async ({ input }) => getDashboardStats(input?.period ?? "month")),
     recentActivity: protectedProcedure
       .input(z.object({ limit: z.number().optional() }))
       .query(async ({ input }) => getRecentActivity(input.limit ?? 10)),
