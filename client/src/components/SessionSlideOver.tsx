@@ -105,11 +105,17 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
+  const [pendingExamenStagId, setPendingExamenStagId] = useState<number | null>(null);
   const updateExamenMutation = trpc.stagiaires.update.useMutation({
+    onMutate: (vars) => { setPendingExamenStagId(vars.id); },
+    onSettled: () => { setPendingExamenStagId(null); },
     onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
   });
 
+  const [pendingRowId, setPendingRowId] = useState<number | null>(null);
   const updateCreneauMutation = trpc.sessions.updateCreneau.useMutation({
+    onMutate: (vars) => { setPendingRowId(vars.inscriptionId); },
+    onSettled: () => { setPendingRowId(null); },
     onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
   });
 
@@ -613,6 +619,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
                                 const isPresent = inscription.present;
                                 const statPres = inscription.statutPresence;
+                                const isRowPending = pendingRowId === inscription.id || pendingExamenStagId === stagiaire.id;
                                 return (
                                   <tr key={inscription.id}
                                     style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
@@ -665,10 +672,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                         <td className="px-3 py-2">
                                           <select
                                             value={crVal}
+                                            disabled={isRowPending}
                                             onChange={e => {
                                               updateCreneauMutation.mutate({ inscriptionId: inscription.id, creneau: e.target.value as "jour" | "soir" | "weekend" | "repassage" });
                                             }}
-                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer"
+                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
                                             style={{ backgroundColor: cfg.bg, color: cfg.color }}>
                                             <option value="jour">Jour</option>
                                             <option value="soir">Soir</option>
@@ -693,10 +701,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                         <td className="px-3 py-2">
                                           <select
                                             value={cmaVal}
+                                            disabled={isRowPending}
                                             onChange={e => {
                                               updateExamenMutation.mutate({ id: stagiaire.id, data: { statutCMA: e.target.value } });
                                             }}
-                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer"
+                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
                                             style={{ backgroundColor: cfg.bg, color: cfg.color }}>
                                             <option value="Non initié">Non initié</option>
                                             <option value="En cours">En cours</option>
@@ -727,13 +736,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                     {/* Examen théorique (initiale only) */}
                                     {isInitiale && (
                                       <td className="px-3 py-2">
-                                        <select
+                                          <select
                                           value={examen}
+                                          disabled={isRowPending}
                                           onChange={e => {
                                             const val = e.target.value as "en_attente" | "reussi" | "echoue";
                                             updateExamenMutation.mutate({ id: stagiaire.id, data: { statutExamenTheorique: val } });
                                           }}
-                                          className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer"
+                                          className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
                                           style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
                                           <option value="en_attente">En attente</option>
                                           <option value="reussi">Réussi</option>
@@ -744,6 +754,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                     {/* Actions */}
                                     <td className="px-3 py-2">
                                       <div className="flex items-center gap-1">
+                                        {isRowPending && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                                         <button
                                           onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
                                           title="Présent"
