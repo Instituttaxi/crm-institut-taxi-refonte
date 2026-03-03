@@ -131,7 +131,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
 
   const statutStyle = session ? (STATUT_SESSION_COLORS[session.statut] ?? STATUT_SESSION_COLORS["Planifiée"]) : STATUT_SESSION_COLORS["Planifiée"];
   const nbInscrits = session?.inscrits?.length ?? 0;
-  const tauxRemplissage = session ? Math.round((nbInscrits / session.capaciteMax) * 100) : 0;
+  const isFull = nbInscrits >= (session?.capaciteMax ?? 30);
+  const tauxRemplissage = session ? Math.round((nbInscrits / (session.capaciteMax ?? 30)) * 100) : 0;
 
   const inscritIds = new Set(session?.inscrits?.map(i => i.stagiaire.id) ?? []);
 
@@ -431,9 +432,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                       {nbInscrits}
                     </span>
                   </div>
-                  {nbInscrits < session.capaciteMax ? (
+                  {!isFull ? (
                     <button onClick={() => setShowInscription(v => !v)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                      className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
                       style={{ backgroundColor: "var(--brand-navy)" }}>
                       <UserPlus className="w-3.5 h-3.5" /> Inscrire
                     </button>
@@ -837,8 +838,26 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                       const statPres = inscription.statutPresence;
                       const isInitiale = session.typeSession === "initiale";
                       return (
-                        <div key={inscription.id} className="p-3 rounded-xl border"
-                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                        <div key={inscription.id} className="p-3 rounded-xl border cursor-pointer hover:opacity-90 transition-opacity"
+                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                          onClick={() => setSelectedStagiaire({
+                            id: stagiaire.id,
+                            initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
+                            name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                            phone: stagiaire.phone ?? "",
+                            email: stagiaire.email ?? "",
+                            adresse: stagiaire.adresse ?? undefined,
+                            codePostal: stagiaire.codePostal ?? undefined,
+                            ville: stagiaire.ville ?? undefined,
+                            financement: stagiaire.financement ?? "",
+                            formations: 0,
+                            inscrit: "",
+                            numeroCMA: stagiaire.numeroCMA ?? undefined,
+                            statutCMA: stagiaire.statutCMA ?? undefined,
+                            montantTotal: Number(stagiaire.montantTotal ?? 0),
+                            montantPaye: Number((stagiaire as any).montantPaye ?? 0),
+                            notes: stagiaire.notes ?? undefined,
+                          })}>
                           <div className="flex items-center gap-2 mb-2">
                             <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
                               style={{ backgroundColor: "var(--brand-navy)" }}>
@@ -849,17 +868,17 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                               <div className="text-xs text-muted-foreground truncate">{stagiaire.formation ?? stagiaire.financement ?? "—"}</div>
                             </div>
                             <div className="flex items-center gap-1">
-                              <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
+                              <button onClick={e => { e.stopPropagation(); presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" }); }}
                                 className="w-6 h-6 rounded flex items-center justify-center transition-colors"
                                 style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
                                 <CheckCircle2 className="w-3 h-3" />
                               </button>
-                              <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
+                              <button onClick={e => { e.stopPropagation(); presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" }); }}
                                 className="w-6 h-6 rounded flex items-center justify-center transition-colors"
                                 style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
                                 <XCircle className="w-3 h-3" />
                               </button>
-                              <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                              <button onClick={e => { e.stopPropagation(); if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
                                 className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
                                 <Trash2 className="w-3 h-3 text-muted-foreground" />
                               </button>
