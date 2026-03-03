@@ -109,6 +109,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
   });
 
+  const updateCreneauMutation = trpc.sessions.updateCreneau.useMutation({
+    onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
+  });
+
   const updateStatutMutation = trpc.sessions.update.useMutation({
     onSuccess: () => {
       utils.sessions.getById.invalidate({ id: sessionId! });
@@ -593,6 +597,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 <Th col="nom" label="Nom" />
                                 {isInitiale && <Th col="formation" label="Formation" />}
                                 {isInitiale && <Th col="cma" label="CMA" />}
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Créneau</th>}
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
@@ -646,6 +651,33 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                         {stagiaire.formation ?? "—"}
                                       </td>
                                     )}
+                                    {/* Créneau inline select (initiale only) */}
+                                    {isInitiale && (() => {
+                                      const crVal = inscription.creneau ?? "jour";
+                                      const crCfg: Record<string, { bg: string; color: string; label: string }> = {
+                                        jour: { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)", label: "Jour" },
+                                        soir: { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)", label: "Soir" },
+                                        weekend: { bg: "oklch(0.93 0.06 290)", color: "oklch(0.35 0.15 290)", label: "Week-end" },
+                                        repassage: { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)", label: "Repassage" },
+                                      };
+                                      const cfg = crCfg[crVal] ?? crCfg.jour;
+                                      return (
+                                        <td className="px-3 py-2">
+                                          <select
+                                            value={crVal}
+                                            onChange={e => {
+                                              updateCreneauMutation.mutate({ inscriptionId: inscription.id, creneau: e.target.value as "jour" | "soir" | "weekend" | "repassage" });
+                                            }}
+                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer"
+                                            style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+                                            <option value="jour">Jour</option>
+                                            <option value="soir">Soir</option>
+                                            <option value="weekend">Week-end</option>
+                                            <option value="repassage">Repassage</option>
+                                          </select>
+                                        </td>
+                                      );
+                                    })()}
                                     {/* CMA inline dropdown (initiale only) */}
                                     {isInitiale && (() => {
                                       const cmaVal = stagiaire.statutCMA ?? "Non initié";

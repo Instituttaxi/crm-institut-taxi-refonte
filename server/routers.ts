@@ -518,6 +518,17 @@ export const appRouter = router({
         await updatePresence(input.inscriptionId, input.present, input.statutPresence);
         return { success: true };
       }),
+    updateCreneau: protectedProcedure
+      .input(z.object({ inscriptionId: z.number(), creneau: z.enum(["jour", "soir", "weekend", "repassage"]) }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { inscriptionsSessions } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.update(inscriptionsSessions).set({ creneau: input.creneau }).where(eq(inscriptionsSessions.id, input.inscriptionId));
+        return { success: true };
+      }),
 
     desinscrire: protectedProcedure
       .input(z.object({ inscriptionId: z.number() }))
