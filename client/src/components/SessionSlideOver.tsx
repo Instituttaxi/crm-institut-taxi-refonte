@@ -180,6 +180,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
       if (sortCol === "nom") { va = `${a.stagiaire.prenom ?? ""} ${a.stagiaire.nom}`; vb = `${b.stagiaire.prenom ?? ""} ${b.stagiaire.nom}`; }
       else if (sortCol === "formation") { va = a.stagiaire.formation ?? ""; vb = b.stagiaire.formation ?? ""; }
       else if (sortCol === "cma") { va = a.stagiaire.statutCMA ?? ""; vb = b.stagiaire.statutCMA ?? ""; }
+      else if (sortCol === "creneau") {
+        const crOrder: Record<string, number> = { jour: 0, soir: 1, weekend: 2, repassage: 3 };
+        const ca = crOrder[a.inscription.creneau ?? "jour"] ?? 0;
+        const cb = crOrder[b.inscription.creneau ?? "jour"] ?? 0;
+        return sortAsc ? ca - cb : cb - ca;
+      }
       else if (sortCol === "paye") { return sortAsc ? Number((a.stagiaire as any).montantPaye ?? 0) - Number((b.stagiaire as any).montantPaye ?? 0) : Number((b.stagiaire as any).montantPaye ?? 0) - Number((a.stagiaire as any).montantPaye ?? 0); }
       else if (sortCol === "reste") {
         const ra = Math.max(0, Number(a.stagiaire.montantTotal ?? 0) - Number((a.stagiaire as any).montantPaye ?? 0));
@@ -603,7 +609,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 <Th col="nom" label="Nom" />
                                 {isInitiale && <Th col="formation" label="Formation" />}
                                 {isInitiale && <Th col="cma" label="CMA" />}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Créneau</th>}
+                                {isInitiale && <Th col="creneau" label="Créneau" />}
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
