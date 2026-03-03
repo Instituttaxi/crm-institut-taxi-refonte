@@ -31,6 +31,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const [showInscription, setShowInscription] = useState(false);
   const [searchStagiaire, setSearchStagiaire] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [selectedCreneau, setSelectedCreneau] = useState<string>("");
 
   const utils = trpc.useUtils();
 
@@ -264,11 +265,24 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 {/* Recherche + sélection stagiaire */}
                 {showInscription && (
                   <div className="mb-3 rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
-                    <div className="p-3 border-b" style={{ borderColor: "var(--border)" }}>
+                    <div className="p-3 border-b space-y-2" style={{ borderColor: "var(--border)" }}>
                       <input value={searchStagiaire} onChange={e => setSearchStagiaire(e.target.value)}
                         placeholder="Rechercher un stagiaire..."
                         className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
                         style={{ borderColor: "var(--border)" }} autoFocus />
+                      {session.typeSession === "initiale" && (
+                        <select
+                          value={selectedCreneau}
+                          onChange={e => setSelectedCreneau(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
+                          style={{ borderColor: selectedCreneau === "" ? "var(--color-danger)" : "var(--border)" }}>
+                          <option value="">Sélectionner un créneau</option>
+                          <option value="jour">Jour</option>
+                          <option value="soir">Soir</option>
+                          <option value="weekend">Week-end</option>
+                          <option value="repassage">Repassage</option>
+                        </select>
+                      )}
                     </div>
                     <div className="max-h-48 overflow-y-auto">
                       {stagiairesDisponibles.length === 0 ? (
@@ -277,7 +291,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                         </p>
                       ) : stagiairesDisponibles.map(s => (
                         <button key={s.id}
-                          onClick={() => inscrireMutation.mutate({ sessionId: session.id, stagiaireId: s.id })}
+                          onClick={() => {
+                            if (session.typeSession === "initiale" && !selectedCreneau) {
+                              toast.error("Veuillez sélectionner un créneau avant d'inscrire");
+                              return;
+                            }
+                            inscrireMutation.mutate({
+                              sessionId: session.id,
+                              stagiaireId: s.id,
+                              ...(session.typeSession === "initiale" && selectedCreneau
+                                ? { creneau: selectedCreneau as "jour" | "soir" | "weekend" | "repassage" }
+                                : {}),
+                            });
+                          }}
                           disabled={inscrireMutation.isPending}
                           className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
                           onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
