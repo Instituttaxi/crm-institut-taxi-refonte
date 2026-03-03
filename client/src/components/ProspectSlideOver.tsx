@@ -959,6 +959,7 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
   const [rdvNotes, setRdvNotes] = useState("");
   const [rdvType, setRdvType] = useState("presentiel");
   const [selectedRdvId, setSelectedRdvId] = useState<number | null>(null);
+  const [editingRdv, setEditingRdv] = useState<any | null>(null);
 
   const { data: relances = [], isLoading } = trpc.prospects.listRelances.useQuery(
     { prospectId: prospect.id },
@@ -982,12 +983,27 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
       utils.dashboard.stats.invalidate();
       utils.dashboard.rendezVousSemaine.invalidate();
       utils.dashboard.recentActivity.invalidate();
-      toast.success("Rendez-vous enregistré");
+      toast.success(editingRdv ? "Rendez-vous mis à jour" : "Rendez-vous enregistré");
       setShowForm(false);
+      setEditingRdv(null);
       setRdvDate(""); setRdvHeure(""); setRdvNotes("");
     },
     onError: (e) => toast.error("Erreur : " + e.message),
   });
+
+  const handleEditRdv = (r: any) => {
+    // Parse existing notes to pre-fill the form
+    const isoM = r.notes?.match(/DATE_ISO:\s*(\d{4}-\d{2}-\d{2})/);
+    const heureM = r.notes?.match(/à (\d{2}:\d{2})/);
+    const typeM = r.notes?.match(/Type : (Présentiel|Téléphonique|Visio)/);
+    const notesM = r.notes?.match(/Notes : ([\s\S]+)$/);
+    setRdvDate(isoM ? isoM[1] : "");
+    setRdvHeure(heureM ? heureM[1] : "");
+    setRdvType(typeM ? (typeM[1] === "Présentiel" ? "presentiel" : typeM[1] === "Téléphonique" ? "telephone" : "visio") : "presentiel");
+    setRdvNotes(notesM ? notesM[1].trim() : "");
+    setEditingRdv(r);
+    setShowForm(true);
+  };
 
   const handleSubmit = () => {
     if (!rdvDate || !rdvHeure) { toast.error("Veuillez renseigner la date et l'heure"); return; }
@@ -1051,9 +1067,9 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
           </div>
           <div className="flex gap-2">
             <button onClick={handleSubmit} disabled={addRelanceMutation.isPending} className="flex-1 py-1.5 text-xs font-semibold rounded-lg" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
-              {addRelanceMutation.isPending ? "Enregistrement..." : "Enregistrer le RDV"}
+              {addRelanceMutation.isPending ? "Enregistrement..." : editingRdv ? "Mettre à jour" : "Enregistrer le RDV"}
             </button>
-            <button onClick={() => setShowForm(false)} className="px-3 py-1.5 text-xs rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}>Annuler</button>
+            <button onClick={() => { setShowForm(false); setEditingRdv(null); setRdvDate(""); setRdvHeure(""); setRdvNotes(""); }} className="px-3 py-1.5 text-xs rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}>Annuler</button>
           </div>
         </div>
       )}
@@ -1071,7 +1087,7 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
             <div
               key={r.id || i}
               className="bg-card rounded-xl border border-border overflow-hidden cursor-pointer"
-              onClick={() => setSelectedRdvId(selectedRdvId === r.id ? null : r.id)}
+              onClick={() => handleEditRdv(r)}
             >
               {/* Card header */}
               <div className="flex items-start justify-between p-3">
