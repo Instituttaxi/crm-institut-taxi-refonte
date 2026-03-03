@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import SessionFormModal from "./SessionFormModal";
 import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "./StagiaireSlideOver";
+import StagiaireFormModal from "./StagiaireFormModal";
 
 const STATUT_SESSION_COLORS: Record<string, { color: string; bg: string }> = {
   "Planifiée": { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -60,6 +61,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const [sortCol, setSortCol] = useState<string>("nom");
   const [sortAsc, setSortAsc] = useState(true);
   const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
+  const [showNewStagiaire, setShowNewStagiaire] = useState(false);
 
   const utils = trpc.useUtils();
 
@@ -288,10 +290,16 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
           {/* Right actions — always visible */}
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
+              onClick={() => setShowNewStagiaire(true)}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
+              style={{ backgroundColor: "oklch(0.40 0.15 145)" }}>
+              <UserPlus className="w-3.5 h-3.5" /> Nouveau stagiaire
+            </button>
+            <button
               onClick={() => setShowInscription(v => !v)}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
               style={{ backgroundColor: "var(--brand-navy)" }}>
-              <UserPlus className="w-3.5 h-3.5" /> Inscrire un stagiaire
+              <UserPlus className="w-3.5 h-3.5" /> Inscrire
             </button>
             <button
               onClick={handleExportCSV}
@@ -946,6 +954,18 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
           onClose={() => setSelectedStagiaire(null)}
         />
       )}
+      {/* Nouveau stagiaire modal avec contexte session */}
+      <StagiaireFormModal
+        open={showNewStagiaire}
+        onClose={() => setShowNewStagiaire(false)}
+        sessionId={sessionId ?? undefined}
+        sessionTitre={session?.titre}
+        typeSession={session?.typeSession as any}
+        onCreated={() => {
+          utils.sessions.getById.invalidate({ id: sessionId! });
+          utils.stagiaires.list.invalidate();
+        }}
+      />
     </>
   );
 }

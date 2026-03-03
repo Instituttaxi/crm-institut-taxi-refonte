@@ -430,7 +430,7 @@ export default function Stagiaires() {
       <StagiaireFormModal
         open={showFormModal}
         onClose={() => setShowFormModal(false)}
-        onSubmit={handleAddStagiaire}
+        onCreated={() => utils.stagiaires.list.invalidate()}
       />
 
       {/* SlideOver Stagiaire */}

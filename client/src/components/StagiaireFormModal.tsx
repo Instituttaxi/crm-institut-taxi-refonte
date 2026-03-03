@@ -1,12 +1,45 @@
 import { useState } from "react";
-import { X, User, Phone, Mail, MapPin, CreditCard, BookOpen, FileCheck, Euro, Check } from "lucide-react";
+import { X, User, Phone, Mail, MapPin, CreditCard, BookOpen, FileCheck, Euro, Check, Loader2, MapPinned } from "lucide-react";
 import { toast } from "sonner";
-import type { Stagiaire } from "./StagiaireSlideOver";
+import { trpc } from "@/lib/trpc";
 
-const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
+// ─── Constantes ──────────────────────────────────────────────────────────────
+
+const FORMATIONS_INITIALE = [
+  "Taxi 75",
+  "Taxi 93",
+  "VTC",
+  "Passerelle Taxi 75",
+  "Passerelle Taxi 93",
+  "Passerelle VTC",
+];
+
+const FORMATIONS_CONTINUE = [
+  "Continue Taxi",
+  "Continue VTC",
+];
+
+const FORMATIONS_MOBILITE = [
+  "Mobilité Taxi 75",
+  "Mobilité Taxi 93",
+];
+
+const FORMATIONS_ALL = [
+  ...FORMATIONS_INITIALE,
+  ...FORMATIONS_CONTINUE,
+  ...FORMATIONS_MOBILITE,
+];
+
 const FINANCEMENTS = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
 const CMA_STATUTS = ["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"];
 const MODES_PAIEMENT = ["Virement", "CB", "Chèque", "Espèces", "CPF", "Prise en charge"];
+
+const CRENEAU_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  jour:      { label: "Jour",      color: "oklch(0.35 0.15 240)", bg: "oklch(0.93 0.06 240)" },
+  soir:      { label: "Soir",      color: "oklch(0.35 0.15 145)", bg: "oklch(0.93 0.06 145)" },
+  weekend:   { label: "Week-end",  color: "oklch(0.35 0.15 290)", bg: "oklch(0.93 0.06 290)" },
+  repassage: { label: "Repassage", color: "oklch(0.45 0.18 55)",  bg: "oklch(0.95 0.06 55)"  },
+};
 
 const financementColors: Record<string, { color: string; bg: string }> = {
   CPF:              { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -16,17 +49,50 @@ const financementColors: Record<string, { color: string; bg: string }> = {
   "—":              { color: "oklch(0.44 0 0)",      bg: "oklch(0.93 0 0)" },
 };
 
+// ─── Props ───────────────────────────────────────────────────────────────────
+
 interface StagiaireFormModalProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (stagiaire: Omit<Stagiaire, "id">) => void;
+  /** Contexte session (optionnel) — si fourni, le stagiaire sera inscrit automatiquement */
+  sessionId?: number;
+  sessionTitre?: string;
+  typeSession?: "initiale" | "continue" | "mobilite";
+  /** Callback appelé après création réussie (pour invalider les listes parentes) */
+  onCreated?: () => void;
 }
 
-function getInitials(name: string) {
-  return name.trim().split(/\s+/).map(w => w[0]?.toUpperCase() || "").slice(0, 2).join("");
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function getFormationsForType(type?: "initiale" | "continue" | "mobilite") {
+  if (type === "initiale") return FORMATIONS_INITIALE;
+  if (type === "continue") return FORMATIONS_CONTINUE;
+  if (type === "mobilite") return FORMATIONS_MOBILITE;
+  return FORMATIONS_ALL;
 }
 
-export default function StagiaireFormModal({ open, onClose, onSubmit }: StagiaireFormModalProps) {
+// ─── Composant ───────────────────────────────────────────────────────────────
+
+export default function StagiaireFormModal({
+  open,
+  onClose,
+  sessionId,
+  sessionTitre,
+  typeSession,
+  onCreated,
+}: StagiaireFormModalProps) {
+  const utils = trpc.useUtils();
+
+  // ── Queries (hors session uniquement) ──
+  const { data: allSessions = [] } = trpc.sessions.list.useQuery(undefined, {
+    enabled: open && !sessionId,
+  });
+
+  // ── Mutations ──
+  const createMutation = trpc.stagiaires.create.useMutation();
+  const inscrireMutation = trpc.sessions.inscrire.useMutation();
+
+  // ── State formulaire ──
   const [form, setForm] = useState({
     nom: "",
     prenom: "",
@@ -44,15 +110,32 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
     montantAcompte: "",
     notes: "",
   });
+
+  // ── State session (hors contexte) ──
+  const [selectedTypeSession, setSelectedTypeSession] = useState<"initiale" | "continue" | "mobilite" | "">("");
+  const [selectedSessionId, setSelectedSessionId] = useState<number | "">("");
+  const [selectedCreneau, setSelectedCreneau] = useState<"jour" | "soir" | "weekend" | "repassage" | "">("");
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
 
+  // ── Helpers ──
   const set = (field: string, value: string) => {
     setForm(f => ({ ...f, [field]: value }));
     if (errors[field]) setErrors(e => { const n = { ...e }; delete n[field]; return n; });
   };
+
+  const effectiveTypeSession = typeSession ?? (selectedTypeSession || undefined);
+  const effectiveSessionId = sessionId ?? (selectedSessionId !== "" ? Number(selectedSessionId) : undefined);
+
+  const filteredSessions = allSessions.filter(s => {
+    if (!selectedTypeSession) return true;
+    return s.typeSession === selectedTypeSession;
+  });
+
+  const formations = getFormationsForType(effectiveTypeSession);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -61,68 +144,97 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Email invalide";
     if (form.montantTotal && isNaN(Number(form.montantTotal))) e.montantTotal = "Montant invalide";
     if (form.montantAcompte && isNaN(Number(form.montantAcompte))) e.montantAcompte = "Montant invalide";
+    // Créneau obligatoire si session initiale
+    if (effectiveTypeSession === "initiale" && !selectedCreneau) e.creneau = "Le créneau est obligatoire";
+    // Session obligatoire si hors contexte
+    if (!sessionId && !selectedSessionId) e.session = "Veuillez sélectionner une session";
     return e;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
     setSubmitting(true);
 
-    const fullName = `${form.prenom} ${form.nom}`.trim();
-    const montantTotal = form.montantTotal ? Number(form.montantTotal) : 0;
-    const montantAcompte = form.montantAcompte ? Number(form.montantAcompte) : 0;
-    const today = new Date().toLocaleDateString("fr-FR");
+    try {
+      const today = new Date().toLocaleDateString("fr-FR");
+      const montantTotal = form.montantTotal ? Number(form.montantTotal) : 0;
+      const montantAcompte = form.montantAcompte ? Number(form.montantAcompte) : 0;
 
-    const newStagiaire: Omit<Stagiaire, "id"> = {
-      initials: getInitials(fullName),
-      name: fullName,
-      phone: form.phone,
-      email: form.email,
-      adresse: form.adresse,
-      codePostal: form.codePostal,
-      ville: form.ville,
-      financement: form.financement,
-      formations: form.formation ? 1 : 0,
-      inscrit: today,
-      statutCMA: form.statutCMA,
-      numeroCMA: form.numeroCMA || undefined,
-      montantTotal,
-      paiements: montantAcompte > 0 ? [{
-        date: today,
-        montant: montantAcompte,
-        mode: form.modePaiement,
-        ref: `REF-${Date.now().toString().slice(-6)}`,
-      }] : [],
-      notes: form.notes,
-      customFields: [],
-    };
+      // 1) Créer le stagiaire
+      const { id: newStagiaireId } = await createMutation.mutateAsync({
+        nom: form.nom.trim(),
+        prenom: form.prenom.trim() || undefined,
+        phone: form.phone.trim(),
+        email: form.email.trim() || undefined,
+        adresse: form.adresse.trim() || undefined,
+        codePostal: form.codePostal.trim() || undefined,
+        ville: form.ville.trim() || undefined,
+        formation: form.formation || undefined,
+        financement: form.financement,
+        montantTotal,
+        statutCMA: form.statutCMA,
+        numeroCMA: form.numeroCMA.trim() || undefined,
+        notes: form.notes.trim() || undefined,
+        customFields: [],
+        acompte: montantAcompte > 0 ? {
+          montant: montantAcompte,
+          mode: form.modePaiement,
+          date: today,
+        } : undefined,
+      });
 
-    setTimeout(() => {
-      onSubmit(newStagiaire);
+      // 2) Inscrire à la session si applicable
+      if (effectiveSessionId) {
+        await inscrireMutation.mutateAsync({
+          sessionId: effectiveSessionId,
+          stagiaireId: newStagiaireId,
+          creneau: selectedCreneau || undefined,
+        });
+        utils.sessions.getById.invalidate({ id: effectiveSessionId });
+      }
+
+      utils.stagiaires.list.invalidate();
+      onCreated?.();
+
+      const fullName = `${form.prenom} ${form.nom}`.trim();
       toast.success(`✓ Stagiaire ${fullName} ajouté avec succès !`);
-      setSubmitting(false);
+
+      // Reset
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
+      setSelectedTypeSession("");
+      setSelectedSessionId("");
+      setSelectedCreneau("");
+      setErrors({});
       onClose();
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", financement: "\u2014", statutCMA: "Non initi\u00e9", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
-    }, 400);
+    } catch (err: any) {
+      toast.error(`Erreur : ${err?.message ?? "Impossible de créer le stagiaire"}`);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  // ── Rendu ──
+  const typeSessionLabel = typeSession === "initiale" ? "Initiale" : typeSession === "continue" ? "Continue" : typeSession === "mobilite" ? "Mobilité" : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: "oklch(0 0 0 / 0.45)" }}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ backgroundColor: "oklch(0 0 0 / 0.45)" }}>
       <div
-        className="bg-card w-full max-w-xl rounded-2xl flex flex-col max-h-[90vh]"
+        className="bg-card w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl flex flex-col h-[95dvh] sm:max-h-[90vh]"
         style={{ boxShadow: "0 20px 60px oklch(0 0 0 / 0.25)" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border flex-shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: "var(--color-success-bg)" }}>
-              <User className="w-4 h-4" style={{ color: "var(--color-success)" }} />
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: "oklch(0.93 0.06 145)" }}>
+              <User className="w-4 h-4" style={{ color: "oklch(0.35 0.15 145)" }} />
             </div>
             <div>
               <h2 className="text-base font-bold text-foreground">Nouveau stagiaire</h2>
-              <p className="text-xs text-muted-foreground">Remplissez les informations du stagiaire</p>
+              <p className="text-xs text-muted-foreground">
+                {sessionTitre ? `Inscription : ${sessionTitre}` : "Remplissez les informations du stagiaire"}
+              </p>
             </div>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
@@ -130,11 +242,116 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
-          <div className="px-6 py-5 space-y-5">
+        {/* Form scrollable */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col">
+          <div className="px-5 py-5 space-y-5 flex-1">
 
-            {/* Identité */}
+            {/* ── Bloc session contextuel ── */}
+            {sessionId && (
+              <div
+                className="rounded-xl p-3 border flex items-start gap-3"
+                style={{ backgroundColor: "oklch(0.97 0.02 240)", borderColor: "oklch(0.85 0.06 240)" }}
+              >
+                <MapPinned className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "oklch(0.40 0.15 240)" }} />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">
+                    {typeSessionLabel && <span className="mr-1">{typeSessionLabel} —</span>}
+                    {sessionTitre ?? `Session #${sessionId}`}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">10 rue de la Sablière 92230 Gennevilliers</p>
+                </div>
+              </div>
+            )}
+
+            {/* ── Sélection session (hors contexte) ── */}
+            {!sessionId && (
+              <section>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Session</h3>
+                <div className="space-y-3">
+                  {/* Type de session */}
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">
+                      Type de session <span style={{ color: "var(--color-danger)" }}>*</span>
+                    </label>
+                    <select
+                      value={selectedTypeSession}
+                      onChange={e => {
+                        setSelectedTypeSession(e.target.value as any);
+                        setSelectedSessionId("");
+                        setSelectedCreneau("");
+                        setForm(f => ({ ...f, formation: "" }));
+                        if (errors.session) setErrors(er => { const n = { ...er }; delete n.session; return n; });
+                      }}
+                      className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                      style={{ borderColor: errors.session ? "var(--color-danger)" : "var(--border)" }}
+                    >
+                      <option value="">Sélectionner un type</option>
+                      <option value="initiale">Initiale</option>
+                      <option value="continue">Continue</option>
+                      <option value="mobilite">Mobilité</option>
+                    </select>
+                  </div>
+
+                  {/* Session */}
+                  {selectedTypeSession && (
+                    <div>
+                      <label className="block text-xs font-medium text-foreground mb-1">
+                        Session <span style={{ color: "var(--color-danger)" }}>*</span>
+                      </label>
+                      <select
+                        value={selectedSessionId}
+                        onChange={e => {
+                          setSelectedSessionId(e.target.value === "" ? "" : Number(e.target.value));
+                          if (errors.session) setErrors(er => { const n = { ...er }; delete n.session; return n; });
+                        }}
+                        className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                        style={{ borderColor: errors.session ? "var(--color-danger)" : "var(--border)" }}
+                      >
+                        <option value="">Sélectionner une session</option>
+                        {filteredSessions.map(s => (
+                          <option key={s.id} value={s.id}>{s.titre}</option>
+                        ))}
+                      </select>
+                      {errors.session && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.session}</p>}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* ── Créneau (session initiale uniquement) ── */}
+            {effectiveTypeSession === "initiale" && (
+              <section>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Formule / Créneau</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["jour", "soir", "weekend", "repassage"] as const).map(c => {
+                    const cfg = CRENEAU_CONFIG[c];
+                    const active = selectedCreneau === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCreneau(c);
+                          if (errors.creneau) setErrors(er => { const n = { ...er }; delete n.creneau; return n; });
+                        }}
+                        className="py-2.5 rounded-xl text-sm font-semibold border-2 transition-all"
+                        style={{
+                          backgroundColor: active ? cfg.bg : "transparent",
+                          color: active ? cfg.color : "var(--muted-foreground)",
+                          borderColor: active ? cfg.color : errors.creneau ? "var(--color-danger)" : "var(--border)",
+                        }}
+                      >
+                        {cfg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.creneau && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.creneau}</p>}
+              </section>
+            )}
+
+            {/* ── Identité ── */}
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <User className="w-3.5 h-3.5" /> Identité
@@ -147,7 +364,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
                     value={form.prenom}
                     onChange={e => set("prenom", e.target.value)}
                     placeholder="Hanene"
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none transition-colors"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                     style={{ borderColor: "var(--border)" }}
                     onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
                     onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
@@ -160,7 +377,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
                     value={form.nom}
                     onChange={e => set("nom", e.target.value)}
                     placeholder="TOUATI"
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none transition-colors"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                     style={{ borderColor: errors.nom ? "var(--color-danger)" : "var(--border)" }}
                     onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
                     onBlur={e => e.currentTarget.style.borderColor = errors.nom ? "var(--color-danger)" : "var(--border)"}
@@ -170,7 +387,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
               </div>
             </section>
 
-            {/* Contact */}
+            {/* ── Contact ── */}
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5" /> Contact
@@ -255,7 +472,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
               </div>
             </section>
 
-            {/* Formation */}
+            {/* ── Formation ── */}
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <BookOpen className="w-3.5 h-3.5" /> Formation
@@ -267,11 +484,11 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
                 style={{ borderColor: "var(--border)" }}
               >
                 <option value="">Non définie</option>
-                {FORMATIONS.map(f => <option key={f}>{f}</option>)}
+                {formations.map(f => <option key={f} value={f}>{f}</option>)}
               </select>
             </section>
 
-            {/* Financement */}
+            {/* ── Financement ── */}
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <CreditCard className="w-3.5 h-3.5" /> Financement
@@ -296,8 +513,6 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
                   );
                 })}
               </div>
-
-              {/* Montant total */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Montant total (€)</label>
@@ -351,7 +566,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
               </div>
             </section>
 
-            {/* CMA */}
+            {/* ── CMA ── */}
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <FileCheck className="w-3.5 h-3.5" /> Dossier CMA
@@ -384,7 +599,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
               </div>
             </section>
 
-            {/* Notes */}
+            {/* ── Notes ── */}
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
               <textarea
@@ -392,20 +607,21 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
                 onChange={e => set("notes", e.target.value)}
                 rows={3}
                 placeholder="Informations complémentaires sur ce stagiaire..."
-                className="w-full px-3 py-2 text-sm rounded-xl border bg-background resize-none focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm rounded-xl border bg-background resize-none focus:outline-none"
                 style={{ borderColor: "var(--border)" }}
                 onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
                 onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
               />
             </section>
+
           </div>
 
-          {/* Footer */}
-          <div className="px-6 py-4 border-t border-border flex gap-3 flex-shrink-0">
+          {/* Footer sticky */}
+          <div className="px-5 py-4 border-t border-border flex gap-3 flex-shrink-0 bg-card">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 text-sm font-semibold rounded-xl border transition-colors"
+              className="flex-1 py-3 text-sm font-semibold rounded-xl border transition-colors"
               style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
             >
               Annuler
@@ -413,11 +629,11 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 py-2.5 text-sm font-semibold rounded-xl text-white flex items-center justify-center gap-2 transition-opacity"
-              style={{ backgroundColor: "var(--color-success)", opacity: submitting ? 0.7 : 1 }}
+              className="flex-1 py-3 text-sm font-semibold rounded-xl text-white flex items-center justify-center gap-2 transition-opacity"
+              style={{ backgroundColor: "oklch(0.40 0.15 145)", opacity: submitting ? 0.7 : 1 }}
             >
               {submitting ? (
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <><Check className="w-4 h-4" /> Ajouter le stagiaire</>
               )}
