@@ -4,6 +4,7 @@ import {
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt
 } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -88,6 +89,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
     );
 
   const utils = trpc.useUtils();
+  const [, navigate] = useLocation();
 
   const updateCMAMutation = trpc.stagiaires.updateCMA.useMutation({
     onSuccess: () => { utils.stagiaires.list.invalidate(); },
@@ -454,7 +456,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
                     ? "oklch(0.97 0.04 25)"
                     : "oklch(0.96 0.04 240)";
                   return (
-                    <div key={inscription.id} className="bg-muted/40 rounded-xl p-4">
+                    <div key={inscription.id} className="bg-muted/40 rounded-xl p-4 cursor-pointer hover:bg-muted/60 transition-colors" onClick={() => navigate("/sessions")}>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">{session.titre}</p>
