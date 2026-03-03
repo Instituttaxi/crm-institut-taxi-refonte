@@ -226,8 +226,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     const rows = sortAndFilter(getTabInscrits()).map(({ inscription, stagiaire }) => {
       const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
       const reste = Math.max(0, Number(stagiaire.montantTotal ?? 0) - montantPaye);
+      const presence = inscription.statutPresence === "Présent" ? "Présent" : inscription.statutPresence === "Absent" ? "Absent" : "Inscrit";
       const base: Record<string, string | number> = {
         "Nom": `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+        "Présence": presence,
         "Payé (€)": montantPaye,
         "Numéro carte pro": stagiaire.numeroCMA ?? "",
       };
