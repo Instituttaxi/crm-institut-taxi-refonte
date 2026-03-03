@@ -1,8 +1,8 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef } from "react";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
-  FileText, Download, Eye, Loader2, ChevronDown, ChevronRight,
+  FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -16,8 +16,30 @@ const STATUT_SESSION_COLORS: Record<string, { color: string; bg: string }> = {
   "Complète": { color: "oklch(0.40 0.12 270)", bg: "oklch(0.96 0.04 270)" },
 };
 
+const EXAMEN_CFG: Record<string, { label: string; color: string; bg: string }> = {
+  en_attente: { label: "En attente", color: "oklch(0.45 0.12 70)", bg: "oklch(0.97 0.04 70)" },
+  reussi: { label: "Réussi", color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
+  echoue: { label: "Échoué", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.03 25)" },
+};
+
 function formatDate(d: string) {
   return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function exportCSV(rows: any[], filename: string) {
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const lines = [
+    headers.join(";"),
+    ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(";")),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 interface SessionSlideOverProps {
@@ -32,6 +54,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const [searchStagiaire, setSearchStagiaire] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [selectedCreneau, setSelectedCreneau] = useState<string>("");
+  // Desktop table state
+  const [tableSearch, setTableSearch] = useState("");
+  const [sortCol, setSortCol] = useState<string>("nom");
+  const [sortAsc, setSortAsc] = useState(true);
 
   const utils = trpc.useUtils();
 
@@ -73,9 +99,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   });
 
   const presenceMutation = trpc.sessions.marquerPresence.useMutation({
-    onSuccess: () => {
-      utils.sessions.getById.invalidate({ id: sessionId! });
-    },
+    onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
@@ -93,52 +117,148 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const nbInscrits = session?.inscrits?.length ?? 0;
   const tauxRemplissage = session ? Math.round((nbInscrits / session.capaciteMax) * 100) : 0;
 
-  // Stagiaires déjà inscrits (pour filtrer la liste)
   const inscritIds = new Set(session?.inscrits?.map(i => i.stagiaire.id) ?? []);
 
   const stagiairesDisponibles = (allStagiaires ?? []).filter(s => {
     if (inscritIds.has(s.id)) return false;
     if (!searchStagiaire.trim()) return true;
     const q = searchStagiaire.toLowerCase();
-    return `${s.prenom ?? ""} ${s.nom}`.toLowerCase().includes(q) ||
-      (s.phone ?? "").includes(q);
+    return `${s.prenom ?? ""} ${s.nom}`.toLowerCase().includes(q) || (s.phone ?? "").includes(q);
   });
+
+  // ─── KPI computations ───────────────────────────────────────────────────────
+  const kpiInscrits = session?.inscrits ?? [];
+  const kpiTotalEncaisse = kpiInscrits.reduce((sum, { stagiaire }) => sum + Number((stagiaire as any).montantPaye ?? 0), 0);
+  const kpiTotalDu = kpiInscrits.reduce((sum, { stagiaire }) => sum + Number(stagiaire.montantTotal ?? 0), 0);
+  const kpiResteGlobal = Math.max(0, kpiTotalDu - kpiTotalEncaisse);
+  const kpiCmaNonValides = kpiInscrits.filter(({ stagiaire }) => !stagiaire.statutCMA || stagiaire.statutCMA === "Non initié" || stagiaire.statutCMA === "En cours").length;
+  const kpiPctEncaissement = kpiTotalDu > 0 ? Math.round((kpiTotalEncaisse / kpiTotalDu) * 100) : 0;
+
+  // ─── Desktop table helpers ───────────────────────────────────────────────────
+  function getTabInscrits() {
+    if (!session) return [];
+    const all = session.inscrits ?? [];
+    if (session.typeSession === "initiale") {
+      const tab = ["jour", "soir", "weekend", "repassage"].includes(activeTab) ? activeTab : "jour";
+      return all.filter(i => i.inscription.creneau === tab);
+    }
+    if (session.typeSession === "continue") {
+      const tab = ["taxi", "vtc"].includes(activeTab) ? activeTab : "taxi";
+      return all.filter(i => (i.stagiaire.formation ?? "").toLowerCase().includes(tab));
+    }
+    return all;
+  }
+
+  function sortAndFilter(rows: typeof kpiInscrits) {
+    const q = tableSearch.toLowerCase();
+    let filtered = rows;
+    if (q) {
+      filtered = rows.filter(({ stagiaire }) =>
+        `${stagiaire.prenom ?? ""} ${stagiaire.nom}`.toLowerCase().includes(q) ||
+        (stagiaire.formation ?? "").toLowerCase().includes(q)
+      );
+    }
+    return [...filtered].sort((a, b) => {
+      let va = "";
+      let vb = "";
+      if (sortCol === "nom") { va = `${a.stagiaire.prenom ?? ""} ${a.stagiaire.nom}`; vb = `${b.stagiaire.prenom ?? ""} ${b.stagiaire.nom}`; }
+      else if (sortCol === "formation") { va = a.stagiaire.formation ?? ""; vb = b.stagiaire.formation ?? ""; }
+      else if (sortCol === "cma") { va = a.stagiaire.statutCMA ?? ""; vb = b.stagiaire.statutCMA ?? ""; }
+      else if (sortCol === "paye") { return sortAsc ? Number((a.stagiaire as any).montantPaye ?? 0) - Number((b.stagiaire as any).montantPaye ?? 0) : Number((b.stagiaire as any).montantPaye ?? 0) - Number((a.stagiaire as any).montantPaye ?? 0); }
+      else if (sortCol === "reste") {
+        const ra = Math.max(0, Number(a.stagiaire.montantTotal ?? 0) - Number((a.stagiaire as any).montantPaye ?? 0));
+        const rb = Math.max(0, Number(b.stagiaire.montantTotal ?? 0) - Number((b.stagiaire as any).montantPaye ?? 0));
+        return sortAsc ? ra - rb : rb - ra;
+      }
+      return sortAsc ? va.localeCompare(vb, "fr") : vb.localeCompare(va, "fr");
+    });
+  }
+
+  function toggleSort(col: string) {
+    if (sortCol === col) setSortAsc(v => !v);
+    else { setSortCol(col); setSortAsc(true); }
+  }
+
+  function handleExportCSV() {
+    if (!session) return;
+    const rows = sortAndFilter(getTabInscrits()).map(({ inscription, stagiaire }) => {
+      const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+      const reste = Math.max(0, Number(stagiaire.montantTotal ?? 0) - montantPaye);
+      const base: Record<string, string | number> = {
+        "Nom": `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+        "Payé (€)": montantPaye,
+        "Numéro carte pro": stagiaire.numeroCMA ?? "",
+      };
+      if (session.typeSession === "initiale") {
+        base["Formation"] = stagiaire.formation ?? "";
+        base["Statut CMA"] = stagiaire.statutCMA ?? "";
+        base["Reste (€)"] = reste;
+        base["Examen théorique"] = EXAMEN_CFG[(stagiaire as any).statutExamenTheorique ?? "en_attente"]?.label ?? "";
+        base["Créneau"] = inscription.creneau ?? "";
+      }
+      return base;
+    });
+    exportCSV(rows, `session-${session.id}-${session.typeSession ?? "export"}.csv`);
+  }
 
   return (
     <>
       {/* Overlay */}
       <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />
 
-      {/* Panel */}
-      <div className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-lg bg-background shadow-2xl flex flex-col"
-        style={{ borderLeft: "1px solid var(--border)" }}>
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b flex-shrink-0"
-          style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+      {/* Panel — full width on desktop */}
+      <div
+        className="fixed right-0 top-0 bottom-0 z-50 bg-background shadow-2xl flex flex-col w-full lg:w-[900px] xl:w-[1060px]"
+        style={{ borderLeft: "1px solid var(--border)" }}
+      >
+        {/* ─── HEADER DESKTOP ──────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between px-5 py-4 border-b flex-shrink-0" style={{ borderColor: "var(--border)" }}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
               style={{ backgroundColor: "oklch(0.96 0.04 240)" }}>
               <Calendar className="w-4.5 h-4.5" style={{ color: "oklch(0.40 0.15 240)" }} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-semibold text-sm text-foreground line-clamp-1">
                 {isLoading ? "Chargement..." : session?.titre ?? "Session"}
               </h2>
-              <div className="flex flex-wrap gap-1 mt-0.5">
-                {session?.typeFormation?.split(",").map((f: string) => f.trim()).filter(Boolean).map((f: string, i: number) => (
-                  <span key={i} className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium"
-                    style={{ backgroundColor: "oklch(0.95 0.03 240)", color: "oklch(0.40 0.12 240)" }}>
-                    {f}
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                {session?.typeSession && (
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: session.typeSession === "initiale" ? "oklch(0.93 0.06 240)" : session.typeSession === "continue" ? "oklch(0.93 0.06 145)" : "oklch(0.93 0.06 290)",
+                      color: session.typeSession === "initiale" ? "oklch(0.35 0.15 240)" : session.typeSession === "continue" ? "oklch(0.35 0.15 145)" : "oklch(0.35 0.15 290)",
+                    }}>
+                    {session.typeSession === "initiale" ? "Initiale" : session.typeSession === "continue" ? "Continue" : "Mobilité"}
                   </span>
-                ))}
+                )}
+                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <MapPin className="w-3 h-3" />
+                  10 rue de la Sablière 92230 Gennevilliers
+                </span>
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          {/* Right actions — always visible */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => setShowInscription(v => !v)}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
+              style={{ backgroundColor: "var(--brand-navy)" }}>
+              <UserPlus className="w-3.5 h-3.5" /> Inscrire un stagiaire
+            </button>
+            <button
+              onClick={handleExportCSV}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
+              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
             <button onClick={() => setShowEdit(true)}
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
-              <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
+              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
+              <Edit2 className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Modifier</span>
             </button>
             <button
               onClick={() => { if (confirm("Supprimer cette session ?")) deleteMutation.mutate({ id: sessionId }); }}
@@ -162,6 +282,25 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
             </div>
           ) : session ? (
             <>
+              {/* ─── KPI BAR ──────────────────────────────────────────────── */}
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                {[
+                  { label: "Total inscrits", value: String(nbInscrits), sub: `/ ${session.capaciteMax} max` },
+                  { label: "Total encaissé", value: `${kpiTotalEncaisse.toFixed(0)} €`, sub: undefined },
+                  { label: "Reste global", value: `${kpiResteGlobal.toFixed(0)} €`, danger: kpiResteGlobal > 0 },
+                  { label: "CMA non validés", value: String(kpiCmaNonValides), danger: kpiCmaNonValides > 0 },
+                  { label: "% encaissement", value: `${kpiPctEncaissement} %`, sub: undefined },
+                ].map(kpi => (
+                  <div key={kpi.label} className="rounded-xl p-3 border" style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                    <div className="text-[10px] text-muted-foreground mb-1">{kpi.label}</div>
+                    <div className="text-lg font-bold" style={{ color: kpi.danger ? "var(--color-danger)" : "var(--foreground)" }}>
+                      {kpi.value}
+                    </div>
+                    {kpi.sub && <div className="text-[10px] text-muted-foreground">{kpi.sub}</div>}
+                  </div>
+                ))}
+              </div>
+
               {/* Statut + Remplissage */}
               <div className="flex items-center gap-3">
                 <span className="px-3 py-1 rounded-full text-xs font-semibold"
@@ -194,12 +333,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                     {session.heureDebut} — {session.heureFin}
                   </InfoRow>
                 )}
-                {session.lieu && (
-                  <InfoRow icon={MapPin} label="Lieu">{session.lieu}</InfoRow>
-                )}
-                {session.formateur && (
-                  <InfoRow icon={User} label="Formateur">{session.formateur}</InfoRow>
-                )}
+                {session.lieu && <InfoRow icon={MapPin} label="Lieu">{session.lieu}</InfoRow>}
+                {session.formateur && <InfoRow icon={User} label="Formateur">{session.formateur}</InfoRow>}
                 <InfoRow icon={Users} label="Capacité">{session.capaciteMax} stagiaires max</InfoRow>
               </div>
 
@@ -234,13 +369,17 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 </div>
               )}
 
-              {/* Flyer commercial */}
-              <FlyerSection sessionId={sessionId} flyerUrl={(session as any).flyerUrl} onUpdate={() => utils.sessions.getById.invalidate({ id: sessionId })} />
+              {/* Flyer */}
+              <FlyerSection
+                sessionId={sessionId!}
+                flyerUrl={session.flyerUrl}
+                onUpdate={() => utils.sessions.getById.invalidate({ id: sessionId! })}
+              />
 
-              {/* Liste inscrits */}
+              {/* ─── INSCRITS ──────────────────────────────────────────────── */}
               <div>
-                {/* Header : titre + bouton inscrire */}
-                <div className="flex items-center justify-between mb-3">
+                {/* Header mobile : titre + bouton inscrire */}
+                <div className="flex items-center justify-between mb-3 lg:hidden">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-foreground">Stagiaires inscrits</h3>
                     <span className="text-xs font-bold px-2 py-0.5 rounded-full"
@@ -323,304 +462,318 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                   </div>
                 )}
 
-                {/* ─── INITIALE ─── */}
+                {/* ─── ONGLETS ──────────────────────────────────────────────── */}
                 {session.typeSession === "initiale" && (() => {
-                  const TABS_INITIALE = [
+                  const TABS = [
                     { key: "jour", label: "Jour" },
                     { key: "soir", label: "Soir" },
                     { key: "weekend", label: "Week-end" },
                     { key: "repassage", label: "Repassage" },
                   ] as const;
-                  const counts = TABS_INITIALE.reduce((acc, t) => {
+                  const counts = TABS.reduce((acc, t) => {
                     acc[t.key] = (session.inscrits ?? []).filter(i => i.inscription.creneau === t.key).length;
                     return acc;
                   }, {} as Record<string, number>);
-                  const tab = TABS_INITIALE.some(t => t.key === activeTab) ? activeTab : "jour";
-                  const filtered = (session.inscrits ?? []).filter(i => i.inscription.creneau === tab);
-                  const EXAMEN_CFG: Record<string, { label: string; color: string; bg: string }> = {
-                    en_attente: { label: "En attente", color: "oklch(0.45 0.12 70)", bg: "oklch(0.97 0.04 70)" },
-                    reussi: { label: "Réussi", color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
-                    echoue: { label: "Échoué", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.03 25)" },
-                  };
+                  const tab = TABS.some(t => t.key === activeTab) ? activeTab : "jour";
                   return (
-                    <>
-                      {/* Onglets */}
-                      <div className="flex gap-1 mb-3 overflow-x-auto pb-1">
-                        {TABS_INITIALE.map(t => (
-                          <button key={t.key} onClick={() => setActiveTab(t.key)}
-                            className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
-                            style={{
-                              backgroundColor: tab === t.key ? "var(--brand-navy)" : "transparent",
-                              color: tab === t.key ? "#fff" : "var(--muted-foreground)",
-                              borderColor: tab === t.key ? "var(--brand-navy)" : "var(--border)",
-                            }}>
-                            {t.label}
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
-                              style={{
-                                backgroundColor: tab === t.key ? "rgba(255,255,255,0.25)" : "var(--muted)",
-                                color: tab === t.key ? "#fff" : "var(--foreground)",
-                              }}>{counts[t.key]}</span>
-                          </button>
-                        ))}
-                      </div>
-                      {/* Liste */}
-                      {filtered.length === 0 ? (
-                        <div className="py-6 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
-                          <p className="text-sm text-muted-foreground">Aucun stagiaire dans ce créneau</p>
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {filtered.map(({ inscription, stagiaire }) => {
-                            const montantTotal = Number(stagiaire.montantTotal ?? 0);
-                            const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                            const reste = Math.max(0, montantTotal - montantPaye);
-                            const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
-                            const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
-                            const isPresent = inscription.present;
-                            const statPres = inscription.statutPresence;
-                            return (
-                              <div key={inscription.id} className="p-3 rounded-xl border"
-                                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
-                                <div className="flex items-center gap-2 mb-2">
-                                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                                    style={{ backgroundColor: "var(--brand-navy)" }}>
-                                    {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
-                                    <div className="text-xs text-muted-foreground truncate">{stagiaire.formation ?? stagiaire.financement ?? "—"}</div>
-                                  </div>
-                                  <div className="flex items-center gap-1">
-                                    <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
-                                      className="w-6 h-6 rounded flex items-center justify-center transition-colors"
-                                      style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
-                                      <CheckCircle2 className="w-3 h-3" />
-                                    </button>
-                                    <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
-                                      className="w-6 h-6 rounded flex items-center justify-center transition-colors"
-                                      style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
-                                      <XCircle className="w-3 h-3" />
-                                    </button>
-                                    <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
-                                      className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
-                                      <Trash2 className="w-3 h-3 text-muted-foreground" />
-                                    </button>
-                                  </div>
-                                </div>
-                                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
-                                  <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
-                                    <div className="text-muted-foreground mb-0.5">CMA</div>
-                                    <div className="font-semibold text-foreground truncate">{stagiaire.statutCMA ?? "Non initié"}</div>
-                                  </div>
-                                  <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
-                                    <div className="text-muted-foreground mb-0.5">Payé</div>
-                                    <div className="font-semibold text-foreground">{montantPaye.toFixed(0)} €</div>
-                                  </div>
-                                  <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
-                                    <div className="text-muted-foreground mb-0.5">Reste</div>
-                                    <div className="font-semibold" style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>{reste.toFixed(0)} €</div>
-                                  </div>
-                                </div>
-                                <div className="mt-1.5">
-                                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                                    style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
-                                    Théorique : {exCfg.label}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </>
+                    <div className="flex gap-1 mb-3 overflow-x-auto pb-1">
+                      {TABS.map(t => (
+                        <button key={t.key} onClick={() => setActiveTab(t.key)}
+                          className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
+                          style={{
+                            backgroundColor: tab === t.key ? "var(--brand-navy)" : "transparent",
+                            color: tab === t.key ? "#fff" : "var(--muted-foreground)",
+                            borderColor: tab === t.key ? "var(--brand-navy)" : "var(--border)",
+                          }}>
+                          {t.label}
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                            style={{ backgroundColor: tab === t.key ? "rgba(255,255,255,0.25)" : "var(--muted)", color: tab === t.key ? "#fff" : "var(--foreground)" }}>
+                            {counts[t.key]}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   );
                 })()}
 
-                {/* ─── CONTINUE ─── */}
                 {session.typeSession === "continue" && (() => {
-                  const TABS_CONTINUE = [
-                    { key: "taxi", label: "Taxi" },
-                    { key: "vtc", label: "VTC" },
-                  ] as const;
-                  const counts = TABS_CONTINUE.reduce((acc, t) => {
-                    acc[t.key] = (session.inscrits ?? []).filter(i =>
-                      (i.stagiaire.formation ?? "").toLowerCase().includes(t.key)
-                    ).length;
+                  const TABS = [{ key: "taxi", label: "Taxi" }, { key: "vtc", label: "VTC" }] as const;
+                  const counts = TABS.reduce((acc, t) => {
+                    acc[t.key] = (session.inscrits ?? []).filter(i => (i.stagiaire.formation ?? "").toLowerCase().includes(t.key)).length;
                     return acc;
                   }, {} as Record<string, number>);
-                  const tab = TABS_CONTINUE.some(t => t.key === activeTab) ? activeTab : "taxi";
-                  const filtered = (session.inscrits ?? []).filter(i =>
-                    (i.stagiaire.formation ?? "").toLowerCase().includes(tab)
-                  );
+                  const tab = TABS.some(t => t.key === activeTab) ? activeTab : "taxi";
                   return (
-                    <>
-                      <div className="flex gap-1 mb-3">
-                        {TABS_CONTINUE.map(t => (
-                          <button key={t.key} onClick={() => setActiveTab(t.key)}
-                            className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
-                            style={{
-                              backgroundColor: tab === t.key ? "var(--brand-navy)" : "transparent",
-                              color: tab === t.key ? "#fff" : "var(--muted-foreground)",
-                              borderColor: tab === t.key ? "var(--brand-navy)" : "var(--border)",
-                            }}>
-                            {t.label}
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
-                              style={{ backgroundColor: tab === t.key ? "rgba(255,255,255,0.25)" : "var(--muted)", color: tab === t.key ? "#fff" : "var(--foreground)" }}>
-                              {counts[t.key]}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                      {filtered.length === 0 ? (
-                        <div className="py-6 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
-                          <p className="text-sm text-muted-foreground">Aucun stagiaire dans cet onglet</p>
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {filtered.map(({ inscription, stagiaire }) => {
-                            const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                            const isPresent = inscription.present;
-                            const statPres = inscription.statutPresence;
-                            return (
-                              <div key={inscription.id} className="flex items-center gap-3 p-3 rounded-xl border"
-                                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
-                                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                                  style={{ backgroundColor: "var(--brand-navy)" }}>
-                                  {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
-                                  <div className="text-xs text-muted-foreground">{montantPaye.toFixed(0)} € payé{stagiaire.numeroCMA ? ` • ${stagiaire.numeroCMA}` : ""}</div>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
-                                    style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
-                                    style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
-                                    <XCircle className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
-                                    <Trash2 className="w-3 h-3 text-muted-foreground" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </>
+                    <div className="flex gap-1 mb-3">
+                      {TABS.map(t => (
+                        <button key={t.key} onClick={() => setActiveTab(t.key)}
+                          className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
+                          style={{
+                            backgroundColor: tab === t.key ? "var(--brand-navy)" : "transparent",
+                            color: tab === t.key ? "#fff" : "var(--muted-foreground)",
+                            borderColor: tab === t.key ? "var(--brand-navy)" : "var(--border)",
+                          }}>
+                          {t.label}
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                            style={{ backgroundColor: tab === t.key ? "rgba(255,255,255,0.25)" : "var(--muted)", color: tab === t.key ? "#fff" : "var(--foreground)" }}>
+                            {counts[t.key]}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   );
                 })()}
 
-                {/* ─── MOBILITE ─── */}
-                {session.typeSession === "mobilite" && (() => {
-                  const filtered = session.inscrits ?? [];
-                  return (
-                    <>
-                      <div className="flex gap-1 mb-3">
-                        <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
-                          style={{ backgroundColor: "var(--brand-navy)" }}>
-                          Taxi
-                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/25">{filtered.length}</span>
-                        </span>
+                {session.typeSession === "mobilite" && (
+                  <div className="flex gap-1 mb-3">
+                    <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
+                      style={{ backgroundColor: "var(--brand-navy)" }}>
+                      Taxi
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/25">{(session.inscrits ?? []).length}</span>
+                    </span>
+                  </div>
+                )}
+
+                {/* ─── DESKTOP TABLE ─────────────────────────────────────── */}
+                <div className="hidden lg:block">
+                  {/* Search bar */}
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                      <input
+                        value={tableSearch}
+                        onChange={e => setTableSearch(e.target.value)}
+                        placeholder="Rechercher dans la liste..."
+                        className="w-full pl-9 pr-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
+                        style={{ borderColor: "var(--border)" }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Table */}
+                  {(() => {
+                    const rows = sortAndFilter(getTabInscrits());
+                    if (rows.length === 0) {
+                      return (
+                        <div className="py-8 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                          <Users className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
+                          <p className="text-sm text-muted-foreground">Aucun stagiaire</p>
+                        </div>
+                      );
+                    }
+
+                    const isInitiale = session.typeSession === "initiale";
+
+                    function Th({ col, label }: { col: string; label: string }) {
+                      return (
+                        <th
+                          onClick={() => toggleSort(col)}
+                          className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap"
+                          style={{ color: "var(--muted-foreground)" }}>
+                          <span className="flex items-center gap-1">
+                            {label}
+                            <ArrowUpDown className="w-3 h-3 opacity-50" />
+                          </span>
+                        </th>
+                      );
+                    }
+
+                    return (
+                      <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm">
+                            <thead style={{ backgroundColor: "var(--muted)" }}>
+                              <tr>
+                                <Th col="nom" label="Nom" />
+                                {isInitiale && <Th col="formation" label="Formation" />}
+                                {isInitiale && <Th col="cma" label="CMA" />}
+                                <Th col="paye" label="Payé" />
+                                {isInitiale && <Th col="reste" label="Reste" />}
+                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Théorique</th>}
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {rows.map(({ inscription, stagiaire }, idx) => {
+                                const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+                                const reste = Math.max(0, Number(stagiaire.montantTotal ?? 0) - montantPaye);
+                                const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
+                                const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
+                                const isPresent = inscription.present;
+                                const statPres = inscription.statutPresence;
+                                return (
+                                  <tr key={inscription.id}
+                                    style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
+                                    {/* Nom */}
+                                    <td className="px-3 py-2">
+                                      <div className="flex items-center gap-2">
+                                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
+                                          style={{ backgroundColor: "var(--brand-navy)" }}>
+                                          {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
+                                        </div>
+                                        <span className="font-semibold text-foreground whitespace-nowrap">{stagiaire.prenom} {stagiaire.nom}</span>
+                                      </div>
+                                    </td>
+                                    {/* Formation (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                                        {stagiaire.formation ?? "—"}
+                                      </td>
+                                    )}
+                                    {/* CMA inline dropdown (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2">
+                                        <span className="text-xs text-foreground whitespace-nowrap">
+                                          {stagiaire.statutCMA ?? "Non initié"}
+                                        </span>
+                                      </td>
+                                    )}
+                                    {/* Payé */}
+                                    <td className="px-3 py-2 text-xs font-semibold text-foreground whitespace-nowrap">
+                                      {montantPaye.toFixed(0)} €
+                                    </td>
+                                    {/* Reste (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap"
+                                        style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>
+                                        {reste.toFixed(0)} €
+                                      </td>
+                                    )}
+                                    {/* Carte pro (non-initiale) */}
+                                    {!isInitiale && (
+                                      <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                                        {stagiaire.numeroCMA ?? "—"}
+                                      </td>
+                                    )}
+                                    {/* Examen théorique (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2">
+                                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
+                                          style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
+                                          {exCfg.label}
+                                        </span>
+                                      </td>
+                                    )}
+                                    {/* Actions */}
+                                    <td className="px-3 py-2">
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
+                                          title="Présent"
+                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors"
+                                          style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
+                                          <CheckCircle2 className="w-3 h-3" />
+                                        </button>
+                                        <button
+                                          onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
+                                          title="Absent"
+                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors"
+                                          style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
+                                          <XCircle className="w-3 h-3" />
+                                        </button>
+                                        <button
+                                          onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                                          title="Désinscrire"
+                                          className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
+                                          <Trash2 className="w-3 h-3 text-muted-foreground" />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
-                      {filtered.length === 0 ? (
-                        <div className="py-6 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                    );
+                  })()}
+                </div>
+
+                {/* ─── MOBILE CARDS (unchanged) ──────────────────────────── */}
+                <div className="lg:hidden space-y-2">
+                  {(() => {
+                    const rows = getTabInscrits();
+                    if (rows.length === 0) {
+                      return (
+                        <div className="py-8 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                          <Users className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
                           <p className="text-sm text-muted-foreground">Aucun stagiaire inscrit</p>
                         </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {filtered.map(({ inscription, stagiaire }) => {
-                            const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                            const isPresent = inscription.present;
-                            const statPres = inscription.statutPresence;
-                            return (
-                              <div key={inscription.id} className="flex items-center gap-3 p-3 rounded-xl border"
-                                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
-                                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                                  style={{ backgroundColor: "var(--brand-navy)" }}>
-                                  {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
-                                  <div className="text-xs text-muted-foreground">{montantPaye.toFixed(0)} € payé{stagiaire.numeroCMA ? ` • ${stagiaire.numeroCMA}` : ""}</div>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
-                                    style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
-                                    style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
-                                    <XCircle className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
-                                    <Trash2 className="w-3 h-3 text-muted-foreground" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
-
-                {/* ─── FALLBACK (typeSession null/inconnu) ─── */}
-                {!session.typeSession && (
-                  session.inscrits && session.inscrits.length > 0 ? (
-                    <div className="space-y-2">
-                      {session.inscrits.map(({ inscription, stagiaire }) => {
-                        const isPresent = inscription.present;
-                        const statPres = inscription.statutPresence;
-                        return (
-                          <div key={inscription.id} className="flex items-center gap-3 p-3 rounded-xl border"
-                            style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
-                            <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                      );
+                    }
+                    return rows.map(({ inscription, stagiaire }) => {
+                      const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+                      const reste = Math.max(0, Number(stagiaire.montantTotal ?? 0) - montantPaye);
+                      const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
+                      const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
+                      const isPresent = inscription.present;
+                      const statPres = inscription.statutPresence;
+                      const isInitiale = session.typeSession === "initiale";
+                      return (
+                        <div key={inscription.id} className="p-3 rounded-xl border"
+                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                          <div className="flex items-center gap-2 mb-2">
+                            <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
                               style={{ backgroundColor: "var(--brand-navy)" }}>
                               {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
-                              <div className="text-xs text-muted-foreground">{stagiaire.financement}</div>
+                              <div className="text-xs text-muted-foreground truncate">{stagiaire.formation ?? stagiaire.financement ?? "—"}</div>
                             </div>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1">
                               <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
-                                className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                className="w-6 h-6 rounded flex items-center justify-center transition-colors"
                                 style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
-                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <CheckCircle2 className="w-3 h-3" />
                               </button>
                               <button onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
-                                className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                                className="w-6 h-6 rounded flex items-center justify-center transition-colors"
                                 style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
-                                <XCircle className="w-3.5 h-3.5" />
+                                <XCircle className="w-3 h-3" />
                               </button>
                               <button onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
-                                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
+                                className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
                                 <Trash2 className="w-3 h-3 text-muted-foreground" />
                               </button>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="py-8 text-center rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
-                      <Users className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
-                      <p className="text-sm text-muted-foreground">Aucun stagiaire inscrit</p>
-                      <p className="text-xs text-muted-foreground mt-1">Cliquez sur "Inscrire" pour ajouter des stagiaires</p>
-                    </div>
-                  )
-                )}
+                          {isInitiale && (
+                            <>
+                              <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                                <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
+                                  <div className="text-muted-foreground mb-0.5">CMA</div>
+                                  <div className="font-semibold text-foreground truncate">{stagiaire.statutCMA ?? "Non initié"}</div>
+                                </div>
+                                <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
+                                  <div className="text-muted-foreground mb-0.5">Payé</div>
+                                  <div className="font-semibold text-foreground">{montantPaye.toFixed(0)} €</div>
+                                </div>
+                                <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
+                                  <div className="text-muted-foreground mb-0.5">Reste</div>
+                                  <div className="font-semibold" style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>{reste.toFixed(0)} €</div>
+                                </div>
+                              </div>
+                              <div className="mt-1.5">
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                                  style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
+                                  Théorique : {exCfg.label}
+                                </span>
+                              </div>
+                            </>
+                          )}
+                          {!isInitiale && (
+                            <div className="text-xs text-muted-foreground mt-1">
+                              {montantPaye.toFixed(0)} € payé{stagiaire.numeroCMA ? ` • ${stagiaire.numeroCMA}` : ""}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
               </div>
 
               {/* Section Documents Qualiopi */}
@@ -722,7 +875,6 @@ function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; fl
   );
 }
 
-// ─── Documents Section (génération en masse par session) ─────────────────────
 function DocumentsSection({ sessionId }: { sessionId: number }) {
   const [expanded, setExpanded] = useState(true);
   const [generating, setGenerating] = useState<string | null>(null);
@@ -753,8 +905,7 @@ function DocumentsSection({ sessionId }: { sessionId: number }) {
     <div className="rounded-xl border border-border overflow-hidden">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-2 px-4 py-3 text-left bg-muted/50 hover:bg-muted transition-colors"
-      >
+        className="w-full flex items-center gap-2 px-4 py-3 text-left bg-muted/50 hover:bg-muted transition-colors">
         <FileText className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
         <span className="text-xs font-bold text-foreground flex-1">Documents Qualiopi</span>
         <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white" style={{ color: "var(--brand-navy)" }}>
@@ -765,20 +916,15 @@ function DocumentsSection({ sessionId }: { sessionId: number }) {
 
       {expanded && (
         <div className="p-4 space-y-3">
-          {/* Boutons de génération en masse */}
-          <div className="space-y-1.5">
+          <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Générer en masse</p>
             <div className="grid grid-cols-2 gap-1.5">
               {(docTypes as any[]).map((dt: any) => (
                 <button
                   key={dt.type}
-                  onClick={() => {
-                    setGenerating(dt.type);
-                    generateBulk.mutate({ type: dt.type, sessionId });
-                  }}
+                  onClick={() => { setGenerating(dt.type); generateBulk.mutate({ type: dt.type, sessionId }); }}
                   disabled={generateBulk.isPending}
-                  className="text-left px-2.5 py-1.5 rounded-lg text-[10px] border border-border hover:bg-muted transition-colors flex items-center gap-1.5"
-                >
+                  className="text-left px-2.5 py-1.5 rounded-lg text-[10px] border border-border hover:bg-muted transition-colors flex items-center gap-1.5">
                   {generating === dt.type ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}
                   <span className="truncate">{dt.label}</span>
                 </button>
@@ -786,7 +932,6 @@ function DocumentsSection({ sessionId }: { sessionId: number }) {
             </div>
           </div>
 
-          {/* Documents générés */}
           {(docs as any[]).length > 0 && (
             <div className="space-y-1">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Documents générés</p>
