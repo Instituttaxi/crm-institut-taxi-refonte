@@ -3,7 +3,7 @@ import {
   Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -70,9 +70,16 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
   const [customFields, setCustomFields] = useState<{ key: string; label: string; value: string }[]>(
     stagiaire?.customFields || []
   );
-  const [paiements, setPaiements] = useState(stagiaire?.paiements || [
-    { date: "24/02/2026", montant: 500, mode: "Virement", ref: "VIR-001" },
-  ]);
+  const [paiements, setPaiements] = useState(stagiaire?.paiements || []);
+
+  // Sync states when stagiaire changes (prevents stale values when switching between stagiaires)
+  useEffect(() => {
+    if (!stagiaire) return;
+    setStatutCMA(stagiaire.statutCMA || "Non initié");
+    setCustomFields(stagiaire.customFields || []);
+    setPaiements(stagiaire.paiements || []);
+    setActiveTab("infos");
+  }, [stagiaire?.id]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
 
   // tRPC queries pour les sessions
@@ -99,6 +106,11 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
   const addPaiementMutation = trpc.stagiaires.addPaiement.useMutation({
     onSuccess: () => { utils.stagiaires.list.invalidate(); },
     onError: () => toast.error("Erreur lors de l'ajout du paiement"),
+  });
+
+  const updateCreneauMutation = trpc.sessions.updateCreneau.useMutation({
+    onSuccess: () => { utils.stagiaires.getSessions.invalidate({ stagiaireId: stagiaire?.id ?? 0 }); },
+    onError: () => toast.error("Erreur lors de la mise à jour du créneau"),
   });
 
   const inscrireMutation = trpc.sessions.inscrire.useMutation({
@@ -490,6 +502,32 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
                           </span>
                         )}
                       </div>
+                      {/* Créneau — modifiable uniquement si session initiale */}
+                      {session.typeSession === "initiale" ? (
+                        <div className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                          <span className="text-xs text-muted-foreground">Créneau :</span>
+                          <div className="relative flex items-center gap-1">
+                            <select
+                              value={inscription.creneau ?? "jour"}
+                              disabled={updateCreneauMutation.isPending}
+                              onChange={e => updateCreneauMutation.mutate({ inscriptionId: inscription.id, creneau: e.target.value as "jour" | "soir" | "weekend" | "repassage" })}
+                              className="text-xs font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                              style={{
+                                backgroundColor: inscription.creneau === "soir" ? "oklch(0.96 0.04 145)" : inscription.creneau === "weekend" ? "oklch(0.96 0.04 300)" : inscription.creneau === "repassage" ? "oklch(0.97 0.04 70)" : "oklch(0.96 0.04 240)",
+                                color: inscription.creneau === "soir" ? "oklch(0.40 0.15 145)" : inscription.creneau === "weekend" ? "oklch(0.40 0.15 300)" : inscription.creneau === "repassage" ? "oklch(0.45 0.12 70)" : "oklch(0.40 0.15 240)",
+                              }}
+                            >
+                              <option value="jour">Jour</option>
+                              <option value="soir">Soir</option>
+                              <option value="weekend">Week-end</option>
+                              <option value="repassage">Repassage</option>
+                            </select>
+                            {updateCreneauMutation.isPending && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                          </div>
+                        </div>
+                      ) : inscription.creneau ? (
+                        <div className="mt-2 text-xs text-muted-foreground">Créneau : <span className="font-medium text-foreground">{inscription.creneau}</span></div>
+                      ) : null}
                     </div>
                   );
                 })}
