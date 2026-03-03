@@ -60,7 +60,7 @@ export default function Stagiaires() {
   const [search, setSearch] = useState("");
   const [filterFinancement, setFilterFinancement] = useState("Tous");
   const [filterCMA, setFilterCMA] = useState("Tous");
-  const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
+  const [selectedStagiaireId, setSelectedStagiaireId] = useState<number | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
 
   const utils = trpc.useUtils();
@@ -78,6 +78,7 @@ export default function Stagiaires() {
   });
 
   const stagiaires = rawStagiaires.map(toUIStagiaire);
+  const selectedStagiaire = stagiaires.find(s => s.id === selectedStagiaireId) ?? null;
 
   const filtered = stagiaires.filter(s => {
     const matchFinancement = filterFinancement === "Tous" || s.financement === filterFinancement;
@@ -256,7 +257,7 @@ export default function Stagiaires() {
               return (
                 <div
                   key={s.id}
-                  onClick={() => setSelectedStagiaire(s)}
+                  onClick={() => setSelectedStagiaireId(s.id)}
                   className="flex items-center gap-3 cursor-pointer active:scale-[0.99] transition-transform"
                   style={{
                     backgroundColor: "var(--card)",
@@ -351,7 +352,7 @@ export default function Stagiaires() {
                   return (
                     <tr
                       key={s.id}
-                      onClick={() => setSelectedStagiaire(s)}
+                      onClick={() => setSelectedStagiaireId(s.id)}
                       className="border-b transition-colors cursor-pointer hover:bg-muted/40"
                       style={{ borderColor: "var(--border)" }}
                     >
@@ -403,7 +404,7 @@ export default function Stagiaires() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
                           <button
-                            onClick={e => { e.stopPropagation(); setSelectedStagiaire(s); }}
+                            onClick={e => { e.stopPropagation(); setSelectedStagiaireId(s.id); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
                           >
                             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -433,10 +434,10 @@ export default function Stagiaires() {
       />
 
       {/* SlideOver Stagiaire */}
-      <SlideOver open={!!selectedStagiaire} onClose={() => setSelectedStagiaire(null)}>
+      <SlideOver open={!!selectedStagiaireId} onClose={() => setSelectedStagiaireId(null)}>
         <StagiaireSlideOver
           stagiaire={selectedStagiaire}
-          onClose={() => setSelectedStagiaire(null)}
+          onClose={() => setSelectedStagiaireId(null)}
         />
       </SlideOver>
     </div>
