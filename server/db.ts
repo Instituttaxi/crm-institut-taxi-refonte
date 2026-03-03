@@ -407,13 +407,19 @@ export async function getRendezVousSemaine() {
     .orderBy(relanceHistory.createdAt);
 
   const rdvProspects = allRdv.filter(r => {
-    const m = r.notes?.match(/Date:\s*(\d{4}-\d{2}-\d{2})/);
-    if (!m) return false;
-    return m[1] >= mondayStr && m[1] <= sundayStr;
+    // Try ISO date format first: "DATE_ISO: YYYY-MM-DD"
+    const isoM = r.notes?.match(/DATE_ISO:\s*(\d{4}-\d{2}-\d{2})/);
+    if (isoM) return isoM[1] >= mondayStr && isoM[1] <= sundayStr;
+    // Fallback: try legacy "Date: YYYY-MM-DD" format
+    const legacyM = r.notes?.match(/Date:\s*(\d{4}-\d{2}-\d{2})/);
+    if (legacyM) return legacyM[1] >= mondayStr && legacyM[1] <= sundayStr;
+    return false;
   }).map(r => {
-    const dateM = r.notes?.match(/Date:\s*(\d{4}-\d{2}-\d{2})/);
-    const heureM = r.notes?.match(/Heure:\s*(\d{2}:\d{2})/);
-    const typeM = r.notes?.match(/Type:\s*([^|]+)/);
+    const isoM = r.notes?.match(/DATE_ISO:\s*(\d{4}-\d{2}-\d{2})/);
+    const legacyM = r.notes?.match(/Date:\s*(\d{4}-\d{2}-\d{2})/);
+    const dateM = isoM || legacyM;
+    const heureM = r.notes?.match(/(?:Heure|à):\s*(\d{2}:\d{2})/) || r.notes?.match(/à\s+(\d{2}:\d{2})/);
+    const typeM = r.notes?.match(/Type\s*:\s*([^\n]+)/);
     return {
       id: r.id, prospectId: r.prospectId,
       prospectNom: `${r.prospectPrenom || ""} ${r.prospectNom}`.trim(),

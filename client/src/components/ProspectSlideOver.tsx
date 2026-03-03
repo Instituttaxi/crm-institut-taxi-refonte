@@ -981,7 +981,7 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
 
   const handleSubmit = () => {
     if (!rdvDate || !rdvHeure) { toast.error("Veuillez renseigner la date et l'heure"); return; }
-    const rdvInfo = `📅 ${new Date(rdvDate).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} à ${rdvHeure}\nType : ${rdvType === "presentiel" ? "Présentiel" : rdvType === "telephone" ? "Téléphonique" : "Visio"}\nProspect : ${prospect.name}${rdvNotes ? "\nNotes : " + rdvNotes : ""}`;
+    const rdvInfo = `DATE_ISO: ${rdvDate}\n📅 ${new Date(rdvDate).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} à ${rdvHeure}\nType : ${rdvType === "presentiel" ? "Présentiel" : rdvType === "telephone" ? "Téléphonique" : "Visio"}\nProspect : ${prospect.name}${rdvNotes ? "\nNotes : " + rdvNotes : ""}`;
     addRelanceMutation.mutate({
       prospectId: prospect.id,
       type: rdvType === "telephone" ? "telephone" : "email",
