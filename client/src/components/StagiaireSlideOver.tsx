@@ -14,6 +14,8 @@ export interface Stagiaire {
   name: string;
   phone: string;
   email: string;
+  adresse?: string;
+  codePostal?: string;
   ville?: string;
   financement: string;
   formations: number;
@@ -192,6 +194,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
               {[
                 { icon: Phone, label: "Téléphone", value: stagiaire.phone },
                 { icon: Mail, label: "Email", value: stagiaire.email },
+                { icon: MapPin, label: "Adresse", value: stagiaire.adresse || "—" },
+                { icon: MapPin, label: "Code postal", value: stagiaire.codePostal || "—" },
                 { icon: MapPin, label: "Ville", value: stagiaire.ville || "—" },
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="flex items-center gap-3">

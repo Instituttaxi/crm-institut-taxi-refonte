@@ -42,7 +42,8 @@ import { iaChat, getIaSuggestions } from "./iaAssistant";
 import { storagePut } from "./storage";
 import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
 import { processRdvReminders, scheduleRdvNotifications } from "./rappelRdvService";
-import { getNotificationsForProspect, createRdvNotification, updateRdvNotificationStatus } from "./db";
+import { getNotificationsForProspect, createRdvNotification, updateRdvNotificationStatus, getUserByEmail, createLocalUser, updateUserFull, updateUserPassword } from "./db";
+import { hashPassword } from "./localAuth";
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -57,6 +58,8 @@ const prospectCreateSchema = z.object({
   prenom: z.string().optional(),
   phone: z.string().min(1),
   email: z.string().email().optional().or(z.literal("")),
+  adresse: z.string().optional(),
+  codePostal: z.string().optional(),
   ville: z.string().optional(),
   source: z.string().min(1),
   commercial: z.string().optional(),
@@ -73,6 +76,8 @@ const stagiaireCreateSchema = z.object({
   prenom: z.string().optional(),
   phone: z.string().min(1),
   email: z.string().email().optional().or(z.literal("")),
+  adresse: z.string().optional(),
+  codePostal: z.string().optional(),
   ville: z.string().optional(),
   formation: z.string().optional(),
   financement: z.string().default("—"),
@@ -1393,6 +1398,47 @@ export const appRouter = router({
     count: protectedProcedure.query(async () => {
       return countUsers();
     }),
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        email: z.string().email(),
+        password: z.string().min(6),
+        role: z.enum(["admin", "user"]).optional(),
+        phone: z.string().optional(),
+        poste: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Seul un admin peut créer des utilisateurs" });
+        const existing = await getUserByEmail(input.email);
+        if (existing) throw new TRPCError({ code: "CONFLICT", message: "Un utilisateur avec cet email existe déjà" });
+        const passwordHash = await hashPassword(input.password);
+        const user = await createLocalUser({ name: input.name, email: input.email, passwordHash, role: input.role, phone: input.phone, poste: input.poste });
+        const { addActivityLog } = await import("./db");
+        await addActivityLog({ userId: ctx.user.id, userName: ctx.user.name || "Admin", action: "create", module: "utilisateurs", entityId: user?.id, entityLabel: `Utilisateur créé: ${input.name}` });
+        return { success: true, user };
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        userId: z.number(),
+        name: z.string().optional(),
+        email: z.string().email().optional(),
+        phone: z.string().optional(),
+        poste: z.string().optional(),
+        role: z.enum(["admin", "user"]).optional(),
+        password: z.string().min(6).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== "admin" && ctx.user.id !== input.userId) throw new TRPCError({ code: "FORBIDDEN", message: "Accès non autorisé" });
+        const updateData: any = {};
+        if (input.name) updateData.name = input.name;
+        if (input.email) updateData.email = input.email;
+        if (input.phone !== undefined) updateData.phone = input.phone;
+        if (input.poste !== undefined) updateData.poste = input.poste;
+        if (input.role && ctx.user.role === "admin") updateData.role = input.role;
+        if (input.password) updateData.passwordHash = await hashPassword(input.password);
+        await updateUserFull(input.userId, updateData);
+        return { success: true };
+      }),
     updateRole: protectedProcedure
       .input(z.object({ userId: z.number(), role: z.enum(["admin", "user"]) }))
       .mutation(async ({ ctx, input }) => {
@@ -1405,10 +1451,10 @@ export const appRouter = router({
       .input(z.object({ userId: z.number() }))
       .mutation(async ({ ctx, input }) => {
         if (ctx.user.role !== "admin") throw new Error("Seul un admin peut supprimer un utilisateur");
-        if (ctx.user.id === input.userId) throw new Error("Vous ne pouvez pas vous supprimer vous-m\u00eame");
+        if (ctx.user.id === input.userId) throw new Error("Vous ne pouvez pas vous supprimer vous-même");
         await deleteUser(input.userId);
         const { addActivityLog } = await import("./db");
-        await addActivityLog({ userId: ctx.user.id, userName: ctx.user.name || "Admin", action: "delete", module: "utilisateurs", entityId: input.userId, entityLabel: "Utilisateur supprim\u00e9" });
+        await addActivityLog({ userId: ctx.user.id, userName: ctx.user.name || "Admin", action: "delete", module: "utilisateurs", entityId: input.userId, entityLabel: "Utilisateur supprimé" });
         return { success: true };
       }),
     // Journal d'activit\u00e9

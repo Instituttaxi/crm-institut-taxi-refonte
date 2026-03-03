@@ -30,6 +30,8 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
     prenom: "",
     phone: "",
     email: "",
+    adresse: "",
+    codePostal: "",
     ville: "",
     source: "",
     commercial: "Institut Admin",
@@ -69,6 +71,8 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
       name: fullName,
       phone: form.phone,
       email: form.email,
+      adresse: form.adresse,
+      codePostal: form.codePostal,
       ville: form.ville,
       source: form.source,
       commercial: form.commercial,
@@ -86,7 +90,7 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
       toast.success(`✓ Prospect ${fullName} ajouté avec succès !`);
       setSubmitting(false);
       onClose();
-      setForm({ nom: "", prenom: "", phone: "", email: "", ville: "", source: "", commercial: "Institut Admin", formation: "", priorite: "moyenne", statut: "Nouveau", relance: "J+1", notes: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", source: "", commercial: "Institut Admin", formation: "", priorite: "moyenne", statut: "Nouveau", relance: "J+1", notes: "" });
     }, 400);
   };
 
@@ -193,11 +197,37 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
                   {errors.email && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.email}</p>}
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-foreground mb-1">Ville / Code postal</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Adresse</label>
+                  <input
+                    type="text"
+                    value={form.adresse}
+                    onChange={e => set("adresse", e.target.value)}
+                    placeholder="12 rue de la Paix"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none transition-colors"
+                    style={{ borderColor: "var(--border)" }}
+                    onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
+                    onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Code postal</label>
+                  <input
+                    type="text"
+                    value={form.codePostal}
+                    onChange={e => set("codePostal", e.target.value)}
+                    placeholder="75001"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none transition-colors"
+                    style={{ borderColor: "var(--border)" }}
+                    onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
+                    onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Ville</label>
                   <CityAutocomplete
                     value={form.ville}
                     onChange={(ville) => set("ville", ville)}
-                    placeholder="Tapez un code postal (78480) ou une ville..."
+                    placeholder="Paris, Lyon..."
                   />
                 </div>
               </div>

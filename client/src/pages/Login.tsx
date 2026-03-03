@@ -1,18 +1,42 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, LogIn, GraduationCap, Shield, Users, FileText } from "lucide-react";
+import { Eye, EyeOff, LogIn, GraduationCap, Shield, Users, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { getLoginUrl } from "@/const";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [, navigate] = useLocation();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Redirect to Manus OAuth
-    window.location.href = getLoginUrl();
+    if (!email || !password) {
+      toast.error("Veuillez remplir tous les champs");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Erreur de connexion");
+        return;
+      }
+      toast.success(`Bienvenue, ${data.user?.name || "Utilisateur"} !`);
+      // Force full page reload to re-initialize auth context
+      window.location.href = "/";
+    } catch (err: any) {
+      toast.error("Erreur de connexion au serveur");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const features = [
@@ -29,7 +53,6 @@ export default function Login() {
         className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden"
         style={{ backgroundColor: "var(--brand-navy)" }}
       >
-        {/* Background decoration */}
         <div
           className="absolute inset-0 opacity-5"
           style={{
@@ -47,7 +70,6 @@ export default function Login() {
           style={{ backgroundColor: "var(--brand-gold)" }}
         />
 
-        {/* Logo */}
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-2">
             <div
@@ -65,7 +87,6 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Hero text */}
         <div className="relative z-10">
           <h1 className="text-4xl font-bold text-white leading-tight mb-4">
             Votre outil de<br />
@@ -75,7 +96,6 @@ export default function Login() {
             Gérez vos stagiaires, sessions de formation et documents officiels depuis une interface moderne et sécurisée.
           </p>
 
-          {/* Feature list */}
           <div className="grid grid-cols-2 gap-3">
             {features.map(({ icon: Icon, label }) => (
               <div
@@ -95,7 +115,6 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Footer */}
         <div className="relative z-10">
           <p className="text-xs" style={{ color: "oklch(0.50 0.04 255)" }}>
             Centre de formation agréé · Hauts-de-Seine · Qualiopi
@@ -138,6 +157,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="votre@email.fr"
+                required
                 className="w-full px-3.5 py-2.5 text-sm rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-offset-1"
                 style={{
                   borderColor: "var(--border)",
@@ -165,6 +185,8 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  required
+                  minLength={6}
                   className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border transition-all focus:outline-none"
                   style={{
                     borderColor: "var(--border)",
@@ -192,30 +214,27 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={false}
+              disabled={loading}
               className="w-full py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 disabled:opacity-60"
               style={{
                 backgroundColor: "var(--brand-navy)",
                 color: "white",
               }}
-              onMouseEnter={e => { e.currentTarget.style.backgroundColor = "var(--brand-navy-light)"; }}
+              onMouseEnter={e => { if (!loading) e.currentTarget.style.backgroundColor = "var(--brand-navy-light)"; }}
               onMouseLeave={e => e.currentTarget.style.backgroundColor = "var(--brand-navy)"}
             >
-              <LogIn className="w-4 h-4" />
-              Se connecter
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Connexion en cours...
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  Se connecter
+                </>
+              )}
             </button>
-
-            <div className="text-center">
-              <button
-                type="button"
-                className="text-xs transition-colors"
-                style={{ color: "var(--muted-foreground)" }}
-                onMouseEnter={e => e.currentTarget.style.color = "var(--brand-navy)"}
-                onMouseLeave={e => e.currentTarget.style.color = "var(--muted-foreground)"}
-              >
-                Mot de passe oublié ?
-              </button>
-            </div>
           </form>
 
           <p className="text-center text-xs text-muted-foreground mt-10">

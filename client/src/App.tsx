@@ -31,6 +31,7 @@ import Archives from "./pages/Archives";
 import Plannings from "./pages/Plannings";
 import ConformiteQualiopi from "./pages/ConformiteQualiopi";
 import DossierProspect from "./pages/DossierProspect";
+import Login from "./pages/Login";
 
 import Utilisateurs from "./pages/Utilisateurs";
 
@@ -40,9 +41,9 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      window.location.href = getLoginUrl();
+      navigate(getLoginUrl());
     }
-  }, [loading, isAuthenticated]);
+  }, [loading, isAuthenticated, navigate]);
 
   if (loading) {
     return (
@@ -109,7 +110,8 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Switch>
-            {/* Public route - no auth required */}
+            {/* Public routes - no auth required */}
+            <Route path="/login" component={Login} />
             <Route path="/dossier/:token">
               {(params: { token: string }) => <DossierProspect token={params.token} />}
             </Route>

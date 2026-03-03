@@ -71,6 +71,13 @@
       "when": 1772470136212,
       "tag": "0009_flimsy_wiccan",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1772526784488,
+      "tag": "0010_bizarre_mister_fear",
+      "breakpoints": true
     }
   ]
 }

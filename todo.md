@@ -514,3 +514,22 @@
 - [x] Supprimer les sessions de formation du widget "Rendez-vous prévus"
 - [x] N'afficher que les RDV pris via la fiche prospect (relance_history motif rdv_prevu)
 - [x] Afficher : nom prospect, date, heure, type de RDV
+
+## Bug fix — Login, Adresses, Sidebar
+
+### Login / Utilisateurs
+- [x] Ajouter colonne password_hash à la table users
+- [x] Installer bcrypt pour hashage sécurisé des mots de passe
+- [x] Créer routes auth locales : POST /api/auth/login, POST /api/auth/register
+- [x] Refaire la page Login avec email + mot de passe (sans Manus OAuth)
+- [x] Ajouter formulaire création utilisateur dans page Utilisateurs (admin)
+- [x] Permettre modification complète d'un utilisateur (nom, email, mot de passe, rôle, poste)
+- [x] Créer un compte admin par défaut si aucun utilisateur n'existe
+
+### Adresses complètes
+- [x] Ajouter champ "adresse" (numéro + rue) en plus de code postal et ville
+- [x] Appliquer partout : prospects, stagiaires, formulaires de saisie
+- [x] Format : Adresse (ligne 1) puis Code postal + Ville (ligne 2)
+
+### Bug sidebar double
+- [x] Corriger le bug sidebar qui s'affiche deux fois sur la page Facturation (suppression du CRMLayout wrapper en doublon)

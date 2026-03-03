@@ -13,6 +13,7 @@ export const users = mysqlTable("users", {
   avatar: text("avatar"),
   phone: varchar("phone", { length: 32 }),
   poste: varchar("poste", { length: 128 }),
+  passwordHash: varchar("passwordHash", { length: 255 }),
 });
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;;
@@ -26,6 +27,8 @@ export const prospects = mysqlTable("prospects", {
   prenom: varchar("prenom", { length: 128 }),
   phone: varchar("phone", { length: 32 }).notNull(),
   email: varchar("email", { length: 320 }),
+  adresse: text("adresse"),
+  codePostal: varchar("codePostal", { length: 10 }),
   ville: varchar("ville", { length: 128 }),
   // Qualification
   source: varchar("source", { length: 64 }).notNull(),
@@ -56,6 +59,8 @@ export const stagiaires = mysqlTable("stagiaires", {
   prenom: varchar("prenom", { length: 128 }),
   phone: varchar("phone", { length: 32 }).notNull(),
   email: varchar("email", { length: 320 }),
+  adresse: text("adresse"),
+  codePostal: varchar("codePostal", { length: 10 }),
   ville: varchar("ville", { length: 128 }),
   // Formation & financement
   formation: varchar("formation", { length: 128 }),

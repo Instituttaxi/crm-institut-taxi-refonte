@@ -42,6 +42,8 @@ function toUIProspect(p: any): UIProspect {
     name: `${p.prenom ?? ""} ${p.nom}`.trim(),
     phone: p.phone,
     email: p.email ?? "",
+    adresse: p.adresse ?? "",
+    codePostal: p.codePostal ?? "",
     ville: p.ville ?? "",
     source: p.source,
     commercial: p.commercial ?? "",

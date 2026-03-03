@@ -36,6 +36,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     name: `${s.prenom ?? ""} ${s.nom}`.trim(),
     phone: s.phone,
     email: s.email ?? "",
+    adresse: s.adresse ?? "",
+    codePostal: s.codePostal ?? "",
     ville: s.ville ?? "",
     financement: s.financement ?? "—",
     formations: s.formation ? 1 : 0,

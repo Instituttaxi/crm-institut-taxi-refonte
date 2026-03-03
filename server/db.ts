@@ -1555,3 +1555,65 @@ export async function getUpcomingRdvWithoutNotification() {
   
   return allRdvRelances.filter(r => !existingNotifRelanceIds.includes(r.id));
 }
+
+// ─── Auth locale ─────────────────────────────────────────────────────────────
+
+export async function getUserByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  return rows[0] || null;
+}
+
+export async function createLocalUser(data: {
+  name: string;
+  email: string;
+  passwordHash: string;
+  role?: "admin" | "user";
+  phone?: string;
+  poste?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const openId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  await db.insert(users).values({
+    openId,
+    name: data.name,
+    email: data.email,
+    passwordHash: data.passwordHash,
+    loginMethod: "local",
+    role: data.role || "user",
+    phone: data.phone || null,
+    poste: data.poste || null,
+    lastSignedIn: new Date(),
+  });
+  return getUserByEmail(data.email);
+}
+
+export async function updateUserPassword(userId: number, passwordHash: string) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+}
+
+export async function updateUserFull(userId: number, data: {
+  name?: string;
+  email?: string;
+  phone?: string;
+  poste?: string;
+  role?: "admin" | "user";
+  passwordHash?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const updateData: Record<string, any> = {};
+  if (data.name !== undefined) updateData.name = data.name;
+  if (data.email !== undefined) updateData.email = data.email;
+  if (data.phone !== undefined) updateData.phone = data.phone;
+  if (data.poste !== undefined) updateData.poste = data.poste;
+  if (data.role !== undefined) updateData.role = data.role;
+  if (data.passwordHash !== undefined) updateData.passwordHash = data.passwordHash;
+  if (Object.keys(updateData).length > 0) {
+    await db.update(users).set(updateData).where(eq(users.id, userId));
+  }
+}

@@ -44,6 +44,8 @@ export interface Prospect {
   commercial: string;
   status: string;
   relance: string;
+  adresse?: string;
+  codePostal?: string;
   ville?: string;
   formation?: string;
   priorite?: string;
@@ -97,6 +99,8 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const [editMode, setEditMode] = useState(false);
   const [editPhone, setEditPhone] = useState(prospect?.phone || "");
   const [editEmail, setEditEmail] = useState(prospect?.email || "");
+  const [editAdresse, setEditAdresse] = useState(prospect?.adresse || "");
+  const [editCodePostal, setEditCodePostal] = useState(prospect?.codePostal || "");
   const [editVille, setEditVille] = useState(prospect?.ville || "");
   const [editSource, setEditSource] = useState(prospect?.source || "");
   const [editCommercial, setEditCommercial] = useState(prospect?.commercial || "");
@@ -114,6 +118,8 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
     if (prospect) {
       setEditPhone(prospect.phone || "");
       setEditEmail(prospect.email || "");
+      setEditAdresse(prospect.adresse || "");
+      setEditCodePostal(prospect.codePostal || "");
       setEditVille(prospect.ville || "");
       setEditSource(prospect.source || "");
       setEditCommercial(prospect.commercial || "");
@@ -160,6 +166,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
       data: {
         nom, prenom,
         phone: editPhone, email: editEmail || undefined,
+        adresse: editAdresse || undefined, codePostal: editCodePostal || undefined,
         ville: editVille || undefined, source: editSource,
         commercial: editCommercial || undefined, formation: editFormation || undefined,
         priorite: editPriorite as "haute" | "moyenne" | "basse",
@@ -337,6 +344,8 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
             setEditMode={setEditMode}
             editPhone={editPhone} setEditPhone={setEditPhone}
             editEmail={editEmail} setEditEmail={setEditEmail}
+            editAdresse={editAdresse} setEditAdresse={setEditAdresse}
+            editCodePostal={editCodePostal} setEditCodePostal={setEditCodePostal}
             editVille={editVille} setEditVille={setEditVille}
             editSource={editSource} setEditSource={setEditSource}
             editCommercial={editCommercial} setEditCommercial={setEditCommercial}
@@ -424,7 +433,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 // ═══════════════════════════════════════════════════════════════════════════════
 // ONGLET INFORMATIONS
 // ═══════════════════════════════════════════════════════════════════════════════
-function InfosTab({ prospect, editMode, setEditMode, editPhone, setEditPhone, editEmail, setEditEmail, editVille, setEditVille, editSource, setEditSource, editCommercial, setEditCommercial, editFormation, setEditFormation, editPriorite, setEditPriorite, editNotes, setEditNotes, customFields, setCustomFields, showCustomFieldForm, setShowCustomFieldForm, newFieldLabel, setNewFieldLabel, newFieldValue, setNewFieldValue, handleSaveAll, handleAddCustomField, handleRemoveCustomField, updateMutation, inputCls, inputStyle }: any) {
+function InfosTab({ prospect, editMode, setEditMode, editPhone, setEditPhone, editEmail, setEditEmail, editAdresse, setEditAdresse, editCodePostal, setEditCodePostal, editVille, setEditVille, editSource, setEditSource, editCommercial, setEditCommercial, editFormation, setEditFormation, editPriorite, setEditPriorite, editNotes, setEditNotes, customFields, setCustomFields, showCustomFieldForm, setShowCustomFieldForm, newFieldLabel, setNewFieldLabel, newFieldValue, setNewFieldValue, handleSaveAll, handleAddCustomField, handleRemoveCustomField, updateMutation, inputCls, inputStyle }: any) {
   return (
     <>
       <div className="flex items-center justify-between">
@@ -446,6 +455,8 @@ function InfosTab({ prospect, editMode, setEditMode, editPhone, setEditPhone, ed
         {[
           { icon: Phone, label: "Téléphone", value: prospect.phone, editValue: editPhone, setter: setEditPhone, type: "tel" },
           { icon: Mail, label: "Email", value: prospect.email || "—", editValue: editEmail, setter: setEditEmail, type: "email" },
+          { icon: MapPin, label: "Adresse", value: prospect.adresse || "—", editValue: editAdresse, setter: setEditAdresse, type: "text" },
+          { icon: MapPin, label: "Code postal", value: prospect.codePostal || "—", editValue: editCodePostal, setter: setEditCodePostal, type: "text" },
           { icon: MapPin, label: "Ville", value: prospect.ville || "—", editValue: editVille, setter: setEditVille, type: "text" },
         ].map(({ icon: Icon, label, value, editValue, setter, type }) => (
           <div key={label} className="flex items-center gap-3">

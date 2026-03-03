@@ -32,6 +32,8 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
     prenom: "",
     phone: "",
     email: "",
+    adresse: "",
+    codePostal: "",
     ville: "",
     formation: "",
     financement: "—",
@@ -78,6 +80,8 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
       name: fullName,
       phone: form.phone,
       email: form.email,
+      adresse: form.adresse,
+      codePostal: form.codePostal,
       ville: form.ville,
       financement: form.financement,
       formations: form.formation ? 1 : 0,
@@ -100,7 +104,7 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
       toast.success(`✓ Stagiaire ${fullName} ajouté avec succès !`);
       setSubmitting(false);
       onClose();
-      setForm({ nom: "", prenom: "", phone: "", email: "", ville: "", formation: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", financement: "\u2014", statutCMA: "Non initi\u00e9", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
     }, 400);
   };
 
@@ -207,20 +211,46 @@ export default function StagiaireFormModal({ open, onClose, onSubmit }: Stagiair
                   {errors.email && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.email}</p>}
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-foreground mb-1">Ville</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Adresse</label>
                   <div className="relative">
                     <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                     <input
                       type="text"
-                      value={form.ville}
-                      onChange={e => set("ville", e.target.value)}
-                      placeholder="Paris 11e, Montreuil..."
+                      value={form.adresse}
+                      onChange={e => set("adresse", e.target.value)}
+                      placeholder="12 rue de la Paix"
                       className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                       style={{ borderColor: "var(--border)" }}
                       onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
                       onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
                     />
                   </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Code postal</label>
+                  <input
+                    type="text"
+                    value={form.codePostal}
+                    onChange={e => set("codePostal", e.target.value)}
+                    placeholder="75011"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}
+                    onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
+                    onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Ville</label>
+                  <input
+                    type="text"
+                    value={form.ville}
+                    onChange={e => set("ville", e.target.value)}
+                    placeholder="Paris"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}
+                    onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
+                    onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
+                  />
                 </div>
               </div>
             </section>
