@@ -152,8 +152,9 @@ export default function Stagiaires() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-48">
+      <div className="flex flex-col gap-2">
+        {/* Search bar */}
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
@@ -164,24 +165,66 @@ export default function Stagiaires() {
             style={{ borderColor: "var(--border)" }}
           />
         </div>
-        <select
-          value={filterFinancement}
-          onChange={e => setFilterFinancement(e.target.value)}
-          className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <option>Tous</option>
-          {["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"].map(f => <option key={f}>{f}</option>)}
-        </select>
-        <select
-          value={filterCMA}
-          onChange={e => setFilterCMA(e.target.value)}
-          className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <option>Tous</option>
-          {["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => <option key={s}>{s}</option>)}
-        </select>
+
+        {/* Desktop selects (≥ 768px) */}
+        <div className="hidden md:flex items-center gap-3">
+          <select
+            value={filterFinancement}
+            onChange={e => setFilterFinancement(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <option>Tous</option>
+            {["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"].map(f => <option key={f}>{f}</option>)}
+          </select>
+          <select
+            value={filterCMA}
+            onChange={e => setFilterCMA(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <option>Tous</option>
+            {["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+
+        {/* Mobile chips (< 768px) */}
+        <div className="md:hidden flex flex-col gap-1.5">
+          {/* Financement chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {["Tous", "CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"].map(f => (
+              <button
+                key={f}
+                onClick={() => setFilterFinancement(f)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{
+                  borderRadius: "20px",
+                  backgroundColor: filterFinancement === f ? "var(--brand-navy)" : "oklch(0.93 0 0)",
+                  color: filterFinancement === f ? "white" : "oklch(0.44 0 0)",
+                }}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          {/* CMA chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {["Tous", "Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => (
+              <button
+                key={s}
+                onClick={() => setFilterCMA(s)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{
+                  borderRadius: "20px",
+                  backgroundColor: filterCMA === s ? "var(--brand-navy)" : "oklch(0.93 0 0)",
+                  color: filterCMA === s ? "white" : "oklch(0.44 0 0)",
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Loading */}
