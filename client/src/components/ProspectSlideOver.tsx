@@ -2,7 +2,7 @@ import {
   Phone, Mail, MapPin, User, Calendar, Clock, Tag, MessageSquare,
   TrendingUp, UserCheck, Sparkles, ChevronRight, Plus, Edit2, Check, X,
   CalendarPlus, Send, FileText, Paperclip, CheckCircle, Save, BookOpen,
-  Upload, History, Archive
+  Upload, History, Archive, Pencil
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
@@ -1092,7 +1092,7 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
             <div
               key={r.id || i}
               className="bg-card rounded-xl border border-border overflow-hidden cursor-pointer"
-              onClick={() => handleEditRdv(r)}
+              onClick={() => setSelectedRdvId(selectedRdvId === r.id ? null : r.id)}
             >
               {/* Card header */}
               <div className="flex items-start justify-between p-3">
@@ -1145,6 +1145,13 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
                   <button onClick={() => handleSendEmail(r)} className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
                     style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
                     <Send className="w-3 h-3" /> Email
+                  </button>
+                  <button
+                    onClick={() => { handleEditRdv(r); setSelectedRdvId(null); }}
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors"
+                    style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.35 0.15 240)" }}
+                  >
+                    <Pencil className="w-3 h-3" /> Modifier
                   </button>
                   <button
                     onClick={() => updateRdvStatutMutation.mutate({ id: r.id, rdvStatut: "archive" })}
