@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
 
 export interface Stagiaire {
   id: number;
@@ -168,6 +169,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const montantTotal = stagiaire.montantTotal || 1350;
   const montantPaye = paiements.reduce((sum, p) => sum + p.montant, 0);
   const montantReste = montantTotal - montantPaye;
+  const statutPaiement = calcStatutPaiement(montantTotal, montantPaye);
+  const paiementCfg = STATUT_PAIEMENT_CFG[statutPaiement];
   const cmaStatutCfg = cmaStatuts.find(s => s.value === statutCMA) || cmaStatuts[4];
   const finCfg = financementColors[stagiaire.financement] || { color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" };
 
@@ -234,6 +237,9 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               {stagiaire.financement}
             </span>
           )}
+          <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: paiementCfg.bg, color: paiementCfg.color }}>
+            {statutPaiement}
+          </span>
           <span
             className="px-2.5 py-1 rounded-full text-xs font-semibold"
             style={{ backgroundColor: cmaStatutCfg.bg, color: cmaStatutCfg.color }}
@@ -447,6 +453,14 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         {/* ── FINANCEMENT ── */}
         {activeTab === "financement" && (
           <>
+            {/* Statut paiement calculé */}
+            <div className="flex items-center justify-between bg-muted/40 rounded-xl px-4 py-3">
+              <span className="text-xs text-muted-foreground font-medium">Statut paiement</span>
+              <span className="px-3 py-1 rounded-full text-xs font-bold" style={{ backgroundColor: paiementCfg.bg, color: paiementCfg.color }}>
+                {statutPaiement}
+              </span>
+            </div>
+
             {/* Résumé */}
             <div className="grid grid-cols-3 gap-3">
               {[

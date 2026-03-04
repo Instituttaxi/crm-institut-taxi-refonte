@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import SessionFormModal from "./SessionFormModal";
 import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "./StagiaireSlideOver";
 import StagiaireFormModal from "./StagiaireFormModal";
+import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
 
 const DOCS_REQUIS_KEYS = ["permis_recto_verso", "piece_identite", "photo_identite", "justificatif_domicile", "signature"] as const;
 const DOCS_REQUIS_LABELS: Record<string, string> = {
@@ -717,7 +718,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             <tbody>
                               {rows.map(({ inscription, stagiaire }, idx) => {
                                 const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                                const reste = Math.max(0, Number(stagiaire.montantTotal ?? 0) - montantPaye);
+                                const montantTotal = Number(stagiaire.montantTotal ?? 0);
+                                const reste = Math.max(0, montantTotal - montantPaye);
+                                const statutPaiement = calcStatutPaiement(montantTotal, montantPaye);
+                                const paiCfg = STATUT_PAIEMENT_CFG[statutPaiement];
                                 const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
                                 const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
                                 const isPresent = inscription.present;
@@ -818,9 +822,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         </td>
                                       );
                                     })()}
-                                    {/* Payé */}
-                                    <td className="px-3 py-2 text-xs font-semibold text-foreground whitespace-nowrap">
-                                      {montantPaye.toFixed(0)} €
+                                    {/* Payé + statut paiement */}
+                                    <td className="px-3 py-2 whitespace-nowrap">
+                                      <div className="flex flex-col gap-0.5">
+                                        <span className="text-xs font-semibold text-foreground">{montantPaye.toFixed(0)} €</span>
+                                        <span className="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold" style={{ backgroundColor: paiCfg.bg, color: paiCfg.color }}>{statutPaiement}</span>
+                                      </div>
                                     </td>
                                     {/* Reste (initiale only) */}
                                     {isInitiale && (
@@ -940,7 +947,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                     }
                     return rows.map(({ inscription, stagiaire }) => {
                       const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                      const reste = Math.max(0, Number(stagiaire.montantTotal ?? 0) - montantPaye);
+                      const montantTotalCard = Number(stagiaire.montantTotal ?? 0);
+                      const reste = Math.max(0, montantTotalCard - montantPaye);
+                      const statutPaiementCard = calcStatutPaiement(montantTotalCard, montantPaye);
+                      const paiCfgCard = STATUT_PAIEMENT_CFG[statutPaiementCard];
                       const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
                       const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
                       const isPresent = inscription.present;
@@ -1000,9 +1010,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                   <div className="text-muted-foreground mb-0.5">CMA</div>
                                   <div className="font-semibold text-foreground truncate">{stagiaire.statutCMA ?? "Non initié"}</div>
                                 </div>
-                                <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
-                                  <div className="text-muted-foreground mb-0.5">Payé</div>
-                                  <div className="font-semibold text-foreground">{montantPaye.toFixed(0)} €</div>
+                                <div className="rounded-lg px-2 py-1" style={{ backgroundColor: paiCfgCard.bg }}>
+                                  <div className="mb-0.5" style={{ color: paiCfgCard.color, opacity: 0.75, fontSize: "0.625rem" }}>Paiement</div>
+                                  <div className="font-bold text-[10px]" style={{ color: paiCfgCard.color }}>{statutPaiementCard}</div>
                                 </div>
                                 <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
                                   <div className="text-muted-foreground mb-0.5">Reste</div>
