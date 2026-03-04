@@ -241,7 +241,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
         base["Statut CMA"] = stagiaire.statutCMA ?? "";
         base["Reste (€)"] = reste;
         base["Examen théorique"] = EXAMEN_CFG[(stagiaire as any).statutExamenTheorique ?? "en_attente"]?.label ?? "";
-        base["Créneau"] = inscription.creneau ?? "";
+        base["Formule"] = inscription.creneau ?? "";
       }
       return base;
     });
@@ -643,11 +643,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 <Th col="nom" label="Nom" />
                                 {isInitiale && <Th col="formation" label="Formation" />}
                                 {isInitiale && <Th col="cma" label="CMA" />}
-                                {isInitiale && <Th col="creneau" label="Créneau" />}
+                                {isInitiale && <Th col="creneau" label="Formule" />}
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                               </tr>
                             </thead>
@@ -734,7 +735,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                         "En cours": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)" },
                                         "Validé CMA": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
                                         "Payé traitement": { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
-                                        "En attente": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)" },
+                                        "En attente": { bg: "oklch(0.97 0.01 0)", color: "oklch(0.50 0.00 0)" },
                                       };
                                       const cfg = cmaCfg[cmaVal] ?? cmaCfg["Non initié"];
                                       return (
@@ -747,11 +748,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                             }}
                                             className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
                                             style={{ backgroundColor: cfg.bg, color: cfg.color }}>
-                                            <option value="Non initié">Non initié</option>
+                                            <option value="En attente">En attente</option>
                                             <option value="En cours">En cours</option>
                                             <option value="Validé CMA">Validé CMA</option>
                                             <option value="Payé traitement">Payé traitement</option>
-                                            <option value="En attente">En attente</option>
                                           </select>
                                         </td>
                                       );
@@ -789,6 +789,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                           <option value="reussi">Réussi</option>
                                           <option value="echoue">Échoué</option>
                                         </select>
+                                      </td>
+                                    )}
+                                    {/* Observation (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2 max-w-[140px]">
+                                        {stagiaire.notes ? (
+                                          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-full" title={stagiaire.notes}>
+                                            <span>📄</span>
+                                            <span className="truncate">{stagiaire.notes}</span>
+                                          </span>
+                                        ) : (
+                                          <span className="text-xs text-muted-foreground">—</span>
+                                        )}
                                       </td>
                                     )}
                                     {/* Actions */}
@@ -931,8 +944,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 </div>
               </div>
 
-              {/* Section Documents Qualiopi */}
-              <DocumentsSection sessionId={sessionId!} />
+              {/* Documents Qualiopi déplacés dans la fiche stagiaire */}
             </>
           ) : (
             <div className="py-12 text-center text-sm text-muted-foreground">Session introuvable</div>
@@ -978,74 +990,54 @@ function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; fl
   const [uploading, setUploading] = useState(false);
   const uploadMutation = trpc.sessions.uploadFlyer.useMutation({
     onSuccess: () => { toast.success("Flyer uploadé !"); onUpdate(); },
-    onError: (e) => toast.error("Erreur : " + e.message),
+    onError: (e) => toast.error(e.message),
   });
   const deleteMutation = trpc.sessions.deleteFlyer.useMutation({
     onSuccess: () => { toast.success("Flyer supprimé"); onUpdate(); },
-    onError: (e) => toast.error("Erreur : " + e.message),
+    onError: (e) => toast.error(e.message),
   });
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { toast.error("Fichier trop volumineux (max 5 Mo)"); return; }
-    setUploading(true);
-    try {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = (reader.result as string).split(",")[1];
-        uploadMutation.mutate({ sessionId, flyerBase64: base64, fileName: file.name, mimeType: file.type });
-        setUploading(false);
-      };
-      reader.readAsDataURL(file);
-    } catch { setUploading(false); }
-  };
-
+  // Compact line render
   return (
-    <div className="rounded-xl p-4" style={{ backgroundColor: "var(--muted)" }}>
-      <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-        <FileImage className="w-3.5 h-3.5" /> Flyer commercial
-      </p>
-      {flyerUrl ? (
-        <div className="space-y-2">
-          {flyerUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-            <img src={flyerUrl} alt="Flyer" className="w-full rounded-lg max-h-48 object-cover" />
-          ) : (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <FileImage className="w-4 h-4" />
-              <span className="truncate flex-1">Flyer attaché</span>
-            </div>
-          )}
-          <div className="flex gap-2">
+    <div className="rounded-xl border border-border overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-3 bg-muted/50">
+        <FileImage className="w-4 h-4 flex-shrink-0" style={{ color: "var(--brand-navy)" }} />
+        <span className="text-xs font-bold text-foreground flex-1">Flyer commercial</span>
+        {flyerUrl ? (
+          <div className="flex items-center gap-1">
             <a href={flyerUrl} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-background"
-              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
-              <ExternalLink className="w-3 h-3" /> Voir
+              className="px-2 py-1 rounded text-[10px] font-semibold border border-border hover:bg-muted transition-colors text-foreground">
+              Voir
             </a>
-            <button onClick={() => deleteMutation.mutate({ sessionId })}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-background"
-              style={{ borderColor: "var(--border)", color: "var(--color-danger)" }}>
-              <Trash className="w-3 h-3" /> Supprimer
-            </button>
+            <a href={flyerUrl} download
+              className="px-2 py-1 rounded text-[10px] font-semibold border border-border hover:bg-muted transition-colors text-foreground">
+              Télécharger
+            </a>
             <button onClick={() => fileRef.current?.click()}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-background"
-              style={{ borderColor: "var(--border)" }}>
-              <Upload className="w-3 h-3" /> Remplacer
+              disabled={uploading}
+              className="px-2 py-1 rounded text-[10px] font-semibold border border-border hover:bg-muted transition-colors text-foreground disabled:opacity-50">
+              {uploading ? "..." : "Remplacer"}
             </button>
           </div>
-        </div>
-      ) : (
-        <button onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="w-full flex flex-col items-center gap-2 py-4 rounded-lg border-2 border-dashed transition-colors hover:bg-background"
-          style={{ borderColor: "var(--border)" }}>
-          <Upload className="w-5 h-5 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">
-            {uploading ? "Upload en cours..." : "Cliquez pour ajouter un flyer (PDF, image)"}
-          </span>
-        </button>
-      )}
-      <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleUpload} />
+        ) : (
+          <button onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="px-2 py-1 rounded text-[10px] font-semibold border border-border hover:bg-muted transition-colors text-foreground disabled:opacity-50">
+            {uploading ? "Upload en cours..." : "+ Ajouter"}
+          </button>
+        )}
+      </div>
+      <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = (reader.result as string).split(",")[1];
+          uploadMutation.mutate({ sessionId, flyerBase64: base64, fileName: file.name, mimeType: file.type });
+          setUploading(false);
+        };
+        reader.readAsDataURL(file);
+      }} />
     </div>
   );
 }

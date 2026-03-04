@@ -1,7 +1,8 @@
 import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
   Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
-  CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt
+  CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt,
+  FileText, Download, Trash2
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
@@ -58,7 +59,9 @@ interface StagiaireSlideOverProps {
 }
 
 export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions">("infos");
+  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions" | "documents">("infos");
+  const [selectedDocSession, setSelectedDocSession] = useState<number | null>(null);
+  const [generatingDocType, setGeneratingDocType] = useState<string | null>(null);
   const [showInscriptionModal, setShowInscriptionModal] = useState(false);
   const [showFactureModal, setShowFactureModal] = useState(false);
   const [statutCMA, setStatutCMA] = useState(stagiaire?.statutCMA || "Non initié");
@@ -86,7 +89,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
   const { data: sessionsDuStagiaire, isLoading: loadingSessions, refetch: refetchSessions } =
     trpc.stagiaires.getSessions.useQuery(
       { stagiaireId: stagiaire?.id ?? 0 },
-      { enabled: !!stagiaire && activeTab === "sessions" }
+      { enabled: !!stagiaire && (activeTab === "sessions" || activeTab === "documents") }
     );
 
   const { data: sessionsDisponibles, isLoading: loadingDispo } =
@@ -208,7 +211,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
 
       {/* Tabs */}
       <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
-        {(["infos", "cma", "financement", "sessions"] as const).map((tab) => (
+        {(["infos", "cma", "financement", "sessions", "documents"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -218,7 +221,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
               color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
             }}
           >
-            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "financement" ? "Financement" : "Sessions"}
+            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "financement" ? "Financement" : tab === "sessions" ? "Sessions" : "Documents"}
           </button>
         ))}
       </div>
@@ -595,6 +598,18 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
             )}
           </>
         )}
+
+        {/* ── DOCUMENTS ── */}
+        {activeTab === "documents" && (
+          <DocumentsTab
+            stagiaireId={stagiaire.id}
+            sessions={sessionsDuStagiaire ?? []}
+            selectedDocSession={selectedDocSession}
+            setSelectedDocSession={setSelectedDocSession}
+            generatingDocType={generatingDocType}
+            setGeneratingDocType={setGeneratingDocType}
+          />
+        )}
       </div>
 
       {/* Modal Créer Facture pré-remplie */}
@@ -776,6 +791,181 @@ function FactureRapideModal({ stagiaire, onClose }: { stagiaire: Stagiaire; onCl
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Onglet Documents ──────────────────────────────────────────────────────────
+
+const DOC_TYPES_STAGIAIRE = [
+  { type: "bulletin_inscription", label: "Bulletin d'inscription", bloc: "inscription" },
+  { type: "convention", label: "Convention de formation", bloc: "inscription" },
+  { type: "contrat", label: "Contrat de formation", bloc: "inscription" },
+  { type: "convocation", label: "Convocation", bloc: "inscription" },
+  { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
+  { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
+  { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
+  { type: "attestation_competences", label: "Attestation de compétences", bloc: "final" },
+  { type: "certificat_realisation", label: "Certificat de réalisation", bloc: "final" },
+  { type: "questionnaire_satisfaction", label: "Questionnaire de satisfaction", bloc: "final" },
+] as const;
+
+const BLOC_LABELS: Record<string, string> = {
+  inscription: "Inscription",
+  intermediaire: "Intermédiaire",
+  final: "Final",
+};
+
+type SessionItem = { inscription: { id: number; sessionId: number; creneau?: string | null }; session: { id: number; titre: string; typeSession?: string | null } };
+
+function DocumentsTab({
+  stagiaireId,
+  sessions,
+  selectedDocSession,
+  setSelectedDocSession,
+  generatingDocType,
+  setGeneratingDocType,
+}: {
+  stagiaireId: number;
+  sessions: SessionItem[];
+  selectedDocSession: number | null;
+  setSelectedDocSession: (id: number | null) => void;
+  generatingDocType: string | null;
+  setGeneratingDocType: (t: string | null) => void;
+}) {
+  const utils = trpc.useUtils();
+
+  const { data: docs, isLoading: loadingDocs, refetch: refetchDocs } =
+    trpc.qualiopiDocs.list.useQuery(
+      { stagiaireId, sessionId: selectedDocSession ?? undefined },
+      { enabled: true }
+    );
+
+  const generateMutation = trpc.qualiopiDocs.generate.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Document généré : ${data.titre}`);
+      setGeneratingDocType(null);
+      refetchDocs();
+    },
+    onError: () => {
+      toast.error("Erreur lors de la génération du document");
+      setGeneratingDocType(null);
+    },
+  });
+
+  const deleteMutation = trpc.qualiopiDocs.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Document supprimé");
+      refetchDocs();
+    },
+    onError: () => toast.error("Erreur lors de la suppression"),
+  });
+
+  const handleGenerate = (docType: string) => {
+    if (!selectedDocSession) {
+      toast.error("Veuillez sélectionner une session");
+      return;
+    }
+    setGeneratingDocType(docType);
+    generateMutation.mutate({ type: docType, stagiaireId, sessionId: selectedDocSession });
+  };
+
+  const blocs = ["inscription", "intermediaire", "final"] as const;
+
+  return (
+    <div className="space-y-4">
+      {/* Sélecteur de session */}
+      <div>
+        <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Session concernée</label>
+        <select
+          value={selectedDocSession ?? ""}
+          onChange={e => setSelectedDocSession(e.target.value ? Number(e.target.value) : null)}
+          className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <option value="">— Choisir une session —</option>
+          {sessions.map(s => (
+            <option key={s.session.id} value={s.session.id}>{s.session.titre}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Boutons de génération par bloc */}
+      {blocs.map(bloc => {
+        const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+        return (
+          <div key={bloc}>
+            <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{BLOC_LABELS[bloc]}</h5>
+            <div className="space-y-1.5">
+              {typesBloc.map(doc => (
+                <button
+                  key={doc.type}
+                  onClick={() => handleGenerate(doc.type)}
+                  disabled={!selectedDocSession || generatingDocType === doc.type}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-sm transition-all hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                    <span className="text-foreground font-medium">{doc.label}</span>
+                  </div>
+                  {generatingDocType === doc.type ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5 text-muted-foreground" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Documents déjà générés */}
+      {selectedDocSession && (
+        <div>
+          <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Documents générés</h5>
+          {loadingDocs ? (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--brand-navy)" }} />
+            </div>
+          ) : !docs || docs.filter(d => d.sessionId === selectedDocSession && d.stagiaireId === stagiaireId).length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-3">Aucun document généré pour cette session.</p>
+          ) : (
+            <div className="space-y-1.5">
+              {docs.filter(d => d.sessionId === selectedDocSession && d.stagiaireId === stagiaireId).map(doc => (
+                <div key={doc.id} className="flex items-center justify-between px-3 py-2 rounded-xl border" style={{ borderColor: "var(--border)" }}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                    <span className="text-xs font-medium text-foreground truncate">{doc.titre}</span>
+                  </div>
+                  <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                    {doc.pdfUrl && (
+                      <a
+                        href={doc.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
+                        title="Télécharger"
+                      >
+                        <Download className="w-3.5 h-3.5 text-muted-foreground" />
+                      </a>
+                    )}
+                    <button
+                      onClick={() => deleteMutation.mutate({ id: doc.id })}
+                      disabled={deleteMutation.isPending}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

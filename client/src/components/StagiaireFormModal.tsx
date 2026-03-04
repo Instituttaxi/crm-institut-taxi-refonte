@@ -87,6 +87,12 @@ export default function StagiaireFormModal({
   const { data: allSessions = [] } = trpc.sessions.list.useQuery(undefined, {
     enabled: open && !sessionId,
   });
+  const { data: allStagiaires = [] } = trpc.stagiaires.list.useQuery(undefined, {
+    enabled: open,
+  });
+  const emailSuggestions = allStagiaires
+    .map(s => (s as any).email)
+    .filter((e): e is string => !!e && e.includes("@"));
 
   // ── Mutations ──
   const createMutation = trpc.stagiaires.create.useMutation();
@@ -423,7 +429,14 @@ export default function StagiaireFormModal({
                       style={{ borderColor: errors.email ? "var(--color-danger)" : "var(--border)" }}
                       onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
                       onBlur={e => e.currentTarget.style.borderColor = errors.email ? "var(--color-danger)" : "var(--border)"}
+                      list="email-suggestions"
+                      autoComplete="off"
                     />
+                    <datalist id="email-suggestions">
+                      {emailSuggestions.map(email => (
+                        <option key={email} value={email} />
+                      ))}
+                    </datalist>
                   </div>
                   {errors.email && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.email}</p>}
                 </div>

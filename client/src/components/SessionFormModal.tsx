@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Calendar, MapPin, User, Users, Clock } from "lucide-react";
+import { X, Calendar, MapPin, User, Clock } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -49,9 +49,8 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     dateFin: session?.dateFin ?? "",
     heureDebut: session?.heureDebut ?? "08:00",
     heureFin: session?.heureFin ?? "17:00",
-    lieu: session?.lieu ?? "",
+    lieu: session?.lieu ?? "10 rue de la Sablière 92230 Gennevilliers",
     formateur: session?.formateur ?? "",
-    capaciteMax: session?.capaciteMax ?? 12,
     statut: session?.statut ?? "Planifiée",
     notes: session?.notes ?? "",
   });
@@ -97,7 +96,6 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (!form.dateFin) e.dateFin = "La date de fin est requise";
     if (form.dateFin && form.dateDebut && form.dateFin < form.dateDebut)
       e.dateFin = "La date de fin doit être après la date de début";
-    if (form.capaciteMax < 1) e.capaciteMax = "Capacité minimum : 1";
     if (!typeSession) e.typeSession = "Sélectionnez un type de session";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -116,7 +114,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
       heureFin: form.heureFin || undefined,
       lieu: form.lieu.trim() || undefined,
       formateur: form.formateur.trim() || undefined,
-      capaciteMax: form.capaciteMax,
+      capaciteMax: 30,
       statut: form.statut,
       notes: form.notes.trim() || undefined,
     };
@@ -292,34 +290,17 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
             </div>
           </div>
 
-          {/* Capacité + Statut */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5" /> Capacité max *
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={form.capaciteMax}
-                onChange={e => set("capaciteMax", parseInt(e.target.value) || 1)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-                style={{ borderColor: errors.capaciteMax ? "var(--color-danger)" : "var(--border)" }}
-              />
-              {errors.capaciteMax && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.capaciteMax}</p>}
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 block">Statut</label>
-              <select
-                value={form.statut}
-                onChange={e => set("statut", e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-                style={{ borderColor: "var(--border)" }}
-              >
-                {STATUTS_SESSION.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
+          {/* Statut */}
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Statut</label>
+            <select
+              value={form.statut}
+              onChange={e => set("statut", e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
+              style={{ borderColor: "var(--border)" }}
+            >
+              {STATUTS_SESSION.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
           </div>
 
           {/* Notes */}
