@@ -704,8 +704,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                               <tr>
                                 <Th col="nom" label="Nom" />
                                 {isInitiale && <Th col="formation" label="Formation" />}
-                                {isInitiale && <Th col="cma" label="CMA" />}
                                 {isInitiale && <Th col="creneau" label="Formule" />}
+                                {isInitiale && <Th col="cma" label="CMA" />}
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
