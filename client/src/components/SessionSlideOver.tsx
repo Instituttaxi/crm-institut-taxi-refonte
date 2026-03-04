@@ -81,7 +81,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     { enabled: !!sessionId }
   );
 
-  const { data: allStagiaires } = trpc.stagiaires.list.useQuery(undefined, { enabled: showInscription });
+  const { data: allStagiaires, isLoading: loadingStagiaires } = trpc.stagiaires.list.useQuery(undefined, { enabled: showInscription, staleTime: 0 });
 
   const deleteMutation = trpc.sessions.delete.useMutation({
     onSuccess: () => {
@@ -149,11 +149,15 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
 
   const inscritIds = new Set(session?.inscrits?.map(i => i.stagiaire.id) ?? []);
 
+  // Tous les stagiaires correspondant à la recherche (sans exclure les inscrits)
   const stagiairesDisponibles = (allStagiaires ?? []).filter(s => {
-    if (inscritIds.has(s.id)) return false;
-    if (!searchStagiaire.trim()) return true;
+    if (!searchStagiaire.trim()) return !inscritIds.has(s.id); // sans recherche : exclure les inscrits
     const q = searchStagiaire.toLowerCase();
-    return `${s.prenom ?? ""} ${s.nom}`.toLowerCase().includes(q) || (s.phone ?? "").includes(q);
+    return (
+      `${s.prenom ?? ""} ${s.nom}`.toLowerCase().includes(q) ||
+      (s.phone ?? "").includes(q) ||
+      (s.email ?? "").toLowerCase().includes(q)
+    );
   });
 
   // ─── KPI computations ───────────────────────────────────────────────────────
@@ -518,14 +522,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                     </div>
                     {dropdownOpen && (
                     <div className="max-h-60 overflow-y-auto z-10 rounded-md shadow-md">
-                      {stagiairesDisponibles.length === 0 ? (
+                      {loadingStagiaires ? (
+                        <p className="text-xs text-muted-foreground text-center py-4">Chargement...</p>
+                      ) : stagiairesDisponibles.length === 0 ? (
                         <p className="text-xs text-muted-foreground text-center py-4">
                           {searchStagiaire ? "Aucun résultat" : "Tous les stagiaires sont déjà inscrits"}
                         </p>
-                      ) : stagiairesDisponibles.map(s => (
+                      ) : stagiairesDisponibles.map(s => {
+                        const dejaInscrit = inscritIds.has(s.id);
+                        return (
                         <button key={s.id}
                           onMouseDown={e => e.preventDefault()}
                           onClick={() => {
+                            if (dejaInscrit) return;
                             if (session.typeSession === "initiale" && !selectedCreneau) {
                               setCreneauTouched(true);
                               toast.error("Veuillez sélectionner un créneau avant d'inscrire");
@@ -543,21 +552,23 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 : {}),
                             });
                           }}
-                          disabled={inscrireMutation.isPending}
+                          disabled={inscrireMutation.isPending || dejaInscrit}
                           className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-                          onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
+                          style={{ opacity: dejaInscrit ? 0.5 : 1, cursor: dejaInscrit ? "default" : "pointer" }}
+                          onMouseEnter={e => { if (!dejaInscrit) e.currentTarget.style.backgroundColor = "var(--muted)"; }}
                           onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                           <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                            style={{ backgroundColor: "var(--brand-navy)" }}>
+                            style={{ backgroundColor: dejaInscrit ? "var(--muted-foreground)" : "var(--brand-navy)" }}>
                             {(s.prenom?.[0] ?? s.nom[0]).toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="text-sm font-semibold text-foreground truncate">{s.prenom} {s.nom}</div>
-                            <div className="text-xs text-muted-foreground">{s.financement}</div>
+                            <div className="text-xs text-muted-foreground">{dejaInscrit ? "✓ Déjà inscrit" : s.financement}</div>
                           </div>
-                          <UserPlus className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                          {!dejaInscrit && <UserPlus className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                     )}
                   </div>
