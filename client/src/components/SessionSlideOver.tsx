@@ -468,12 +468,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                 </div>
               )}
 
-              {/* Flyer */}
-              <FlyerSection
-                sessionId={sessionId!}
-                flyerUrl={session.flyerUrl}
-                onUpdate={() => utils.sessions.getById.invalidate({ id: sessionId! })}
-              />
+
 
               {/* ─── INSCRITS ──────────────────────────────────────────────── */}
               <div>
@@ -665,7 +660,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                       <input
                         value={tableSearch}
                         onChange={e => setTableSearch(e.target.value)}
-                        placeholder="Rechercher dans la liste..."
+                        placeholder="Rechercher un stagiaire..."
                         className="w-full pl-9 pr-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
                         style={{ borderColor: "var(--border)" }}
                       />
@@ -1081,7 +1076,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   );
 }
 
-function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; flyerUrl?: string | null; onUpdate: () => void }) {
+export function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; flyerUrl?: string | null; onUpdate: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const uploadMutation = trpc.sessions.uploadFlyer.useMutation({
