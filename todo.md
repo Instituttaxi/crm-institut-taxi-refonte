@@ -585,3 +585,9 @@
 - [x] Mobilité : onglet Taxi unique + Payé/Numéro carte pro
 - [x] Backend sessions.getById enrichi avec montantPaye par stagiaire
 - [x] 0 erreur TypeScript, 96 tests passés
+
+## SessionPage plein écran
+
+- [ ] Créer SessionPage.tsx — page dédiée /sessions/:id (plein écran, toutes colonnes visibles)
+- [ ] Ajouter route /sessions/:id dans App.tsx
+- [ ] Liens depuis la liste Sessions vers SessionPage (clic sur une session)

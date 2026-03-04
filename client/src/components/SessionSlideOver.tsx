@@ -287,7 +287,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     <>
       {/* Overlay */}
       <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-
       {/* Panel — full width on desktop */}
       <div
         className="fixed right-0 top-0 bottom-0 z-50 bg-background shadow-2xl flex flex-col w-full lg:w-[900px] xl:w-[1060px]"
@@ -1056,6 +1055,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
             <StagiaireSlideOver
               stagiaire={selectedStagiaire}
               onClose={() => setSelectedStagiaire(null)}
+              openedFromSessionId={sessionId ?? undefined}
             />
           </div>
         </>

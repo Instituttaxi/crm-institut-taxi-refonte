@@ -57,9 +57,11 @@ const financementColors: Record<string, { color: string; bg: string }> = {
 interface StagiaireSlideOverProps {
   stagiaire: Stagiaire | null;
   onClose: () => void;
+  /** Quand la fiche est ouverte depuis une session, invalider sessions.getById à la fermeture et après mutation */
+  openedFromSessionId?: number;
 }
 
-export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlideOverProps) {
+export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
   const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions" | "documents">("infos");
   const [selectedDocSession, setSelectedDocSession] = useState<number | null>(null);
   const [generatingDocType, setGeneratingDocType] = useState<string | null>(null);
@@ -102,13 +104,18 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
   const utils = trpc.useUtils();
   const [, navigate] = useLocation();
 
+  // Invalider la session parente si la fiche a été ouverte depuis une session
+  function invalidateParentSession() {
+    if (openedFromSessionId) utils.sessions.getById.invalidate({ id: openedFromSessionId });
+  }
+
   const updateCMAMutation = trpc.stagiaires.updateCMA.useMutation({
-    onSuccess: () => { utils.stagiaires.list.invalidate(); },
+    onSuccess: () => { utils.stagiaires.list.invalidate(); invalidateParentSession(); },
     onError: () => toast.error("Erreur lors de la mise à jour CMA"),
   });
 
   const addPaiementMutation = trpc.stagiaires.addPaiement.useMutation({
-    onSuccess: () => { utils.stagiaires.list.invalidate(); },
+    onSuccess: () => { utils.stagiaires.list.invalidate(); invalidateParentSession(); },
     onError: () => toast.error("Erreur lors de l'ajout du paiement"),
   });
 
@@ -287,7 +294,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
               )}
             </div>
             {/* Documents du dossier */}
-            <DocumentsDossierSection stagiaireId={stagiaire.id} documentsDossier={stagiaire.documentsDossier} />
+            <DocumentsDossierSection stagiaireId={stagiaire.id} documentsDossier={stagiaire.documentsDossier} onAfterMutation={invalidateParentSession} />
           </>
         )}
 
@@ -983,19 +990,18 @@ const DOCS_REQUIS = [
   { key: "signature", label: "Signature sur fond blanc" },
 ] as const;
 
-function DocumentsDossierSection({ stagiaireId, documentsDossier }: {
+function DocumentsDossierSection({ stagiaireId, documentsDossier, onAfterMutation }: {
   stagiaireId: number;
   documentsDossier?: Record<string, boolean> | null;
+  onAfterMutation?: () => void;
 }) {
   const utils = trpc.useUtils();
   const [docs, setDocs] = useState<Record<string, boolean>>(documentsDossier ?? {});
-
   useEffect(() => {
     setDocs(documentsDossier ?? {});
   }, [stagiaireId]);
-
   const updateMutation = trpc.stagiaires.updateDocumentsDossier.useMutation({
-    onSuccess: () => utils.stagiaires.list.invalidate(),
+    onSuccess: () => { utils.stagiaires.list.invalidate(); onAfterMutation?.(); },
     onError: () => toast.error("Erreur lors de la mise à jour"),
   });
 
