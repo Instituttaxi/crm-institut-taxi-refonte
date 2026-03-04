@@ -34,6 +34,7 @@ export interface Stagiaire {
   paiements?: { date: string; montant: number; mode: string; ref: string }[];
   // Custom
   customFields?: { key: string; label: string; value: string }[];
+  documentsDossier?: Record<string, boolean> | null;
   notes?: string;
 }
 
@@ -285,6 +286,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose }: StagiaireSlid
                 <p className="text-xs text-muted-foreground italic">Aucun champ personnalisé.</p>
               )}
             </div>
+            {/* Documents du dossier */}
+            <DocumentsDossierSection stagiaireId={stagiaire.id} documentsDossier={stagiaire.documentsDossier} />
           </>
         )}
 
@@ -966,6 +969,82 @@ function DocumentsTab({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Section Documents du dossier ──────────────────────────────────────────────
+
+const DOCS_REQUIS = [
+  { key: "permis_recto_verso", label: "Permis de conduire recto verso" },
+  { key: "piece_identite", label: "Pièce d'identité recto verso" },
+  { key: "photo_identite", label: "Photo d'identité" },
+  { key: "justificatif_domicile", label: "Justificatif de domicile (- de 3 mois)" },
+  { key: "signature", label: "Signature sur fond blanc" },
+] as const;
+
+function DocumentsDossierSection({ stagiaireId, documentsDossier }: {
+  stagiaireId: number;
+  documentsDossier?: Record<string, boolean> | null;
+}) {
+  const utils = trpc.useUtils();
+  const [docs, setDocs] = useState<Record<string, boolean>>(documentsDossier ?? {});
+
+  useEffect(() => {
+    setDocs(documentsDossier ?? {});
+  }, [stagiaireId]);
+
+  const updateMutation = trpc.stagiaires.updateDocumentsDossier.useMutation({
+    onSuccess: () => utils.stagiaires.list.invalidate(),
+    onError: () => toast.error("Erreur lors de la mise à jour"),
+  });
+
+  const toggle = (key: string) => {
+    const next = { ...docs, [key]: !docs[key] };
+    setDocs(next);
+    updateMutation.mutate({ id: stagiaireId, documentsDossier: next });
+  };
+
+  const nbRecu = DOCS_REQUIS.filter(d => docs[d.key]).length;
+  const total = DOCS_REQUIS.length;
+
+  return (
+    <div className="bg-muted/40 rounded-xl p-4">
+      <div className="flex items-center justify-between mb-3">
+        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Documents du dossier</h4>
+        <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{
+          backgroundColor: nbRecu === total ? "oklch(0.93 0.06 145)" : "oklch(0.93 0.06 70)",
+          color: nbRecu === total ? "oklch(0.35 0.15 145)" : "oklch(0.45 0.18 70)",
+        }}>
+          {nbRecu}/{total}
+        </span>
+      </div>
+      <div className="space-y-1.5">
+        {DOCS_REQUIS.map(doc => (
+          <button
+            key={doc.key}
+            onClick={() => toggle(doc.key)}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl border transition-all text-left"
+            style={{
+              borderColor: docs[doc.key] ? "oklch(0.40 0.15 145)" : "var(--border)",
+              backgroundColor: docs[doc.key] ? "oklch(0.96 0.04 145)" : "transparent",
+            }}
+          >
+            <div
+              className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 transition-colors"
+              style={{
+                backgroundColor: docs[doc.key] ? "oklch(0.40 0.15 145)" : "transparent",
+                border: docs[doc.key] ? "none" : "1.5px solid var(--border)",
+              }}
+            >
+              {docs[doc.key] && <Check className="w-3 h-3 text-white" />}
+            </div>
+            <span className="text-sm font-medium" style={{ color: docs[doc.key] ? "oklch(0.35 0.15 145)" : "var(--foreground)" }}>
+              {doc.label}
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

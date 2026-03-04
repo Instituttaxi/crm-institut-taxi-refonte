@@ -103,7 +103,7 @@ function generateTimeSlots(startHour: number, endHour: number): { heureDebut: st
 // ─── Composant principal ────────────────────────────────────────────────────
 
 export default function Plannings() {
-  const [activeTab, setActiveTab] = useState<"theorique" | "pratique">("theorique");
+  const [activeTab, setActiveTab] = useState<"globale" | "theorique" | "pratique">("globale");
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
@@ -117,6 +117,17 @@ export default function Plannings() {
 
       {/* Onglets */}
       <div className="flex gap-2 border-b border-gray-200 pb-0">
+        <button
+          onClick={() => setActiveTab("globale")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
+            activeTab === "globale"
+              ? "border-blue-600 text-blue-600"
+              : "border-transparent text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          <CalendarDays className="h-4 w-4" />
+          Vue globale
+        </button>
         <button
           onClick={() => setActiveTab("theorique")}
           className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
@@ -141,7 +152,151 @@ export default function Plannings() {
         </button>
       </div>
 
-      {activeTab === "theorique" ? <PlanningTheoriqueTab /> : <PlanningPratiqueTab />}
+      {activeTab === "globale" && <PlanningGlobaleTab />}
+      {activeTab === "theorique" && <PlanningTheoriqueTab />}
+      {activeTab === "pratique" && <PlanningPratiqueTab />}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PLANNING GLOBAL (VUE LECTURE SEULE)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function PlanningGlobaleTab() {
+  const { data: sessions } = trpc.sessions.list.useQuery();
+  const { data: planningsTheoriques } = trpc.planningsTheoriques.list.useQuery();
+  const { data: planningsPratiques } = trpc.planningsPratiques.list.useQuery();
+
+  type GlobalRow = {
+    date: string;
+    typeActivite: string;
+    nom: string;
+    formateur: string;
+    lieu: string;
+    nbStagiaires: string | number;
+    statut?: string;
+  };
+
+  const rows: GlobalRow[] = [];
+
+  // Sessions de formation
+  if (sessions) {
+    for (const s of sessions) {
+      if (!s.dateDebut) continue;
+      rows.push({
+        date: s.dateDebut,
+        typeActivite: "Session",
+        nom: s.titre,
+        formateur: s.formateur ?? "—",
+        lieu: s.lieu ?? "—",
+        nbStagiaires: (s as any).nbInscrits ?? "—",
+        statut: s.statut,
+      });
+    }
+  }
+
+  // Plannings théoriques
+  if (planningsTheoriques) {
+    for (const p of planningsTheoriques) {
+      rows.push({
+        date: p.dateDebut,
+        typeActivite: "Théorie",
+        nom: p.titre,
+        formateur: "—",
+        lieu: "—",
+        nbStagiaires: "—",
+      });
+    }
+  }
+
+  // Plannings pratiques
+  if (planningsPratiques) {
+    for (const p of planningsPratiques) {
+      const dates: string[] = Array.isArray(p.dates) ? p.dates : [];
+      for (const d of dates) {
+        rows.push({
+          date: d,
+          typeActivite: "Conduite",
+          nom: p.titre,
+          formateur: p.formateurNom ?? "—",
+          lieu: p.lieu ?? "—",
+          nbStagiaires: "—",
+        });
+      }
+    }
+  }
+
+  // Trier par date croissante
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+
+  const TYPE_CFG: Record<string, { bg: string; color: string }> = {
+    "Session": { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
+    "Théorie": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
+    "Conduite": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.18 70)" },
+  };
+
+  const STATUT_CFG: Record<string, { bg: string; color: string }> = {
+    "Planifiée": { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
+    "En cours": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.50 0.17 70)" },
+    "Terminée": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
+    "Annulée": { bg: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" },
+  };
+
+  function fmtDate(d: string) {
+    try {
+      return new Date(d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    } catch { return d; }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-gray-500">{rows.length} événement(s) — vue lecture seule</p>
+      </div>
+      <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead style={{ backgroundColor: "var(--muted)" }}>
+              <tr>
+                {["Date", "Type activité", "Session / Planning", "Formateur", "Lieu", "Nb stagiaires", "Statut"].map(h => (
+                  <th key={h} className="px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 && (
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-400">Aucun événement planifié</td></tr>
+              )}
+              {rows.map((row, i) => {
+                const typeCfg = TYPE_CFG[row.typeActivite] ?? TYPE_CFG["Session"];
+                const statutCfg = row.statut ? (STATUT_CFG[row.statut] ?? STATUT_CFG["Planifiée"]) : null;
+                return (
+                  <tr key={i} className={i % 2 === 0 ? "" : ""} style={{ borderTop: "1px solid var(--border)" }}>
+                    <td className="px-4 py-2.5 text-xs font-medium text-foreground whitespace-nowrap">{fmtDate(row.date)}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: typeCfg.bg, color: typeCfg.color }}>
+                        {row.typeActivite}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-xs font-semibold text-foreground max-w-[200px] truncate" title={row.nom}>{row.nom}</td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{row.formateur}</td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[160px] truncate" title={row.lieu}>{row.lieu}</td>
+                    <td className="px-4 py-2.5 text-xs text-center font-semibold text-foreground">{row.nbStagiaires}</td>
+                    <td className="px-4 py-2.5">
+                      {statutCfg ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: statutCfg.bg, color: statutCfg.color }}>
+                          {row.statut}
+                        </span>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
@@ -676,6 +831,17 @@ function PlanningPratiqueTab() {
           }} disabled={generatePdfPrat.isPending}>
             <FileDown className="h-4 w-4 mr-1" /> {generatePdfPrat.isPending ? "Génération..." : "PDF"}
           </Button>
+          {p.formateurTelephone && (
+            <a
+              href={`https://wa.me/${p.formateurTelephone.replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-green-400 text-green-700 hover:bg-green-50 transition-colors"
+              title="Envoyer le planning au formateur via WhatsApp"
+            >
+              <Phone className="h-4 w-4" /> WhatsApp formateur
+            </a>
+          )}
           <Button variant="outline" size="sm" onClick={() => setEditId(selectedId)}>
             <Edit className="h-4 w-4 mr-1" /> Modifier
           </Button>
@@ -836,6 +1002,22 @@ function PlanningPratiqueFormModal({
   const [dureeCreneauMinutes, setDureeCreneauMinutes] = useState(initialData?.dureeCreneauMinutes ?? 60);
   const [datesStr, setDatesStr] = useState<string[]>(initialData?.dates ?? []);
   const [newDate, setNewDate] = useState("");
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
+  function handleDragStart(i: number) { setDragIdx(i); }
+  function handleDragOver(e: React.DragEvent, i: number) { e.preventDefault(); setDragOverIdx(i); }
+  function handleDrop(i: number) {
+    if (dragIdx === null || dragIdx === i) { setDragIdx(null); setDragOverIdx(null); return; }
+    setCreneaux(prev => {
+      const arr = [...prev];
+      const [moved] = arr.splice(dragIdx, 1);
+      arr.splice(i, 0, moved);
+      return arr;
+    });
+    setDragIdx(null); setDragOverIdx(null);
+  }
+
   const [creneaux, setCreneaux] = useState<CreneauPratique[]>(
     initialData?.creneaux?.map((c: any) => ({
       heureDebut: c.heureDebut,
@@ -977,6 +1159,7 @@ function PlanningPratiqueFormModal({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-yellow-50 border-b">
+                      <th className="w-6"></th>
                       <th className="text-left px-3 py-2 font-medium text-gray-600 w-20">Intitulé</th>
                       <th className="text-left px-3 py-2 font-medium text-gray-600 w-28">Horaires</th>
                       <th className="text-left px-3 py-2 font-medium text-gray-600">Stagiaire</th>
@@ -985,7 +1168,15 @@ function PlanningPratiqueFormModal({
                   </thead>
                   <tbody>
                     {creneaux.map((c, i) => (
-                      <tr key={i} className="border-b last:border-0">
+                      <tr
+                        key={i}
+                        draggable
+                        onDragStart={() => handleDragStart(i)}
+                        onDragOver={e => handleDragOver(e, i)}
+                        onDrop={() => handleDrop(i)}
+                        className={`border-b last:border-0 transition-colors ${dragOverIdx === i ? "bg-yellow-100" : ""}`}
+                      >
+                        <td className="px-1 py-1.5 cursor-grab text-gray-400 select-none text-center">☰</td>
                         <td className="px-3 py-1.5">
                           <Select value={c.intitule} onValueChange={v => updateCreneauField(i, "intitule", v)}>
                             <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>

@@ -77,6 +77,7 @@ export const stagiaires = mysqlTable("stagiaires", {
   // Divers
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
+  documentsDossier: json("documentsDossier").$type<Record<string, boolean>>(),
   archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

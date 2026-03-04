@@ -87,6 +87,7 @@ const stagiaireCreateSchema = z.object({
   statutExamenTheorique: z.enum(["en_attente", "reussi", "echoue"]).optional(),
   notes: z.string().optional(),
   customFields: z.array(customFieldSchema).optional(),
+  documentsDossier: z.record(z.string(), z.boolean()).optional(),
   // Acompte initial optionnel
   acompte: z.object({
     montant: z.number().min(0),
@@ -307,12 +308,13 @@ export const appRouter = router({
     create: protectedProcedure
       .input(stagiaireCreateSchema)
       .mutation(async ({ input }) => {
-        const { acompte, email, montantTotal, ...rest } = input;
+        const { acompte, email, montantTotal, documentsDossier, ...rest } = input;
         const { id } = await createStagiaire({
           ...rest,
           email: email || null,
           montantTotal: String(montantTotal),
           customFields: rest.customFields ?? [],
+          ...(documentsDossier ? { documentsDossier } : {}),
         });
         // Créer l'acompte initial si fourni
         if (acompte && acompte.montant > 0) {
@@ -339,6 +341,16 @@ export const appRouter = router({
           ...(email !== undefined ? { email: email || null } : {}),
           ...(montantTotal !== undefined ? { montantTotal: String(montantTotal) } : {}),
         });
+        return { success: true };
+      }),
+
+    updateDocumentsDossier: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        documentsDossier: z.record(z.string(), z.boolean()),
+      }))
+      .mutation(async ({ input }) => {
+        await updateStagiaire(input.id, { documentsDossier: input.documentsDossier as Record<string, boolean> });
         return { success: true };
       }),
 
@@ -1273,7 +1285,17 @@ export const appRouter = router({
         const planning = await getPlanningPratiqueById(input.id);
         if (!planning) return null;
         const creneaux = await getCreneauxPratiquesByPlanning(input.id);
-        return { ...planning, creneaux };
+        // Enrich creneaux with stagiaire phone
+        const { stagiaires: stagTable } = await import("../drizzle/schema");
+        const { eq: eqFn } = await import("drizzle-orm");
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        const enriched = await Promise.all(creneaux.map(async (c) => {
+          if (!c.stagiaireId || !db) return { ...c, stagiairePhone: null as string | null };
+          const rows = await db.select({ phone: stagTable.phone }).from(stagTable).where(eqFn(stagTable.id, c.stagiaireId)).limit(1);
+          return { ...c, stagiairePhone: rows[0]?.phone ?? null };
+        }));
+        return { ...planning, creneaux: enriched };
       }),
     create: protectedProcedure
       .input(z.object({

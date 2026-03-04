@@ -10,6 +10,15 @@ import SessionFormModal from "./SessionFormModal";
 import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "./StagiaireSlideOver";
 import StagiaireFormModal from "./StagiaireFormModal";
 
+const DOCS_REQUIS_KEYS = ["permis_recto_verso", "piece_identite", "photo_identite", "justificatif_domicile", "signature"] as const;
+const DOCS_REQUIS_LABELS: Record<string, string> = {
+  permis_recto_verso: "Permis recto verso",
+  piece_identite: "Pièce d'identité",
+  photo_identite: "Photo d'identité",
+  justificatif_domicile: "Justificatif domicile",
+  signature: "Signature",
+};
+
 const STATUT_SESSION_COLORS: Record<string, { color: string; bg: string }> = {
   "Planifiée": { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
   "En cours": { color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
@@ -248,6 +257,24 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     exportCSV(rows, `session-${session.id}-${session.typeSession ?? "export"}.csv`);
   }
 
+  function handleExportCMA() {
+    if (!session) return;
+    const sessionNom = (session.titre ?? `session-${session.id}`).replace(/\s+/g, "_").toLowerCase();
+    const rows = (session.inscrits ?? []).filter(({ stagiaire }) => {
+      const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
+      return examen === "reussi";
+    }).map(({ stagiaire }) => ({
+      "Nom": stagiaire.nom,
+      "Prénom": stagiaire.prenom ?? "",
+      "Téléphone": stagiaire.phone ?? "",
+      "Email": stagiaire.email ?? "",
+      "Formation": stagiaire.formation ?? "",
+    }));
+    if (!rows.length) { toast.error("Aucun candidat avec théorie validée"); return; }
+    exportCSV(rows, `export_cma_${sessionNom}.csv`);
+    toast.success(`${rows.length} candidat(s) exporté(s)`);
+  }
+
   return (
     <>
       {/* Overlay */}
@@ -306,6 +333,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
               style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
               <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+            <button
+              onClick={handleExportCMA}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
+              style={{ borderColor: "oklch(0.40 0.15 145)", color: "oklch(0.35 0.15 145)" }}
+              title="Exporter les candidats avec théorie validée">
+              <Download className="w-3.5 h-3.5" /> Export CMA
             </button>
             <button onClick={() => setShowEdit(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
@@ -649,6 +683,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                               </tr>
                             </thead>
@@ -804,6 +839,29 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                                         )}
                                       </td>
                                     )}
+                                    {/* Dossier documents */}
+                                    <td className="px-3 py-2">
+                                      {(() => {
+                                        const docs = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
+                                        const manquants = DOCS_REQUIS_KEYS.filter(k => !docs?.[k]);
+                                        if (manquants.length === 0) {
+                                          return (
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: "oklch(0.93 0.06 145)", color: "oklch(0.35 0.15 145)" }}>
+                                              ✔ Complet
+                                            </span>
+                                          );
+                                        }
+                                        return (
+                                          <span
+                                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full cursor-help"
+                                            style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.18 70)" }}
+                                            title={manquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")}
+                                          >
+                                            ⚠ {manquants.length} manquant{manquants.length > 1 ? "s" : ""}
+                                          </span>
+                                        );
+                                      })()}
+                                    </td>
                                     {/* Actions */}
                                     <td className="px-3 py-2">
                                       <div className="flex items-center gap-1">
