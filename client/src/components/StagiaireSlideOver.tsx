@@ -69,6 +69,10 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [showFactureModal, setShowFactureModal] = useState(false);
   const [statutCMA, setStatutCMA] = useState(stagiaire?.statutCMA || "Non initié");
   const [showCMAStatuts, setShowCMAStatuts] = useState(false);
+  const [numeroCMA, setNumeroCMA] = useState(stagiaire?.numeroCMA || "");
+  const [datePaiementCMA, setDatePaiementCMA] = useState(stagiaire?.datePaiementCMA || "");
+  const [dateEnvoiCMA, setDateEnvoiCMA] = useState(stagiaire?.dateEnvoiCMA || "");
+  const [dateValidationCMA, setDateValidationCMA] = useState(stagiaire?.dateValidationCMA || "");
   const [showAddPaiement, setShowAddPaiement] = useState(false);
   const [showCustomFieldForm, setShowCustomFieldForm] = useState(false);
   const [newFieldLabel, setNewFieldLabel] = useState("");
@@ -83,6 +87,10 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   useEffect(() => {
     if (!stagiaire) return;
     setStatutCMA(stagiaire.statutCMA || "Non initié");
+    setNumeroCMA(stagiaire.numeroCMA || "");
+    setDatePaiementCMA(stagiaire.datePaiementCMA || "");
+    setDateEnvoiCMA(stagiaire.dateEnvoiCMA || "");
+    setDateValidationCMA(stagiaire.dateValidationCMA || "");
     setCustomFields(stagiaire.customFields || []);
     setPaiements(stagiaire.paiements || []);
   }, [stagiaire?.id]);
@@ -110,9 +118,27 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   }
 
   const updateCMAMutation = trpc.stagiaires.updateCMA.useMutation({
-    onSuccess: () => { utils.stagiaires.list.invalidate(); invalidateParentSession(); },
+    onSuccess: () => {
+      utils.stagiaires.list.invalidate();
+      utils.stagiaires.getById.invalidate({ id: stagiaire?.id ?? 0 });
+      utils.sessions.list.invalidate();
+      invalidateParentSession();
+    },
     onError: () => toast.error("Erreur lors de la mise à jour CMA"),
   });
+
+  // Helper to save all CMA fields at once
+  function saveCMAFields(overrides: { numeroCMA?: string; datePaiementCMA?: string; dateEnvoiCMA?: string; dateValidationCMA?: string; statutCMA?: string }) {
+    if (!stagiaire) return;
+    updateCMAMutation.mutate({
+      id: stagiaire.id,
+      statutCMA: overrides.statutCMA ?? statutCMA,
+      numeroCMA: (overrides.numeroCMA ?? numeroCMA) || undefined,
+      datePaiementCMA: (overrides.datePaiementCMA ?? datePaiementCMA) || undefined,
+      dateEnvoiCMA: (overrides.dateEnvoiCMA ?? dateEnvoiCMA) || undefined,
+      dateValidationCMA: (overrides.dateValidationCMA ?? dateValidationCMA) || undefined,
+    });
+  }
 
   const addPaiementMutation = trpc.stagiaires.addPaiement.useMutation({
     onSuccess: () => { utils.stagiaires.list.invalidate(); invalidateParentSession(); },
@@ -334,17 +360,65 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
             <div className="bg-muted/40 rounded-xl p-4 space-y-3">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Informations CMA</h4>
-              {[
-                { label: "Numéro CMA", value: stagiaire.numeroCMA || "—" },
-                { label: "Date de paiement", value: stagiaire.datePaiementCMA || "—" },
-                { label: "Date d'envoi", value: stagiaire.dateEnvoiCMA || "—" },
-                { label: "Date de validation", value: stagiaire.dateValidationCMA || "—" },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">{label}</span>
-                  <span className="text-sm font-semibold text-foreground">{value}</span>
-                </div>
-              ))}
+              {/* Numéro CMA — actif si statut ≠ Non initié */}
+              {(() => {
+                const activeNumero = statutCMA !== "Non initié";
+                const activePaiement = statutCMA === "Payé traitement" || statutCMA === "Envoyé CMA" || statutCMA === "Validé CMA";
+                const activeEnvoi = statutCMA === "Envoyé CMA" || statutCMA === "Validé CMA";
+                const activeValidation = statutCMA === "Validé CMA";
+                const inputCls = (active: boolean) =>
+                  `w-full px-2.5 py-1.5 rounded-lg text-sm border outline-none bg-background text-foreground transition-opacity ${active ? "opacity-100" : "opacity-40 cursor-not-allowed"}`;
+                return (
+                  <>
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">Numéro CMA</label>
+                      <input
+                        type="text"
+                        value={numeroCMA}
+                        disabled={!activeNumero}
+                        onChange={e => setNumeroCMA(e.target.value)}
+                        onBlur={() => activeNumero && saveCMAFields({ numeroCMA })}
+                        placeholder="Ex : CMA-2026-001"
+                        className={inputCls(activeNumero)}
+                        style={{ borderColor: "var(--border)" }}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">Date de paiement</label>
+                      <input
+                        type="date"
+                        value={datePaiementCMA}
+                        disabled={!activePaiement}
+                        onChange={e => { setDatePaiementCMA(e.target.value); saveCMAFields({ datePaiementCMA: e.target.value }); }}
+                        className={inputCls(activePaiement)}
+                        style={{ borderColor: "var(--border)" }}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">Date d'envoi</label>
+                      <input
+                        type="date"
+                        value={dateEnvoiCMA}
+                        disabled={!activeEnvoi}
+                        onChange={e => { setDateEnvoiCMA(e.target.value); saveCMAFields({ dateEnvoiCMA: e.target.value }); }}
+                        className={inputCls(activeEnvoi)}
+                        style={{ borderColor: "var(--border)" }}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">Date de validation</label>
+                      <input
+                        type="date"
+                        value={dateValidationCMA}
+                        disabled={!activeValidation}
+                        onChange={e => { setDateValidationCMA(e.target.value); saveCMAFields({ dateValidationCMA: e.target.value }); }}
+                        className={inputCls(activeValidation)}
+                        style={{ borderColor: "var(--border)" }}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="bg-muted/40 rounded-xl p-4">
