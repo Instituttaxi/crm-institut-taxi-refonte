@@ -63,6 +63,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
   const [showEdit, setShowEdit] = useState(false);
   const [showInscription, setShowInscription] = useState(false);
   const [searchStagiaire, setSearchStagiaire] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [creneauTouched, setCreneauTouched] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("all");
   const [selectedCreneau, setSelectedCreneau] = useState<string>("");
   // Desktop table state
@@ -492,16 +494,20 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 {showInscription && (
                   <div className="mb-3 rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
                     <div className="p-3 border-b space-y-2" style={{ borderColor: "var(--border)" }}>
-                      <input value={searchStagiaire} onChange={e => setSearchStagiaire(e.target.value)}
+                      <input
+                        value={searchStagiaire}
+                        onChange={e => { setSearchStagiaire(e.target.value); setDropdownOpen(true); }}
+                        onFocus={() => setDropdownOpen(true)}
+                        onBlur={() => setTimeout(() => setDropdownOpen(false), 150)}
                         placeholder="Rechercher un stagiaire..."
                         className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
                         style={{ borderColor: "var(--border)" }} autoFocus />
                       {session.typeSession === "initiale" && (
                         <select
                           value={selectedCreneau}
-                          onChange={e => setSelectedCreneau(e.target.value)}
+                          onChange={e => { setSelectedCreneau(e.target.value); setCreneauTouched(true); }}
                           className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
-                          style={{ borderColor: selectedCreneau === "" ? "var(--color-danger)" : "var(--border)" }}>
+                          style={{ borderColor: (creneauTouched && selectedCreneau === "") ? "var(--color-danger)" : "var(--border)" }}>
                           <option value="">Sélectionner un créneau</option>
                           <option value="jour">Jour</option>
                           <option value="soir">Soir</option>
@@ -510,6 +516,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                         </select>
                       )}
                     </div>
+                    {dropdownOpen && (
                     <div className="max-h-60 overflow-y-auto z-10 rounded-md shadow-md">
                       {stagiairesDisponibles.length === 0 ? (
                         <p className="text-xs text-muted-foreground text-center py-4">
@@ -517,14 +524,17 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                         </p>
                       ) : stagiairesDisponibles.map(s => (
                         <button key={s.id}
+                          onMouseDown={e => e.preventDefault()}
                           onClick={() => {
                             if (session.typeSession === "initiale" && !selectedCreneau) {
+                              setCreneauTouched(true);
                               toast.error("Veuillez sélectionner un créneau avant d'inscrire");
                               return;
                             }
-                            // Fermer immédiatement le panneau
-                            setShowInscription(false);
+                            // Fermer le dropdown et le panneau
+                            setDropdownOpen(false);
                             setSearchStagiaire("");
+                            setShowInscription(false);
                             inscrireMutation.mutate({
                               sessionId: session.id,
                               stagiaireId: s.id,
@@ -549,10 +559,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                         </button>
                       ))}
                     </div>
+                    )}
                   </div>
                 )}
-
-                {/* ─── ONGLETS ──────────────────────────────────────────────── */}
+                {/* ─── ONGLETS ──────────────────────────────────────────────────────── */}
                 {session.typeSession === "initiale" && (() => {
                   const TABS = [
                     { key: "jour", label: "Jour" },
