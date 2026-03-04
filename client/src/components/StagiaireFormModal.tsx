@@ -2,33 +2,9 @@ import { useState } from "react";
 import { X, User, Phone, Mail, MapPin, CreditCard, BookOpen, FileCheck, Euro, Check, Loader2, MapPinned } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { getFormationsForType } from "@shared/formations";
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
-
-const FORMATIONS_INITIALE = [
-  "Taxi 75",
-  "Taxi 93",
-  "VTC",
-  "Passerelle Taxi 75",
-  "Passerelle Taxi 93",
-  "Passerelle VTC",
-];
-
-const FORMATIONS_CONTINUE = [
-  "Continue Taxi",
-  "Continue VTC",
-];
-
-const FORMATIONS_MOBILITE = [
-  "Mobilité Taxi 75",
-  "Mobilité Taxi 93",
-];
-
-const FORMATIONS_ALL = [
-  ...FORMATIONS_INITIALE,
-  ...FORMATIONS_CONTINUE,
-  ...FORMATIONS_MOBILITE,
-];
 
 const FINANCEMENTS = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
 const CMA_STATUTS = ["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"];
@@ -62,16 +38,7 @@ interface StagiaireFormModalProps {
   onCreated?: () => void;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function getFormationsForType(type?: "initiale" | "continue" | "mobilite") {
-  if (type === "initiale") return FORMATIONS_INITIALE;
-  if (type === "continue") return FORMATIONS_CONTINUE;
-  if (type === "mobilite") return FORMATIONS_MOBILITE;
-  return FORMATIONS_ALL;
-}
-
-// ─── Composant ───────────────────────────────────────────────────────────────
+//// ─── Composant ────────────────────────────────────────────────────────────────
 
 export default function StagiaireFormModal({
   open,

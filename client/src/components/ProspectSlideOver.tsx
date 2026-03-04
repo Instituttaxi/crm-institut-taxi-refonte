@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { FORMATIONS_ALL as FORMATIONS } from "@shared/formations";
 
 const statusOptions = [
   { value: "Nouveau", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
@@ -23,7 +24,6 @@ const statusOptions = [
 ];
 
 const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
-const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
 const COMMERCIAUX = ["Institut Admin", "Zaineb GHADGHADI", "Lynda ABDAT"];
 
 // Documents pour relance ET inscription

@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
+import { FORMATIONS_ALL } from "@shared/formations";
 import { useState, useMemo } from "react";
 import {
   Users, TrendingUp, Award, AlertTriangle,
@@ -443,7 +444,7 @@ export default function Dashboard() {
 // ── Modal Inscription Rapide ──────────────────────────────────────────────────
 
 const EMAIL_DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "live.fr", "yahoo.fr"];
-const FORMATIONS_RAPIDE = ["VTC", "Taxi 93", "Taxi 75"];
+const FORMATIONS_RAPIDE = FORMATIONS_ALL;
 const FORMULES = ["Jour", "Soir", "Week-end", "Repassage"] as const;
 const FINANCEMENTS_RAPIDE = ["CPF", "Autofinancement", "Pôle Emploi", "OPCO"];
 

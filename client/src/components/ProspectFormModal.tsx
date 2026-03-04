@@ -3,9 +3,9 @@ import { X, User, Phone, Mail, MapPin, Tag, Briefcase, BookOpen, AlertTriangle, 
 import { toast } from "sonner";
 import type { Prospect } from "./ProspectSlideOver";
 import CityAutocomplete from "./CityAutocomplete";
+import { FORMATIONS_ALL as FORMATIONS } from "@shared/formations";
 
 const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
-const FORMATIONS = ["Initiale Taxi", "Initiale VTC", "Passerelle VTC", "FCO Taxi", "FCO VTC", "Mobilité Taxi", "Mobilité VTC"];
 const COMMERCIAUX = ["Institut Admin", "Zaineb GHADGHADI", "Lynda ABDAT"];
 const PRIORITES = [
   { value: "haute", label: "Haute", color: "oklch(0.55 0.20 25)", bg: "oklch(0.97 0.04 25)" },
