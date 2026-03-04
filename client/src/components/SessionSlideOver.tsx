@@ -173,7 +173,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
     if (!session) return [];
     const all = session.inscrits ?? [];
     if (session.typeSession === "initiale") {
-      const tab = ["jour", "soir", "weekend", "repassage"].includes(activeTab) ? activeTab : "jour";
+      if (activeTab === "all") return all;
+      const tab = ["jour", "soir", "weekend", "repassage"].includes(activeTab) ? activeTab : "all";
+      if (tab === "all") return all;
       return all.filter(i => i.inscription.creneau === tab);
     }
     if (session.typeSession === "continue") {
@@ -378,7 +380,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
               {/* ─── KPI BAR ──────────────────────────────────────────────── */}
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                 {[
-                  { label: "Total inscrits", value: String(nbInscrits), sub: `/ ${session.capaciteMax} max` },
+                  { label: "Total inscrits", value: String(nbInscrits), sub: undefined },
                   { label: "Total encaissé", value: `${kpiTotalEncaisse.toFixed(0)} €`, sub: undefined },
                   { label: "Reste global", value: `${kpiResteGlobal.toFixed(0)} €`, danger: kpiResteGlobal > 0 },
                   { label: "CMA non validés", value: String(kpiCmaNonValides), danger: kpiCmaNonValides > 0 },
@@ -403,7 +405,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 <div className="flex-1">
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span className="text-muted-foreground">Remplissage</span>
-                    <span className="font-semibold text-foreground">{nbInscrits} / {session.capaciteMax}</span>
+                    <span className="font-semibold text-foreground">{nbInscrits} inscrits</span>
                   </div>
                   <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: "var(--muted)" }}>
                     <div className="h-full rounded-full transition-all"
@@ -428,7 +430,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 )}
                 {session.lieu && <InfoRow icon={MapPin} label="Lieu">{session.lieu}</InfoRow>}
                 {session.formateur && <InfoRow icon={User} label="Formateur">{session.formateur}</InfoRow>}
-                <InfoRow icon={Users} label="Capacité">{session.capaciteMax} stagiaires max</InfoRow>
+
               </div>
 
               {/* Changer statut */}
@@ -576,16 +578,21 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                 {/* ─── ONGLETS ──────────────────────────────────────────────────────── */}
                 {session.typeSession === "initiale" && (() => {
                   const TABS = [
+                    { key: "all", label: "Tous" },
                     { key: "jour", label: "Jour" },
                     { key: "soir", label: "Soir" },
                     { key: "weekend", label: "Week-end" },
                     { key: "repassage", label: "Repassage" },
                   ] as const;
-                  const counts = TABS.reduce((acc, t) => {
-                    acc[t.key] = (session.inscrits ?? []).filter(i => i.inscription.creneau === t.key).length;
-                    return acc;
-                  }, {} as Record<string, number>);
-                  const tab = TABS.some(t => t.key === activeTab) ? activeTab : "jour";
+                  const allInscrits = session.inscrits ?? [];
+                  const counts: Record<string, number> = {
+                    all: allInscrits.length,
+                    jour: allInscrits.filter(i => i.inscription.creneau === "jour").length,
+                    soir: allInscrits.filter(i => i.inscription.creneau === "soir").length,
+                    weekend: allInscrits.filter(i => i.inscription.creneau === "weekend").length,
+                    repassage: allInscrits.filter(i => i.inscription.creneau === "repassage").length,
+                  };
+                  const tab = TABS.some(t => t.key === activeTab) ? activeTab : "all";
                   return (
                     <div className="flex gap-1 mb-3 overflow-x-auto pb-1">
                       {TABS.map(t => (
