@@ -476,7 +476,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                         </select>
                       )}
                     </div>
-                    <div className="max-h-48 overflow-y-auto">
+                    <div className="max-h-60 overflow-y-auto z-10 rounded-md shadow-md">
                       {stagiairesDisponibles.length === 0 ? (
                         <p className="text-xs text-muted-foreground text-center py-4">
                           {searchStagiaire ? "Aucun résultat" : "Tous les stagiaires sont déjà inscrits"}
@@ -488,6 +488,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
                               toast.error("Veuillez sélectionner un créneau avant d'inscrire");
                               return;
                             }
+                            // Fermer immédiatement le panneau
+                            setShowInscription(false);
+                            setSearchStagiaire("");
                             inscrireMutation.mutate({
                               sessionId: session.id,
                               stagiaireId: s.id,
