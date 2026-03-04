@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import {
   Calendar, Plus, Search, Users, MapPin, Clock,
   CheckCircle2, AlertCircle, PlayCircle, XCircle, PauseCircle,
 } from "lucide-react";
 import SessionFormModal from "@/components/SessionFormModal";
-import SessionSlideOver from "@/components/SessionSlideOver";
+
 
 const STATUT_CONFIG: Record<string, { color: string; bg: string; icon: React.ComponentType<{ className?: string }> }> = {
   "Planifiée": { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)", icon: PauseCircle },
@@ -29,7 +30,7 @@ export default function Sessions() {
   const [search, setSearch] = useState("");
   const [filtreStatut, setFiltreStatut] = useState("Tous");
   const [showCreate, setShowCreate] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [, navigate] = useLocation();
 
   const utils = trpc.useUtils();
   const { data: sessions, isLoading } = trpc.sessions.list.useQuery();
@@ -157,7 +158,7 @@ export default function Sessions() {
             const isComplet = nbInscrits >= session.capaciteMax;
 
             return (
-              <div key={session.id} onClick={() => setSelectedId(session.id)}
+              <div key={session.id} onClick={() => navigate(`/sessions/${session.id}`)}
                 className="rounded-2xl p-5 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col gap-4"
                 style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
 
@@ -252,16 +253,7 @@ export default function Sessions() {
         onSuccess={() => utils.sessions.list.invalidate()}
       />
 
-      {selectedId && (
-        <SessionSlideOver
-          sessionId={selectedId}
-          onClose={() => setSelectedId(null)}
-          onDeleted={() => {
-            setSelectedId(null);
-            utils.sessions.list.invalidate();
-          }}
-        />
-      )}
+
     </div>
   );
 }

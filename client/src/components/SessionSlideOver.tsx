@@ -57,9 +57,11 @@ interface SessionSlideOverProps {
   sessionId: number | null;
   onClose: () => void;
   onDeleted: () => void;
+  /** Mode plein écran inline : supprime le wrapper fixed et l'overlay */
+  inline?: boolean;
 }
 
-export default function SessionSlideOver({ sessionId, onClose, onDeleted }: SessionSlideOverProps) {
+export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline }: SessionSlideOverProps) {
   const [showEdit, setShowEdit] = useState(false);
   const [showInscription, setShowInscription] = useState(false);
   const [searchStagiaire, setSearchStagiaire] = useState("");
@@ -285,12 +287,15 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
 
   return (
     <>
-      {/* Overlay */}
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-      {/* Panel — full width on desktop */}
+      {/* Overlay — caché en mode inline (page plein écran) */}
+      {!inline && <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />}
+      {/* Panel — fixed en mode slideover, relatif en mode inline */}
       <div
-        className="fixed right-0 top-0 bottom-0 z-50 bg-background shadow-2xl flex flex-col w-full lg:w-[900px] xl:w-[1060px]"
-        style={{ borderLeft: "1px solid var(--border)" }}
+        className={inline
+          ? "flex flex-col min-h-full bg-background w-full"
+          : "fixed right-0 top-0 bottom-0 z-50 bg-background shadow-2xl flex flex-col w-full lg:w-[900px] xl:w-[1060px]"
+        }
+        style={inline ? {} : { borderLeft: "1px solid var(--border)" }}
       >
         {/* ─── HEADER DESKTOP ──────────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-5 py-4 border-b flex-shrink-0" style={{ borderColor: "var(--border)" }}>
