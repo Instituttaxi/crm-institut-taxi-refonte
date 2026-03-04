@@ -1048,12 +1048,17 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted }: Sess
         />
       )}
 
-      {/* Stagiaire slide-over */}
+      {/* Stagiaire slide-over — rendered above SessionSlideOver */}
       {selectedStagiaire && (
-        <StagiaireSlideOver
-          stagiaire={selectedStagiaire}
-          onClose={() => setSelectedStagiaire(null)}
-        />
+        <>
+          <div className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm" onClick={() => setSelectedStagiaire(null)} />
+          <div className="fixed right-0 top-0 bottom-0 z-[61] bg-background shadow-2xl flex flex-col w-full lg:w-[820px] overflow-y-auto">
+            <StagiaireSlideOver
+              stagiaire={selectedStagiaire}
+              onClose={() => setSelectedStagiaire(null)}
+            />
+          </div>
+        </>
       )}
       {/* Nouveau stagiaire modal avec contexte session */}
       <StagiaireFormModal
