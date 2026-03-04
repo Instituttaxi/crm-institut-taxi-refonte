@@ -305,11 +305,10 @@ function PlanningGlobaleTab() {
 // PLANNING THÉORIQUE
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function PlanningTheoriqueTab() {
+export function PlanningTheoriqueTab() {
   const [showForm, setShowForm] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
-
   const planningsQuery = trpc.planningsTheoriques.list.useQuery();
   const plannings = planningsQuery.data ?? [];
   const detailQuery = trpc.planningsTheoriques.getById.useQuery(
@@ -780,11 +779,10 @@ function PlanningTheoriqueFormModal({
 // PLANNING PRATIQUE (CONDUITE)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function PlanningPratiqueTab() {
+export function PlanningPratiqueTab() {
   const [showForm, setShowForm] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
-
   const planningsQuery = trpc.planningsPratiques.list.useQuery();
   const plannings = planningsQuery.data ?? [];
   const detailQuery = trpc.planningsPratiques.getById.useQuery(

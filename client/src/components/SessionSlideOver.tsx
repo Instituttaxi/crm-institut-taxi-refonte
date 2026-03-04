@@ -1138,7 +1138,7 @@ function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; fl
   );
 }
 
-function DocumentsSection({ sessionId }: { sessionId: number }) {
+export function DocumentsSection({ sessionId }: { sessionId: number }) {
   const [expanded, setExpanded] = useState(true);
   const [generating, setGenerating] = useState<string | null>(null);
 
