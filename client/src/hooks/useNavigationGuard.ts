@@ -6,11 +6,21 @@ import { useEffect, useRef, useState } from "react";
  * quand `isDirty` est true et expose une modale de confirmation.
  *
  * Usage :
- *   const { showGuard, confirmNavigation, cancelNavigation } = useNavigationGuard(isDirty);
- *   {showGuard && <ConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />}
+ *   const { showGuard, confirmNavigation, cancelNavigation, saveAndLeave } =
+ *     useNavigationGuard(isDirty, handleSave);
+ *
+ *   {showGuard && <ConfirmModal
+ *     onConfirm={confirmNavigation}
+ *     onCancel={cancelNavigation}
+ *     onSaveAndLeave={saveAndLeave}
+ *   />}
  */
-export function useNavigationGuard(isDirty: boolean) {
+export function useNavigationGuard(
+  isDirty: boolean,
+  onSave?: () => void | Promise<void>
+) {
   const [showGuard, setShowGuard] = useState(false);
+  const [saving, setSaving] = useState(false);
   // Stocke l'URL cible interceptée pour naviguer après confirmation
   const pendingUrl = useRef<string | null>(null);
   // Référence stable pour éviter les closures périmées
@@ -60,12 +70,10 @@ export function useNavigationGuard(isDirty: boolean) {
     };
   }, []); // intentionnellement vide — on utilise isDirtyRef
 
-  const confirmNavigation = () => {
-    setShowGuard(false);
+  const doNavigate = () => {
     const target = pendingUrl.current;
     pendingUrl.current = null;
     if (target && target !== "__back__") {
-      // Naviguer sans guard (isDirty sera false après handleCancel/handleSave)
       history.pushState(null, "", target);
       window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
     } else if (target === "__back__") {
@@ -73,10 +81,30 @@ export function useNavigationGuard(isDirty: boolean) {
     }
   };
 
+  const confirmNavigation = () => {
+    setShowGuard(false);
+    doNavigate();
+  };
+
   const cancelNavigation = () => {
     setShowGuard(false);
     pendingUrl.current = null;
   };
 
-  return { showGuard, confirmNavigation, cancelNavigation };
+  const saveAndLeave = async () => {
+    if (!onSave) {
+      confirmNavigation();
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave();
+    } finally {
+      setSaving(false);
+    }
+    setShowGuard(false);
+    doNavigate();
+  };
+
+  return { showGuard, confirmNavigation, cancelNavigation, saveAndLeave, saving };
 }

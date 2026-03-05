@@ -263,7 +263,7 @@ export default function Organisme() {
 
   const inputClass = "w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all";
 
-  const { showGuard, confirmNavigation, cancelNavigation } = useNavigationGuard(isDirty);
+  const { showGuard, confirmNavigation, cancelNavigation, saveAndLeave, saving: guardSaving } = useNavigationGuard(isDirty, handleSave);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -284,16 +284,29 @@ export default function Organisme() {
                 </p>
               </div>
             </div>
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" size="sm" onClick={cancelNavigation}>
+            <div className="flex flex-col sm:flex-row gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={cancelNavigation} disabled={guardSaving}>
                 Annuler
               </Button>
               <Button
                 size="sm"
                 onClick={() => { handleCancel(); confirmNavigation(); }}
+                disabled={guardSaving}
                 style={{ backgroundColor: "oklch(0.45 0.20 25)", color: "white" }}
               >
                 Continuer sans sauvegarder
+              </Button>
+              <Button
+                size="sm"
+                onClick={saveAndLeave}
+                disabled={guardSaving}
+                style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+              >
+                {guardSaving ? (
+                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Sauvegarde...</>
+                ) : (
+                  <><Save className="w-3.5 h-3.5" /> Sauvegarder et quitter</>
+                )}
               </Button>
             </div>
           </div>
