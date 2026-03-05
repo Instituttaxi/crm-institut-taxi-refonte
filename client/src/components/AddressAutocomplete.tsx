@@ -93,8 +93,8 @@ export default function AddressAutocomplete({
       ville: props.city ?? "",
       departement: (props.postcode ?? "").slice(0, 2),
     });
-    // Spec 7 : afficher le label complet dans le champ input
-    onChange(props.label ?? "");
+    // Spec 7 : afficher uniquement numéro + rue (sans CP ni ville) dans le champ adresse
+    onChange(props.name ?? "");
     setSuggestions([]);
     setIsOpen(false);
     setActiveIndex(-1);
