@@ -75,6 +75,9 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const [showSessionPicker, setShowSessionPicker] = useState(false);
   const [inscriptionEnCours, setInscriptionEnCours] = useState<number | null>(null);
   const sessionsQuery = trpc.sessions.list.useQuery(undefined, { enabled: showSessionPicker });
+  // Détecter si ce prospect a déjà été converti en stagiaire
+  const stagiairesQuery = trpc.stagiaires.list.useQuery(undefined, { enabled: !!prospect?.id });
+  const dejaConverti = !!(stagiairesQuery.data?.find((s: any) => s.prospectId === prospect?.id));
   const utils = trpc.useUtils();
   const [showDocGenAfterInscription, setShowDocGenAfterInscription] = useState<{ stagiaireId: number; sessionId: number } | null>(null);
   const generateDoc = trpc.qualiopiDocs.generate.useMutation({
@@ -258,11 +261,16 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 
           {prospect.status !== "Inscrit" && prospect.status !== "Archivé" && (
             <Button
-              onClick={() => setShowSessionPicker(!showSessionPicker)}
+              onClick={() => !dejaConverti && setShowSessionPicker(!showSessionPicker)}
+              disabled={dejaConverti}
+              title={dejaConverti ? "Ce prospect a déjà été converti en stagiaire." : undefined}
               className="text-xs font-semibold gap-1.5 px-3 py-1.5 h-auto"
-              style={{ backgroundColor: "var(--color-success)", color: "white" }}
+              style={dejaConverti
+                ? { backgroundColor: "oklch(0.87 0 0)", color: "oklch(0.55 0 0)", cursor: "not-allowed" }
+                : { backgroundColor: "var(--color-success)", color: "white" }}
             >
-              <CalendarPlus className="w-3.5 h-3.5" /> Inscrire en session
+              <CalendarPlus className="w-3.5 h-3.5" />
+              {dejaConverti ? "Déjà converti en stagiaire" : "Inscrire en session"}
             </Button>
           )}
         </div>
