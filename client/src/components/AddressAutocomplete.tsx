@@ -79,12 +79,20 @@ export default function AddressAutocomplete({
         );
       }
 
+      const IDF = ["75","77","78","91","92","93","94","95"];
       const results: AddressSuggestion[] = features.map((f: any) => ({
         label: f.properties.label,
         postcode: f.properties.postcode ?? "",
         city: f.properties.city ?? "",
         street: f.properties.name ?? f.properties.label,
       }));
+      results.sort((a, b) => {
+        const aIDF = IDF.includes(a.postcode.slice(0, 2));
+        const bIDF = IDF.includes(b.postcode.slice(0, 2));
+        if (aIDF && !bIDF) return -1;
+        if (!aIDF && bIDF) return 1;
+        return 0;
+      });
       setSuggestions(results);
       setIsOpen(results.length > 0);
       setActiveIndex(-1);
