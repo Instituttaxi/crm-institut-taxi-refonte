@@ -820,8 +820,6 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
   const [selectedDocs, setSelectedDocs] = useState<string[]>(DOCUMENTS_PROSPECT.slice());
   const [includeFlyer, setIncludeFlyer] = useState(true);
   const [sending, setSending] = useState(false);
-  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
-  const createDossier = trpc.dossier.create.useMutation();
 
   const toggleDoc = (doc: string) => {
     setSelectedDocs(prev => prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]);
@@ -832,39 +830,23 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
     let body = `Bonjour ${prenom},\n\nSuite à notre échange, nous vous invitons à nous transmettre les documents nécessaires à votre inscription à la formation ${prospect.formation || 'Taxi/VTC'}.\n\n`;
     body += `Documents à fournir :\n`;
     selectedDocs.forEach(doc => { body += `• ${doc}\n`; });
-    body += `\nVous pouvez nous les transmettre via le lien ci-dessous ou en répondant directement à cet email.\n\n`;
+    body += `\nMerci de nous les transmettre en répondant directement à cet email.\n\n`;
     body += `Cordialement,\nInstitut Taxi`;
     return body;
   };
 
-  const handleSendDocuments = async () => {
+  const handleSendDocuments = () => {
     if (!prospect.email) {
       toast.error("Ce prospect n'a pas d'adresse email");
       return;
     }
     setSending(true);
     try {
-      // Create dossier with upload form
-      const result = await createDossier.mutateAsync({
-        prospectId: prospect.id,
-        formation: prospect.formation || undefined,
-        documentsRequis: selectedDocs,
-        message: buildInscriptionMail(),
-        flyerUrl: includeFlyer ? undefined : undefined,
-      });
-      const link = `${window.location.origin}/dossier/${result.token}`;
-      setGeneratedLink(link);
-
-      // Open mailto with the link included
-      const mailContent = buildInscriptionMail() + `\n📎 Lien pour déposer vos documents : ${link}`;
       const subject = encodeURIComponent(`Documents d'inscription - ${prospect.formation || 'Formation Taxi/VTC'} - Institut Taxi`);
-      const mailtoBody = encodeURIComponent(mailContent);
+      const mailtoBody = encodeURIComponent(buildInscriptionMail());
+      // replyTo non supporté par mailto — le prospect répond directement à l'adresse de l'expéditeur (admin)
       window.open(`mailto:${prospect.email}?subject=${subject}&body=${mailtoBody}`, "_blank");
-
-      await navigator.clipboard.writeText(link).catch(() => {});
-      toast.success("Formulaire créé et lien copié ! L'email s'ouvre dans votre client mail.");
-    } catch {
-      toast.error("Erreur lors de la création du formulaire");
+      toast.success("Votre client mail s'ouvre. Le prospect répondra directement à votre adresse.");
     } finally {
       setSending(false);
     }
@@ -879,7 +861,7 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
           </div>
           <div>
             <h4 className="text-sm font-bold text-foreground">Envoyer les documents d'inscription</h4>
-            <p className="text-xs text-muted-foreground">Le prospect recevra un formulaire pour uploader ses documents</p>
+            <p className="text-xs text-muted-foreground">Le prospect répond par email avec ses documents en pièce jointe</p>
           </div>
         </div>
 
@@ -947,31 +929,12 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
           <p className="text-xs text-center" style={{ color: "var(--color-danger)" }}>Ce prospect n'a pas d'email renseigné</p>
         )}
 
-        {/* Lien généré */}
-        {generatedLink && (
-          <div className="rounded-xl p-4 space-y-2" style={{ backgroundColor: "oklch(0.96 0.04 145)", border: "1px solid oklch(0.80 0.10 145)" }}>
-            <p className="text-xs font-semibold flex items-center gap-1.5" style={{ color: "oklch(0.35 0.15 145)" }}>
-              <CheckCircle className="w-3.5 h-3.5" /> Formulaire d'upload créé
-            </p>
-            <div className="flex items-center gap-2">
-              <input
-                type="text" readOnly value={generatedLink}
-                className="flex-1 text-xs px-2 py-1.5 rounded border bg-white truncate"
-                onClick={e => (e.target as HTMLInputElement).select()}
-              />
-              <button
-                onClick={() => { navigator.clipboard.writeText(generatedLink); toast.success("Lien copié !"); }}
-                className="text-xs font-medium px-2.5 py-1.5 rounded-lg text-white"
-                style={{ backgroundColor: "oklch(0.40 0.15 145)" }}
-              >
-                Copier
-              </button>
-            </div>
-            <p className="text-xs" style={{ color: "oklch(0.40 0.12 145)" }}>
-              Le prospect peut déposer ses documents via ce lien et vous les recevrez directement.
-            </p>
-          </div>
-        )}
+        {/* Info : réponse directe par email */}
+        <div className="rounded-xl p-3" style={{ backgroundColor: "oklch(0.96 0.04 240)", border: "1px solid oklch(0.85 0.06 240)" }}>
+          <p className="text-xs" style={{ color: "oklch(0.35 0.12 240)" }}>
+            Le prospect répond directement à votre email avec ses documents en pièce jointe.
+          </p>
+        </div>
       </div>
     </div>
   );
