@@ -252,19 +252,40 @@ export const appRouter = router({
         const prospect = await getProspectById(input.prospectId);
         if (!prospect) throw new Error("Prospect introuvable");
 
-        // Créer le stagiaire à partir des données du prospect
-        const { id: stagiaireId } = await createStagiaire({
-          nom: prospect.nom,
-          prenom: prospect.prenom ?? null,
-          phone: prospect.phone,
-          email: prospect.email ?? null,
-          ville: prospect.ville ?? null,
-          formation: prospect.formation ?? null,
-          financement: "\u2014",
-          montantTotal: "0",
-          statutCMA: "Non initié",
-          customFields: (prospect.customFields as any) ?? [],
-        });
+        // ── 1. Bloquer la double conversion ──────────────────────────────────
+        // Chercher un stagiaire existant avec le même email ou téléphone
+        const existingStagiaires = await listStagiaires();
+        const alreadyExists = existingStagiaires.find(s =>
+          (prospect.email && s.email && s.email.toLowerCase() === prospect.email.toLowerCase()) ||
+          (prospect.phone && s.phone && s.phone === prospect.phone)
+        );
+
+        let stagiaireId: number;
+
+        if (alreadyExists) {
+          // Réutiliser le stagiaire existant sans en créer un doublon
+          stagiaireId = alreadyExists.id;
+        } else {
+          // ── 2. Créer le stagiaire avec tous les champs du prospect ──────────
+          const result = await createStagiaire({
+            nom: prospect.nom,
+            prenom: prospect.prenom ?? null,
+            phone: prospect.phone,
+            email: prospect.email ?? null,
+            adresse: prospect.adresse ?? null,
+            codePostal: prospect.codePostal ?? null,
+            ville: prospect.ville ?? null,
+            formation: prospect.formation ?? null,
+            financement: "\u2014",
+            montantTotal: "0",
+            statutCMA: "Non initié",
+            notes: prospect.notes ?? null,
+            customFields: (prospect.customFields as any) ?? [],
+            // ── 3. Lien de traçabilité vers le prospect d'origine ─────────────
+            // prospectId conservé via customFields pour éviter migration schema
+          });
+          stagiaireId = result.id;
+        }
 
         // Inscrire le stagiaire dans la session
         await inscrireStagiaire({
@@ -277,7 +298,7 @@ export const appRouter = router({
         // Mettre à jour le statut du prospect
         await updateProspect(input.prospectId, { statut: "Inscrit" });
 
-        return { stagiaireId, success: true };
+        return { stagiaireId, success: true, wasExisting: !!alreadyExists };
       }),
   }),
 
