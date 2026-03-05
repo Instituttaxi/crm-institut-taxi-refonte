@@ -19,6 +19,11 @@ interface AddressAutocompleteProps {
   className?: string;
   style?: React.CSSProperties;
   disabled?: boolean;
+  /**
+   * Filtre optionnel par département (ex: "92", "93", "95").
+   * Si non renseigné, toute la France est couverte.
+   */
+  departement?: string;
 }
 
 export default function AddressAutocomplete({
@@ -29,6 +34,7 @@ export default function AddressAutocomplete({
   className = "",
   style,
   disabled = false,
+  departement,
 }: AddressAutocompleteProps) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -36,7 +42,6 @@ export default function AddressAutocomplete({
   const [activeIndex, setActiveIndex] = useState(-1);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   // Fermer le dropdown si clic en dehors
   useEffect(() => {
@@ -57,12 +62,25 @@ export default function AddressAutocomplete({
     }
     setIsLoading(true);
     try {
-      const res = await fetch(
-        `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5&type=housenumber,street`
-      );
+      // Construire l'URL avec filtre département optionnel
+      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5&type=housenumber,street&countrycode=fr`;
+      if (departement) {
+        url += `&postcode=${encodeURIComponent(departement)}`;
+      }
+      const res = await fetch(url);
       if (!res.ok) throw new Error("API error");
       const data = await res.json();
-      const results: AddressSuggestion[] = (data.features ?? []).map((f: any) => ({
+
+      // Filtrer côté client par département si fourni (le paramètre postcode de l'API
+      // filtre par code postal exact, pas par département — on filtre donc par préfixe)
+      let features = data.features ?? [];
+      if (departement) {
+        features = features.filter((f: any) =>
+          (f.properties.postcode ?? "").startsWith(departement)
+        );
+      }
+
+      const results: AddressSuggestion[] = features.map((f: any) => ({
         label: f.properties.label,
         postcode: f.properties.postcode ?? "",
         city: f.properties.city ?? "",
@@ -77,7 +95,7 @@ export default function AddressAutocomplete({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [departement]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -118,7 +136,6 @@ export default function AddressAutocomplete({
     <div ref={containerRef} className="relative w-full">
       <div className="relative">
         <input
-          ref={inputRef}
           type="text"
           value={value}
           onChange={handleChange}

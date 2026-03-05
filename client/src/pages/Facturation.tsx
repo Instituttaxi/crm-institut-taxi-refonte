@@ -78,6 +78,10 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
       const s = stagiaires.find(st => st.id === sid);
       if (s) setNomClient(`${s.prenom ?? ""} ${s.nom}`.trim());
       if (s?.email) setEmailClient(s.email);
+      // Préremplir l'adresse depuis le stagiaire
+      if (s?.adresse) setAdresseClient(
+        [s.adresse, s.codePostal, s.ville].filter(Boolean).join(", ")
+      );
     }
   };
 
