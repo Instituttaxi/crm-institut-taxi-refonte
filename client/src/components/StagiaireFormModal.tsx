@@ -3,6 +3,7 @@ import { X, User, Phone, Mail, MapPin, CreditCard, BookOpen, FileCheck, Euro, Ch
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { getFormationsForType } from "@shared/formations";
+import AddressAutocomplete from "./AddressAutocomplete";
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
@@ -409,19 +410,18 @@ export default function StagiaireFormModal({
                 </div>
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-foreground mb-1">Adresse</label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={form.adresse}
-                      onChange={e => set("adresse", e.target.value)}
-                      placeholder="12 rue de la Paix"
-                      className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                      style={{ borderColor: "var(--border)" }}
-                      onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
-                      onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
-                    />
-                  </div>
+                  <AddressAutocomplete
+                    value={form.adresse}
+                    onChange={v => set("adresse", v)}
+                    onSelect={({ adresse, codePostal, ville }) => {
+                      set("adresse", adresse);
+                      set("codePostal", codePostal);
+                      set("ville", ville);
+                    }}
+                    placeholder="12 rue de la Paix"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Code postal</label>

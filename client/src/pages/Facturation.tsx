@@ -5,6 +5,7 @@ import {
   TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro
 } from "lucide-react";
 import { toast } from "sonner";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -151,10 +152,12 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
                 className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                 style={{ borderColor: "var(--border)" }}
               />
-              <input
-                type="text" placeholder="Adresse" value={adresseClient}
-                onChange={e => setAdresseClient(e.target.value)}
-                className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+              <AddressAutocomplete
+                value={adresseClient}
+                onChange={v => setAdresseClient(v)}
+                onSelect={({ adresse }) => setAdresseClient(adresse)}
+                placeholder="Adresse"
+                className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none w-full"
                 style={{ borderColor: "var(--border)" }}
               />
             </div>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
 
 type FileUploadType = "logo" | "tampon" | "signature";
 
@@ -448,9 +449,14 @@ export default function Organisme() {
                 <label className="block text-xs font-medium text-muted-foreground mb-1">
                   <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> Adresse</span>
                 </label>
-                <input
+                <AddressAutocomplete
                   value={form.adresse}
-                  onChange={(e) => handleChange("adresse", e.target.value)}
+                  onChange={v => handleChange("adresse", v)}
+                  onSelect={({ adresse, codePostal, ville }) => {
+                    handleChange("adresse", adresse);
+                    handleChange("codePostal", codePostal);
+                    handleChange("ville", ville);
+                  }}
                   placeholder="Ex : 12 rue de la Formation"
                   className={inputClass}
                   style={{ borderColor: "var(--border)" }}

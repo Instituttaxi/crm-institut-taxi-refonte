@@ -3,6 +3,7 @@ import { X, User, Phone, Mail, MapPin, Tag, Briefcase, BookOpen, AlertTriangle, 
 import { toast } from "sonner";
 import type { Prospect } from "./ProspectSlideOver";
 import CityAutocomplete from "./CityAutocomplete";
+import AddressAutocomplete from "./AddressAutocomplete";
 import { FORMATIONS_ALL as FORMATIONS } from "@shared/formations";
 
 const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
@@ -198,15 +199,17 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
                 </div>
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-foreground mb-1">Adresse</label>
-                  <input
-                    type="text"
+                  <AddressAutocomplete
                     value={form.adresse}
-                    onChange={e => set("adresse", e.target.value)}
+                    onChange={v => set("adresse", v)}
+                    onSelect={({ adresse, codePostal, ville }) => {
+                      set("adresse", adresse);
+                      set("codePostal", codePostal);
+                      set("ville", ville);
+                    }}
                     placeholder="12 rue de la Paix"
                     className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none transition-colors"
                     style={{ borderColor: "var(--border)" }}
-                    onFocus={e => e.currentTarget.style.borderColor = "var(--brand-navy)"}
-                    onBlur={e => e.currentTarget.style.borderColor = "var(--border)"}
                   />
                 </div>
                 <div>
