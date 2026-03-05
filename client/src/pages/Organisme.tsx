@@ -157,11 +157,11 @@ export default function Organisme() {
     numeroCertificat: "",
   });
   // isDirty : true si l'utilisateur a modifié le form sans encore sauvegarder
-  const isDirty = useRef(false);
+  const [isDirty, setIsDirty] = useState(false);
 
   // Sync form with loaded data — ne pas écraser les modifications en cours
   useEffect(() => {
-    if (orgData && !isDirty.current) {
+    if (orgData && !isDirty) {
       setForm({
         nom: orgData.nom ?? "",
         siret: orgData.siret ?? "",
@@ -187,8 +187,35 @@ export default function Organisme() {
   }, [orgData]);
 
   const handleChange = (field: string, value: string | boolean) => {
-    isDirty.current = true;
+    setIsDirty(true);
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleCancel = () => {
+    if (orgData) {
+      setForm({
+        nom: orgData.nom ?? "",
+        siret: orgData.siret ?? "",
+        nda: orgData.nda ?? "",
+        agrementPrefectoral: (orgData as any).agrementPrefectoral ?? "",
+        adresse: orgData.adresse ?? "",
+        codePostal: orgData.codePostal ?? "",
+        ville: orgData.ville ?? "",
+        telephone: orgData.telephone ?? "",
+        email: orgData.email ?? "",
+        siteWeb: orgData.siteWeb ?? "",
+        tvaIntracommunautaire: orgData.tvaIntracommunautaire ?? "",
+        iban: orgData.iban ?? "",
+        bic: orgData.bic ?? "",
+        mentionsLegales: orgData.mentionsLegales ?? "",
+        qualiopiActif: (orgData as any).qualiopiActif ?? false,
+        organismeCertificateur: (orgData as any).organismeCertificateur ?? "",
+        dateCertification: (orgData as any).dateCertification ?? "",
+        dateValiditeCertification: (orgData as any).dateValiditeCertification ?? "",
+        numeroCertificat: (orgData as any).numeroCertificat ?? "",
+      });
+    }
+    setIsDirty(false);
   };
 
   const handleSave = () => {
@@ -198,7 +225,7 @@ export default function Organisme() {
       ...(orgData ?? {}),
       ...form,
     };
-    isDirty.current = false;
+    setIsDirty(false);
     updateMutation.mutate(merged as any);
   };
 
@@ -248,19 +275,44 @@ export default function Organisme() {
             <p className="text-xs text-muted-foreground">Informations administratives, certification et identité visuelle</p>
           </div>
         </div>
-        <Button
-          onClick={handleSave}
-          disabled={updateMutation.isPending}
-          className="gap-2 text-sm"
-          style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
-        >
-          {updateMutation.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
+        <div className="flex items-center gap-2">
+          {isDirty && (
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+              style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.17 70)" }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+              Modifications non sauvegardées
+            </span>
           )}
-          Enregistrer les modifications
-        </Button>
+          {isDirty && (
+            <Button
+              variant="outline"
+              onClick={handleCancel}
+              disabled={updateMutation.isPending}
+              className="gap-2 text-sm"
+            >
+              Annuler
+            </Button>
+          )}
+          <Button
+            onClick={handleSave}
+            disabled={updateMutation.isPending}
+            className="gap-2 text-sm transition-colors"
+            style={{
+              backgroundColor: isDirty ? "oklch(0.60 0.17 55)" : "var(--brand-navy)",
+              color: "white",
+            }}
+          >
+            {updateMutation.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            Enregistrer
+            {isDirty && <span className="w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse" />}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
