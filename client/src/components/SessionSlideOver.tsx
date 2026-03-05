@@ -72,6 +72,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [selectedCreneau, setSelectedCreneau] = useState<string>("");
   // Desktop table state
   const [tableSearch, setTableSearch] = useState("");
+  const [filterFormation, setFilterFormation] = useState("Tous");
+  const [filterFormule, setFilterFormule] = useState("Tous");
+  const [filterCMA, setFilterCMA] = useState("Tous");
+  const [filterPaiement, setFilterPaiement] = useState("Tous");
+  const [filterTheorie, setFilterTheorie] = useState("Tous");
   const [sortCol, setSortCol] = useState<string>("nom");
   const [sortAsc, setSortAsc] = useState(true);
   const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
@@ -192,10 +197,32 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
     const q = tableSearch.toLowerCase();
     let filtered = rows;
     if (q) {
-      filtered = rows.filter(({ stagiaire }) =>
+      filtered = filtered.filter(({ stagiaire }) =>
         `${stagiaire.prenom ?? ""} ${stagiaire.nom}`.toLowerCase().includes(q) ||
         (stagiaire.formation ?? "").toLowerCase().includes(q)
       );
+    }
+    if (filterFormation !== "Tous") {
+      filtered = filtered.filter(({ stagiaire }) => (stagiaire.formation ?? "") === filterFormation);
+    }
+    if (filterFormule !== "Tous") {
+      filtered = filtered.filter(({ inscription }) => (inscription.creneau ?? "jour") === filterFormule);
+    }
+    if (filterCMA !== "Tous") {
+      filtered = filtered.filter(({ stagiaire }) => (stagiaire.statutCMA ?? "Non initié") === filterCMA);
+    }
+    if (filterPaiement !== "Tous") {
+      filtered = filtered.filter(({ stagiaire }) => {
+        const p = Number((stagiaire as any).montantPaye ?? 0);
+        const t = Number(stagiaire.montantTotal ?? 0);
+        if (filterPaiement === "Non payé") return p <= 0;
+        if (filterPaiement === "En cours") return p > 0 && p < t;
+        if (filterPaiement === "Payé") return p >= t;
+        return true;
+      });
+    }
+    if (filterTheorie !== "Tous") {
+      filtered = filtered.filter(({ stagiaire }) => ((stagiaire as any).statutExamenTheorique ?? "en_attente") === filterTheorie);
     }
     return [...filtered].sort((a, b) => {
       let va = "";
@@ -652,23 +679,69 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                   </div>
                 )}
 
-                {/* ─── DESKTOP TABLE ─────────────────────────────────────── */}
+                {/* DESKTOP TABLE */}
                 <div className="hidden lg:block">
-                  {/* Search bar */}
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="relative flex-1">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                      <input
-                        value={tableSearch}
-                        onChange={e => setTableSearch(e.target.value)}
-                        placeholder="Rechercher un stagiaire..."
-                        className="w-full pl-9 pr-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
-                        style={{ borderColor: "var(--border)" }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Table */}
+                  {/* Search + filter bar */}
+                  {(() => {
+                    const isInit = session.typeSession === "initiale";
+                    const formations = ["Tous", "Taxi 75", "Taxi 93", "VTC", "Passerelle Taxi 75", "Passerelle Taxi 93", "Passerelle VTC", "Continue Taxi", "Continue VTC", "Mobilité Taxi 75", "Mobilité Taxi 93"];
+                    const formules = [{ v: "Tous", l: "Tous" }, { v: "jour", l: "Jour" }, { v: "soir", l: "Soir" }, { v: "weekend", l: "Week-end" }, { v: "repassage", l: "Repassage" }];
+                    const cmaOpts = ["Tous", "Non initié", "En attente", "En cours", "Validé CMA", "Payé traitement", "Dossier complexe"];
+                    const paiOpts = ["Tous", "Non payé", "En cours", "Payé"];
+                    const theorieOpts = [{ v: "Tous", l: "Tous" }, { v: "en_attente", l: "En attente" }, { v: "reussi", l: "Réussi" }, { v: "echoue", l: "Échoué" }];
+                    const selCls = "px-2.5 py-1.5 rounded-lg text-xs border outline-none bg-background text-foreground cursor-pointer";
+                    const hasActiveFilters = filterFormation !== "Tous" || filterFormule !== "Tous" || filterCMA !== "Tous" || filterPaiement !== "Tous" || filterTheorie !== "Tous";
+                    return (
+                      <div className="space-y-2 mb-3">
+                        <div className="flex items-center gap-2">
+                          <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                            <input
+                              value={tableSearch}
+                              onChange={e => setTableSearch(e.target.value)}
+                              placeholder="Rechercher un stagiaire…"
+                              className="w-full pl-9 pr-3 py-1.5 rounded-lg text-sm border outline-none bg-background text-foreground"
+                              style={{ borderColor: "var(--border)" }}
+                            />
+                          </div>
+                          {hasActiveFilters && (
+                            <button
+                              onClick={() => { setFilterFormation("Tous"); setFilterFormule("Tous"); setFilterCMA("Tous"); setFilterPaiement("Tous"); setFilterTheorie("Tous"); }}
+                              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors"
+                              style={{ borderColor: "var(--color-danger)", color: "var(--color-danger)", backgroundColor: "oklch(0.97 0.03 25)" }}
+                            >
+                              Réinit.
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {isInit && (
+                            <select value={filterFormation} onChange={e => setFilterFormation(e.target.value)} className={selCls} style={{ borderColor: filterFormation !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterFormation !== "Tous" ? 600 : 400 }}>
+                              {formations.map(f => <option key={f} value={f}>{f === "Tous" ? "Formation" : f}</option>)}
+                            </select>
+                          )}
+                          {isInit && (
+                            <select value={filterFormule} onChange={e => setFilterFormule(e.target.value)} className={selCls} style={{ borderColor: filterFormule !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterFormule !== "Tous" ? 600 : 400 }}>
+                              {formules.map(f => <option key={f.v} value={f.v}>{f.v === "Tous" ? "Formule" : f.l}</option>)}
+                            </select>
+                          )}
+                          {isInit && (
+                            <select value={filterCMA} onChange={e => setFilterCMA(e.target.value)} className={selCls} style={{ borderColor: filterCMA !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterCMA !== "Tous" ? 600 : 400 }}>
+                              {cmaOpts.map(c => <option key={c} value={c}>{c === "Tous" ? "CMA" : c}</option>)}
+                            </select>
+                          )}
+                          <select value={filterPaiement} onChange={e => setFilterPaiement(e.target.value)} className={selCls} style={{ borderColor: filterPaiement !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterPaiement !== "Tous" ? 600 : 400 }}>
+                            {paiOpts.map(p => <option key={p} value={p}>{p === "Tous" ? "Paiement" : p}</option>)}
+                          </select>
+                          {isInit && (
+                            <select value={filterTheorie} onChange={e => setFilterTheorie(e.target.value)} className={selCls} style={{ borderColor: filterTheorie !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterTheorie !== "Tous" ? 600 : 400 }}>
+                              {theorieOpts.map(t => <option key={t.v} value={t.v}>{t.v === "Tous" ? "Théorie" : t.l}</option>)}
+                            </select>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}                 {/* Table */}
                   {(() => {
                     const rows = sortAndFilter(getTabInscrits());
                     if (rows.length === 0) {
