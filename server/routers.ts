@@ -434,6 +434,12 @@ export const appRouter = router({
         const s = await getStagiaireById(input.id);
         if (!s) return null;
         const paiements = await listPaiementsByStagiaire(s.id);
+        // Enrichir avec le nom du prospect d'origine si disponible
+        let prospectNom: string | null = null;
+        if (s.prospectId) {
+          const prospect = await getProspectById(s.prospectId);
+          if (prospect) prospectNom = `${prospect.prenom ?? ""} ${prospect.nom}`.trim();
+        }
         return {
           ...s,
           paiements: paiements.map(p => ({
@@ -443,6 +449,7 @@ export const appRouter = router({
             ref: p.ref ?? "",
           })),
           montantPaye: paiements.reduce((sum, p) => sum + Number(p.montant), 0),
+          prospectNom,
         };
       }),
   }),

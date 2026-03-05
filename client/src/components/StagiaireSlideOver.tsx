@@ -5,7 +5,7 @@ import {
   FileText, Download, Trash2
 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -37,6 +37,9 @@ export interface Stagiaire {
   customFields?: { key: string; label: string; value: string }[];
   documentsDossier?: Record<string, boolean> | null;
   notes?: string;
+  // Traçabilité prospect
+  prospectId?: number | null;
+  prospectNom?: string | null;
 }
 
 const cmaStatuts = [
@@ -271,6 +274,17 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         {/* ── INFOS ── */}
         {activeTab === "infos" && (
           <>
+            {/* Traçabilité prospect */}
+            {stagiaire.prospectId && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg border" style={{ borderColor: "oklch(0.88 0.06 240)", backgroundColor: "oklch(0.97 0.02 240)" }}>
+                <User className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "oklch(0.40 0.15 240)" }} />
+                <span className="text-xs text-muted-foreground">Converti depuis le prospect :</span>
+                <Link href={`/prospects/${stagiaire.prospectId}`} className="text-xs font-semibold hover:underline" style={{ color: "oklch(0.40 0.15 240)" }}>
+                  {stagiaire.prospectNom || `#${stagiaire.prospectId}`}
+                </Link>
+              </div>
+            )}
+
             <div className="bg-muted/40 rounded-xl p-4 space-y-2.5">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Coordonnées</h4>
               {[
