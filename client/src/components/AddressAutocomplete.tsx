@@ -13,8 +13,8 @@ interface AddressAutocompleteProps {
   value: string;
   /** Appelé quand l'utilisateur tape dans le champ */
   onChange: (value: string) => void;
-  /** Appelé quand une suggestion est sélectionnée — remplit adresse, codePostal, ville */
-  onSelect: (address: { adresse: string; codePostal: string; ville: string }) => void;
+  /** Appelé quand une suggestion est sélectionnée — remplit adresse, codePostal, ville, departement */
+  onSelect: (address: { adresse: string; codePostal: string; ville: string; departement: string }) => void;
   placeholder?: string;
   className?: string;
   style?: React.CSSProperties;
@@ -108,6 +108,7 @@ export default function AddressAutocomplete({
       adresse: suggestion.street,
       codePostal: suggestion.postcode,
       ville: suggestion.city,
+      departement: suggestion.postcode.slice(0, 2),
     });
     onChange(suggestion.street);
     setSuggestions([]);
