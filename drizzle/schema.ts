@@ -78,6 +78,8 @@ export const stagiaires = mysqlTable("stagiaires", {
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
   documentsDossier: json("documentsDossier").$type<Record<string, boolean>>(),
+  // Traçabilité prospect d'origine
+  prospectId: int("prospectId").references(() => prospects.id, { onDelete: "set null" }),
   archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

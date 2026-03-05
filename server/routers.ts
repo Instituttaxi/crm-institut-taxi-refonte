@@ -282,7 +282,7 @@ export const appRouter = router({
             notes: prospect.notes ?? null,
             customFields: (prospect.customFields as any) ?? [],
             // ── 3. Lien de traçabilité vers le prospect d'origine ─────────────
-            // prospectId conservé via customFields pour éviter migration schema
+            prospectId: prospect.id,
           });
           stagiaireId = result.id;
         }
