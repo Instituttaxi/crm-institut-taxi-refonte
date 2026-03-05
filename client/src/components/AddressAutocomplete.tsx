@@ -94,8 +94,8 @@ export default function AddressAutocomplete({
         if (!aIDF && bIDF) return 1;
         return 0;
       });
-      // Garder uniquement les 5 premiers après tri IDF
-      setSuggestions(results.slice(0, 5));
+      // Garder les 10 premiers après tri IDF
+      setSuggestions(results.slice(0, 10));
       setIsOpen(results.length > 0);
       setActiveIndex(-1);
     } catch {
