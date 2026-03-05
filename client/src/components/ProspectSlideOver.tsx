@@ -814,13 +814,15 @@ function RelanceTab({ prospect }: { prospect: Prospect }) {
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ONGLET DOCUMENTS D'INSCRIPTION (Case 2)
-// Envoi des documents d'inscription avec formulaire upload pour le prospect
 // ═══════════════════════════════════════════════════════════════════════════════
 function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
   const [selectedDocs, setSelectedDocs] = useState<string[]>(DOCUMENTS_PROSPECT.slice());
   const [includeFlyer, setIncludeFlyer] = useState(true);
   const [sending, setSending] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const envoyerMutation = trpc.prospects.envoyerDocumentsInscription.useMutation();
+  const addRelanceMutation = trpc.prospects.addRelance.useMutation();
+  const utils = trpc.useUtils();
 
   const toggleDoc = (doc: string) => {
     setSelectedDocs(prev => prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]);
@@ -836,11 +838,8 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
     return body;
   };
 
-  const handleSendDocuments = async () => {
-    if (!prospect.email) {
-      toast.error("Ce prospect n'a pas d'adresse email");
-      return;
-    }
+  const handleConfirmSend = async () => {
+    if (!prospect.email) return;
     setSending(true);
     try {
       await envoyerMutation.mutateAsync({
@@ -849,7 +848,17 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
         formation: prospect.formation || undefined,
         documentsRequis: selectedDocs,
       });
-      toast.success("Email envoyé ! Le prospect répondra directement à votre adresse admin.");
+      // Enregistrer dans l'historique du prospect
+      await addRelanceMutation.mutateAsync({
+        prospectId: prospect.id,
+        type: "email",
+        motif: "documents_manquants",
+        notes: `Documents d'inscription envoyés (${selectedDocs.join(", ")})`,
+        resultat: "envoye",
+      });
+      utils.prospects.listRelances.invalidate({ prospectId: prospect.id });
+      setShowPreview(false);
+      toast.success("Email envoyé et historique enregistré !");
     } catch {
       toast.error("Erreur lors de l'envoi de l'email");
     } finally {
@@ -857,7 +866,10 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
     }
   };
 
+  const subject = `Documents d'inscription - ${prospect.formation || 'Formation Taxi/VTC'} - Institut Taxi`;
+
   return (
+    <>
     <div className="space-y-4">
       <div className="bg-muted/40 rounded-xl p-4 space-y-4">
         <div className="flex items-center gap-2">
@@ -907,28 +919,18 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
           </label>
         </div>
 
-        {/* Aperçu du mail */}
-        <div className="bg-card rounded-lg p-3 border border-border">
-          <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5" style={{ color: "oklch(0.40 0.15 145)" }} /> Aperçu du mail
-          </p>
-          <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-sans leading-relaxed bg-muted/40 rounded-lg p-3 max-h-48 overflow-y-auto">
-            {buildPreviewMail()}
-          </pre>
-        </div>
-
-        {/* Bouton envoyer */}
+        {/* Bouton prévisualiser */}
         <button
-          onClick={handleSendDocuments}
-          disabled={sending || selectedDocs.length === 0}
+          onClick={() => {
+            if (!prospect.email) { toast.error("Ce prospect n'a pas d'adresse email"); return; }
+            if (selectedDocs.length === 0) { toast.error("Sélectionnez au moins un document"); return; }
+            setShowPreview(true);
+          }}
+          disabled={selectedDocs.length === 0}
           className="w-full py-2.5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all"
-          style={{ backgroundColor: "oklch(0.40 0.15 145)", color: "white", opacity: (sending || selectedDocs.length === 0) ? 0.7 : 1 }}
+          style={{ backgroundColor: "oklch(0.40 0.15 145)", color: "white", opacity: selectedDocs.length === 0 ? 0.7 : 1 }}
         >
-          {sending ? (
-            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          ) : (
-            <><Upload className="w-4 h-4" /> Envoyer les documents d'inscription</>
-          )}
+          <Mail className="w-4 h-4" /> Prévisualiser et envoyer
         </button>
         {!prospect.email && (
           <p className="text-xs text-center" style={{ color: "var(--color-danger)" }}>Ce prospect n'a pas d'email renseigné</p>
@@ -942,6 +944,95 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
         </div>
       </div>
     </div>
+
+    {/* Modale de prévisualisation */}
+    {showPreview && (
+      <div
+        className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+        style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+        onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}
+      >
+        <div className="bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4" style={{ color: "oklch(0.40 0.15 145)" }} />
+              <h3 className="text-sm font-bold text-foreground">Prévisualisation de l'email</h3>
+            </div>
+            <button onClick={() => setShowPreview(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Corps */}
+          <div className="px-5 py-4 space-y-4">
+            {/* Destinataire */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Destinataire</p>
+              <p className="text-sm text-foreground font-medium">{prospect.name} &lt;{prospect.email}&gt;</p>
+            </div>
+
+            {/* Objet */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Objet</p>
+              <p className="text-sm text-foreground bg-muted/40 rounded-lg px-3 py-2">{subject}</p>
+            </div>
+
+            {/* Documents inclus */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Documents demandés ({selectedDocs.length})</p>
+              <ul className="bg-muted/40 rounded-lg px-3 py-2 space-y-1">
+                {selectedDocs.map(doc => (
+                  <li key={doc} className="text-sm text-foreground flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: "oklch(0.40 0.15 145)" }} />
+                    {doc}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Flyer */}
+            {includeFlyer && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
+                <Paperclip className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Flyer de la session joint</span>
+              </div>
+            )}
+
+            {/* Contenu du message */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Contenu du message</p>
+              <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-sans leading-relaxed bg-muted/40 rounded-lg p-3 max-h-48 overflow-y-auto">
+                {buildPreviewMail()}
+              </pre>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center gap-3 px-5 py-4 border-t border-border">
+            <button
+              onClick={() => setShowPreview(false)}
+              className="flex-1 py-2.5 text-sm font-semibold rounded-xl border border-border hover:bg-muted/60 transition-colors text-foreground"
+            >
+              Modifier
+            </button>
+            <button
+              onClick={handleConfirmSend}
+              disabled={sending}
+              className="flex-1 py-2.5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all"
+              style={{ backgroundColor: "oklch(0.40 0.15 145)", color: "white", opacity: sending ? 0.7 : 1 }}
+            >
+              {sending ? (
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <><Send className="w-4 h-4" /> Envoyer</>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
