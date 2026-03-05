@@ -24,6 +24,11 @@ interface AddressAutocompleteProps {
    * Si non renseigné, toute la France est couverte.
    */
   departement?: string;
+  /**
+   * Département de l'organisme (ex: "92") pour tri prioritaire.
+   * Les adresses de ce département apparaissent en premier.
+   */
+  orgDepartement?: string;
 }
 
 export default function AddressAutocomplete({
@@ -35,6 +40,7 @@ export default function AddressAutocomplete({
   style,
   disabled = false,
   departement,
+  orgDepartement,
 }: AddressAutocompleteProps) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -87,13 +93,14 @@ export default function AddressAutocomplete({
         city: f.properties.city ?? "",
         street: f.properties.name ?? f.properties.label,
       }));
-      results.sort((a, b) => {
-        const aIDF = IDF.includes(a.postcode.slice(0, 2));
-        const bIDF = IDF.includes(b.postcode.slice(0, 2));
-        if (aIDF && !bIDF) return -1;
-        if (!aIDF && bIDF) return 1;
-        return 0;
-      });
+      // Tri à 3 niveaux : département organisme (1) > IDF (2) > reste France (3)
+      const getPriority = (postcode: string): number => {
+        const dep = postcode.slice(0, 2);
+        if (orgDepartement && dep === orgDepartement) return 1;
+        if (IDF.includes(dep)) return 2;
+        return 3;
+      };
+      results.sort((a, b) => getPriority(a.postcode) - getPriority(b.postcode));
       // Garder les 10 premiers après tri IDF
       setSuggestions(results.slice(0, 10));
       setIsOpen(results.length > 0);
