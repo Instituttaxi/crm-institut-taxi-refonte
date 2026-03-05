@@ -1,13 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { MapPin, Loader2 } from "lucide-react";
 
-interface AddressSuggestion {
-  label: string;
-  postcode: string;
-  city: string;
-  street: string;
-}
-
 interface AddressAutocompleteProps {
   /** Valeur actuelle du champ adresse */
   value: string;
@@ -19,15 +12,9 @@ interface AddressAutocompleteProps {
   className?: string;
   style?: React.CSSProperties;
   disabled?: boolean;
-  /**
-   * Filtre optionnel par département (ex: "92", "93", "95").
-   * Si non renseigné, toute la France est couverte.
-   */
+  /** @deprecated non utilisé — conservé pour compatibilité ascendante */
   departement?: string;
-  /**
-   * Département de l'organisme (ex: "92") pour tri prioritaire.
-   * Les adresses de ce département apparaissent en premier.
-   */
+  /** @deprecated non utilisé — conservé pour compatibilité ascendante */
   orgDepartement?: string;
 }
 
@@ -39,14 +26,13 @@ export default function AddressAutocomplete({
   className = "",
   style,
   disabled = false,
-  departement,
-  orgDepartement,
 }: AddressAutocompleteProps) {
-  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastQueryRef = useRef<string>("");
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Fermer le dropdown si clic en dehors
@@ -61,56 +47,26 @@ export default function AddressAutocomplete({
   }, []);
 
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < 3) {
+    // Spec 2 : seuil minimum 4 caractères
+    if (query.trim().length < 4) {
       setSuggestions([]);
       setIsOpen(false);
       return;
     }
-    // Nettoyer la requête : supprimer numéro et mots génériques pour améliorer la pertinence API
-    const cleanQuery = query
-      .replace(/^\d+\s*/, "")                             // supprimer numéro de rue en début
-      .replace(/\b(rue|avenue|av|boulevard|bd|impasse|imp|chemin|allée|allee|passage|place|voie)\b/gi, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    const apiQuery = cleanQuery.length >= 3 ? cleanQuery : query;
+    // Spec 4 : éviter les recherches identiques
+    if (query === lastQueryRef.current) return;
+    lastQueryRef.current = query;
+
     setIsLoading(true);
     try {
-      // On demande 15 résultats pour avoir assez de candidats IDF après tri
-      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(apiQuery)}&limit=15`;
-      // Pas de filtre postcode par département ici (filtre côté client ci-dessous)
+      // Spec 1 : URL avec lat/lon Paris pour prioriser les résultats proches d'IDF
+      const url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=8&autocomplete=1&type=housenumber&lat=48.8566&lon=2.3522`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("API error");
       const data = await res.json();
-
-      // Filtrer côté client par département si fourni (le paramètre postcode de l'API
-      // filtre par code postal exact, pas par département — on filtre donc par préfixe)
-      let features = data.features ?? [];
-      if (departement) {
-        features = features.filter((f: any) =>
-          (f.properties.postcode ?? "").startsWith(departement)
-        );
-      }
-
-      const IDF = ["75","77","78","91","92","93","94","95"];
-      const results: AddressSuggestion[] = features.map((f: any) => ({
-        // label = adresse complète (numéro + rue + ville + CP) — utilisé pour l'affichage
-        label: f.properties.label ?? "",
-        postcode: f.properties.postcode ?? "",
-        city: f.properties.city ?? "",
-        // street = numéro + nom de rue uniquement (sans ville/CP) — utilisé pour remplir le champ adresse
-        street: f.properties.name ?? f.properties.label ?? "",
-      }));
-      // Tri à 3 niveaux : département organisme (1) > IDF (2) > reste France (3)
-      const getPriority = (postcode: string): number => {
-        const dep = postcode.slice(0, 2);
-        if (orgDepartement && dep === orgDepartement) return 1;
-        if (IDF.includes(dep)) return 2;
-        return 3;
-      };
-      results.sort((a, b) => getPriority(a.postcode) - getPriority(b.postcode));
-      // Garder les 10 premiers après tri IDF
-      setSuggestions(results.slice(0, 10));
-      setIsOpen(results.length > 0);
+      const features = data.features ?? [];
+      setSuggestions(features);
+      setIsOpen(features.length > 0);
       setActiveIndex(-1);
     } catch {
       setSuggestions([]);
@@ -118,24 +74,27 @@ export default function AddressAutocomplete({
     } finally {
       setIsLoading(false);
     }
-  }, [departement, orgDepartement]);
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     onChange(val);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => fetchSuggestions(val), 300);
+    // Spec 3 : debounce 400ms
+    debounceRef.current = setTimeout(() => fetchSuggestions(val), 400);
   };
 
-  const handleSelect = (suggestion: AddressSuggestion) => {
+  const handleSelect = (feature: any) => {
+    const props = feature.properties;
+    // Spec 6 : onSelect avec properties
     onSelect({
-      adresse: suggestion.street,
-      codePostal: suggestion.postcode,
-      ville: suggestion.city,
-      departement: suggestion.postcode.slice(0, 2),
+      adresse: props.name ?? "",
+      codePostal: props.postcode ?? "",
+      ville: props.city ?? "",
+      departement: (props.postcode ?? "").slice(0, 2),
     });
-    // Afficher le label complet dans le champ après sélection
-    onChange(suggestion.street);
+    // Spec 7 : afficher le label complet dans le champ input
+    onChange(props.label ?? "");
     setSuggestions([]);
     setIsOpen(false);
     setActiveIndex(-1);
@@ -184,22 +143,22 @@ export default function AddressAutocomplete({
           className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg overflow-hidden"
           style={{ maxHeight: "280px", overflowY: "auto" }}
         >
-          {suggestions.map((s, i) => (
-            <button
-              key={i}
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); handleSelect(s); }}
-              className="w-full flex items-start gap-2 px-3 py-2.5 text-left hover:bg-muted/60 transition-colors"
-              style={i === activeIndex ? { backgroundColor: "oklch(0.94 0.02 255)" } : {}}
-            >
-              <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-muted-foreground" />
-              <div className="min-w-0">
-                {/* Afficher le label complet (numéro + rue + ville + CP) */}
-                <div className="text-sm font-medium text-foreground truncate">{s.label || s.street}</div>
-                <div className="text-xs text-muted-foreground">{s.postcode} {s.city} ({s.postcode.slice(0, 2)})</div>
-              </div>
-            </button>
-          ))}
+          {suggestions.map((feature, i) => {
+            const props = feature.properties;
+            return (
+              <button
+                key={i}
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); handleSelect(feature); }}
+                className="w-full flex items-start gap-2 px-3 py-2.5 text-left hover:bg-muted/60 transition-colors"
+                style={i === activeIndex ? { backgroundColor: "oklch(0.94 0.02 255)" } : {}}
+              >
+                <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-muted-foreground" />
+                {/* Spec 5 : afficher suggestion.properties.label */}
+                <span className="text-sm text-foreground truncate">{props.label ?? ""}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
