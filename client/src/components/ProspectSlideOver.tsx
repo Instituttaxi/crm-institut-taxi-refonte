@@ -5,6 +5,7 @@ import {
   Upload, History, Archive, Pencil
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -439,8 +440,23 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 // ONGLET INFORMATIONS
 // ═══════════════════════════════════════════════════════════════════════════════
 function InfosTab({ prospect, editMode, setEditMode, editPhone, setEditPhone, editEmail, setEditEmail, editAdresse, setEditAdresse, editCodePostal, setEditCodePostal, editVille, setEditVille, editSource, setEditSource, editCommercial, setEditCommercial, editFormation, setEditFormation, editPriorite, setEditPriorite, editNotes, setEditNotes, customFields, setCustomFields, showCustomFieldForm, setShowCustomFieldForm, newFieldLabel, setNewFieldLabel, newFieldValue, setNewFieldValue, handleSaveAll, handleAddCustomField, handleRemoveCustomField, updateMutation, inputCls, inputStyle }: any) {
+  // Chercher le stagiaire converti depuis ce prospect
+  const stagiaireQuery = trpc.stagiaires.list.useQuery(undefined, { enabled: !!prospect?.id });
+  const stagiaireConverti = stagiaireQuery.data?.find((s: any) => s.prospectId === prospect?.id);
+
   return (
     <>
+      {/* Traçabilité inverse : stagiaire converti */}
+      {stagiaireConverti && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg border" style={{ borderColor: "oklch(0.88 0.06 145)", backgroundColor: "oklch(0.97 0.02 145)" }}>
+          <UserCheck className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "oklch(0.40 0.15 145)" }} />
+          <span className="text-xs text-muted-foreground">Converti en stagiaire :</span>
+          <Link href={`/stagiaires/${stagiaireConverti.id}`} className="text-xs font-semibold hover:underline" style={{ color: "oklch(0.40 0.15 145)" }}>
+            {`${stagiaireConverti.prenom ?? ""} ${stagiaireConverti.nom}`.trim()}
+          </Link>
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Fiche prospect</h4>
         <button
