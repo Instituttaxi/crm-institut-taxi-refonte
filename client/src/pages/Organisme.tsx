@@ -156,10 +156,12 @@ export default function Organisme() {
     dateValiditeCertification: "",
     numeroCertificat: "",
   });
+  // isDirty : true si l'utilisateur a modifié le form sans encore sauvegarder
+  const isDirty = useRef(false);
 
-  // Sync form with loaded data
+  // Sync form with loaded data — ne pas écraser les modifications en cours
   useEffect(() => {
-    if (orgData) {
+    if (orgData && !isDirty.current) {
       setForm({
         nom: orgData.nom ?? "",
         siret: orgData.siret ?? "",
@@ -185,11 +187,19 @@ export default function Organisme() {
   }, [orgData]);
 
   const handleChange = (field: string, value: string | boolean) => {
+    isDirty.current = true;
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = () => {
-    updateMutation.mutate(form);
+    // Fusionner les données existantes avec les valeurs du form
+    // pour éviter d'écraser les champs non présents dans le form (logoUrl, tamponsUrl, signatureUrl)
+    const merged = {
+      ...(orgData ?? {}),
+      ...form,
+    };
+    isDirty.current = false;
+    updateMutation.mutate(merged as any);
   };
 
   const handleFileUpload = useCallback(async (type: FileUploadType, file: File) => {
