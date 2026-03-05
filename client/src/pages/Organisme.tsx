@@ -253,6 +253,9 @@ export default function Organisme() {
     updateMutation.mutate({ [fieldMap[type]]: "" } as any);
   }, [updateMutation]);
 
+  // Hook de navigation — DOIT être avant tout early return
+  const { showGuard, confirmNavigation, cancelNavigation, saveAndLeave, saving: guardSaving } = useNavigationGuard(isDirty, handleSave);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -262,8 +265,6 @@ export default function Organisme() {
   }
 
   const inputClass = "w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all";
-
-  const { showGuard, confirmNavigation, cancelNavigation, saveAndLeave, saving: guardSaving } = useNavigationGuard(isDirty, handleSave);
 
   return (
     <div className="space-y-6 animate-fade-in">
