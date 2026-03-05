@@ -3,6 +3,7 @@ import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
   FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
+  AlertTriangle, CreditCard, FolderOpen, Send,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -785,6 +786,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Priorité</th>
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                               </tr>
                             </thead>
@@ -800,6 +802,29 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 const isPresent = inscription.present;
                                 const statPres = inscription.statutPresence;
                                 const isRowPending = pendingRowId === inscription.id || pendingExamenStagId === stagiaire.id;
+
+                                // ── Priorité calculée ──────────────────────────────────────────
+                                const docsRow = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
+                                const docsManquants = DOCS_REQUIS_KEYS.filter(k => !docsRow?.[k]);
+                                const cmaStatutRow = stagiaire.statutCMA ?? "Non initié";
+                                const paiementEnRetard = reste > 0 && montantTotal > 0;
+                                const dossierIncomplet = docsManquants.length > 0;
+                                const cmaEnAttente = cmaStatutRow === "En attente" || cmaStatutRow === "Non initié";
+
+                                type Priorite = { label: string; color: string; bg: string; level: number };
+                                const priorite: Priorite = paiementEnRetard
+                                  ? { label: "Urgent", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.04 25)", level: 3 }
+                                  : dossierIncomplet
+                                  ? { label: "À traiter", color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)", level: 2 }
+                                  : cmaEnAttente
+                                  ? { label: "Suivi", color: "oklch(0.50 0.16 85)", bg: "oklch(0.97 0.04 85)", level: 1 }
+                                  : { label: "OK", color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)", level: 0 };
+
+                                // Alertes
+                                const alertes: string[] = [];
+                                if (paiementEnRetard) alertes.push(`Paiement en retard (${reste.toFixed(0)} € restant)`);
+                                if (dossierIncomplet) alertes.push(`Dossier incomplet (${docsManquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")})`);
+                                if (cmaStatutRow === "En attente") alertes.push("CMA à envoyer");
                                 return (
                                   <tr key={inscription.id}
                                     style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
@@ -969,6 +994,27 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         );
                                       })()}
                                     </td>
+                                    {/* Priorité */}
+                                    <td className="px-3 py-2">
+                                      <div className="flex items-center gap-1.5">
+                                        <span
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
+                                          style={{ backgroundColor: priorite.bg, color: priorite.color }}
+                                        >
+                                          {priorite.label === "Urgent" && <AlertTriangle className="w-2.5 h-2.5" />}
+                                          {priorite.label}
+                                        </span>
+                                        {alertes.length > 0 && (
+                                          <span
+                                            title={alertes.join("\n")}
+                                            className="cursor-help flex-shrink-0"
+                                            style={{ color: "oklch(0.50 0.17 70)" }}
+                                          >
+                                            <AlertTriangle className="w-3.5 h-3.5" />
+                                          </span>
+                                        )}
+                                      </div>
+                                    </td>
                                     {/* Actions */}
                                     <td className="px-3 py-2">
                                       <div className="flex items-center gap-1">
@@ -987,6 +1033,68 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
                                           <XCircle className="w-3 h-3" />
                                         </button>
+                                        {/* Quick actions */}
+                                        {paiementEnRetard && (
+                                          <button
+                                            title="Ajouter un paiement"
+                                            onClick={() => setSelectedStagiaire({
+                                              id: stagiaire.id,
+                                              initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
+                                              name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                              phone: stagiaire.phone ?? "",
+                                              email: stagiaire.email ?? "",
+                                              adresse: stagiaire.adresse ?? undefined,
+                                              codePostal: stagiaire.codePostal ?? undefined,
+                                              ville: stagiaire.ville ?? undefined,
+                                              financement: stagiaire.financement ?? "",
+                                              formations: 0,
+                                              inscrit: "",
+                                              numeroCMA: stagiaire.numeroCMA ?? undefined,
+                                              statutCMA: stagiaire.statutCMA ?? undefined,
+                                              montantTotal: montantTotal,
+                                              montantPaye: montantPaye,
+                                              notes: stagiaire.notes ?? undefined,
+                                            })}
+                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
+                                            style={{ backgroundColor: "oklch(0.97 0.04 25)", color: "oklch(0.45 0.20 25)" }}>
+                                            <CreditCard className="w-3 h-3" />
+                                          </button>
+                                        )}
+                                        {dossierIncomplet && (
+                                          <button
+                                            title="Ouvrir le dossier documents"
+                                            onClick={() => setSelectedStagiaire({
+                                              id: stagiaire.id,
+                                              initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
+                                              name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                              phone: stagiaire.phone ?? "",
+                                              email: stagiaire.email ?? "",
+                                              adresse: stagiaire.adresse ?? undefined,
+                                              codePostal: stagiaire.codePostal ?? undefined,
+                                              ville: stagiaire.ville ?? undefined,
+                                              financement: stagiaire.financement ?? "",
+                                              formations: 0,
+                                              inscrit: "",
+                                              numeroCMA: stagiaire.numeroCMA ?? undefined,
+                                              statutCMA: stagiaire.statutCMA ?? undefined,
+                                              montantTotal: montantTotal,
+                                              montantPaye: montantPaye,
+                                              notes: stagiaire.notes ?? undefined,
+                                            })}
+                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
+                                            style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.50 0.17 70)" }}>
+                                            <FolderOpen className="w-3 h-3" />
+                                          </button>
+                                        )}
+                                        {cmaStatutRow === "En attente" && (
+                                          <button
+                                            title="Passer CMA en cours"
+                                            onClick={() => updateExamenMutation.mutate({ id: stagiaire.id, data: { statutCMA: "En cours" } })}
+                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
+                                            style={{ backgroundColor: "oklch(0.97 0.04 85)", color: "oklch(0.50 0.16 85)" }}>
+                                            <Send className="w-3 h-3" />
+                                          </button>
+                                        )}
                                         <button
                                           onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
                                           title="Désinscrire"
