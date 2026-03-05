@@ -64,7 +64,8 @@ export default function AddressAutocomplete({
     try {
       // Construire l'URL avec filtre département optionnel
       // L'API adresse.data.gouv.fr n'accepte pas countrycode ni type multi-valeur avec virgule
-      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
+      // On demande 15 résultats pour avoir assez de candidats IDF après tri
+      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=15`;
       // Pas de filtre postcode par département ici (filtre côté client ci-dessous)
       const res = await fetch(url);
       if (!res.ok) throw new Error("API error");
@@ -93,7 +94,8 @@ export default function AddressAutocomplete({
         if (!aIDF && bIDF) return 1;
         return 0;
       });
-      setSuggestions(results);
+      // Garder uniquement les 5 premiers après tri IDF
+      setSuggestions(results.slice(0, 5));
       setIsOpen(results.length > 0);
       setActiveIndex(-1);
     } catch {
