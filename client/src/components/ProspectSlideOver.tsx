@@ -820,12 +820,13 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
   const [selectedDocs, setSelectedDocs] = useState<string[]>(DOCUMENTS_PROSPECT.slice());
   const [includeFlyer, setIncludeFlyer] = useState(true);
   const [sending, setSending] = useState(false);
+  const envoyerMutation = trpc.prospects.envoyerDocumentsInscription.useMutation();
 
   const toggleDoc = (doc: string) => {
     setSelectedDocs(prev => prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]);
   };
 
-  const buildInscriptionMail = () => {
+  const buildPreviewMail = () => {
     const prenom = prospect.name?.split(' ')[0] || '';
     let body = `Bonjour ${prenom},\n\nSuite à notre échange, nous vous invitons à nous transmettre les documents nécessaires à votre inscription à la formation ${prospect.formation || 'Taxi/VTC'}.\n\n`;
     body += `Documents à fournir :\n`;
@@ -835,18 +836,22 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
     return body;
   };
 
-  const handleSendDocuments = () => {
+  const handleSendDocuments = async () => {
     if (!prospect.email) {
       toast.error("Ce prospect n'a pas d'adresse email");
       return;
     }
     setSending(true);
     try {
-      const subject = encodeURIComponent(`Documents d'inscription - ${prospect.formation || 'Formation Taxi/VTC'} - Institut Taxi`);
-      const mailtoBody = encodeURIComponent(buildInscriptionMail());
-      // replyTo non supporté par mailto — le prospect répond directement à l'adresse de l'expéditeur (admin)
-      window.open(`mailto:${prospect.email}?subject=${subject}&body=${mailtoBody}`, "_blank");
-      toast.success("Votre client mail s'ouvre. Le prospect répondra directement à votre adresse.");
+      await envoyerMutation.mutateAsync({
+        prospectEmail: prospect.email,
+        prospectPrenom: prospect.name?.split(' ')[0] || prospect.name || '',
+        formation: prospect.formation || undefined,
+        documentsRequis: selectedDocs,
+      });
+      toast.success("Email envoyé ! Le prospect répondra directement à votre adresse admin.");
+    } catch {
+      toast.error("Erreur lors de l'envoi de l'email");
     } finally {
       setSending(false);
     }
@@ -908,7 +913,7 @@ function DocumentsInscriptionTab({ prospect }: { prospect: Prospect }) {
             <Mail className="w-3.5 h-3.5" style={{ color: "oklch(0.40 0.15 145)" }} /> Aperçu du mail
           </p>
           <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-sans leading-relaxed bg-muted/40 rounded-lg p-3 max-h-48 overflow-y-auto">
-            {buildInscriptionMail()}
+            {buildPreviewMail()}
           </pre>
         </div>
 

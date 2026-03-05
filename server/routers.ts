@@ -300,6 +300,41 @@ export const appRouter = router({
 
         return { stagiaireId, success: true, wasExisting: !!alreadyExists };
       }),
+
+    envoyerDocumentsInscription: protectedProcedure
+      .input(z.object({
+        prospectEmail: z.string().email(),
+        prospectPrenom: z.string(),
+        formation: z.string().optional(),
+        documentsRequis: z.array(z.string()),
+      }))
+      .mutation(async ({ input }) => {
+        const organisme = await getOrganismeSettings();
+        const adminEmail = organisme?.email ?? process.env.SMTP_USER ?? process.env.SMTP_FROM ?? "";
+        const orgNom = organisme?.nom ?? "Institut Taxi";
+
+        const docsList = input.documentsRequis.map(d => `<li style="margin-bottom:6px">${d}</li>`).join("");
+        const html = `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222">
+            <h2 style="color:#1a1a1a">Documents d'inscription — ${input.formation || 'Formation Taxi/VTC'}</h2>
+            <p>Bonjour ${input.prospectPrenom},</p>
+            <p>Suite à notre échange, nous vous invitons à nous transmettre les documents nécessaires à votre inscription à la formation <strong>${input.formation || 'Taxi/VTC'}</strong>.</p>
+            <p><strong>Documents à fournir :</strong></p>
+            <ul>${docsList}</ul>
+            <p>Merci de nous les transmettre en répondant directement à cet email.</p>
+            <p>Cordialement,<br/><strong>${orgNom}</strong></p>
+          </div>
+        `;
+
+        await sendEmail({
+          to: input.prospectEmail,
+          subject: `Documents d'inscription - ${input.formation || 'Formation Taxi/VTC'} - ${orgNom}`,
+          html,
+          replyTo: adminEmail || undefined,
+        });
+
+        return { success: true };
+      }),
   }),
 
   // ─── Stagiaires ────────────────────────────────────────────────────────────

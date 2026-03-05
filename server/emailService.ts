@@ -45,6 +45,7 @@ export interface EmailOptions {
   to: string;
   subject: string;
   html: string;
+  replyTo?: string;
   attachments?: Array<{
     filename: string;
     content: Buffer;
@@ -68,6 +69,7 @@ export async function sendEmail(options: EmailOptions): Promise<{ success: boole
     to: options.to,
     subject: options.subject,
     html: options.html,
+    ...(options.replyTo ? { replyTo: options.replyTo } : {}),
     attachments: options.attachments?.map(a => ({
       filename: a.filename,
       content: a.content,
