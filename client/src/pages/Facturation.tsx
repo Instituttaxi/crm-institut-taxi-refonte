@@ -46,6 +46,8 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
   const [nomClient, setNomClient] = useState("");
   const [emailClient, setEmailClient] = useState("");
   const [adresseClient, setAdresseClient] = useState("");
+  const [codePostalClient, setCodePostalClient] = useState("");
+  const [villeClient, setVilleClient] = useState("");
   const [dateEmission, setDateEmission] = useState(new Date().toISOString().split("T")[0]);
   const [dateEcheance, setDateEcheance] = useState("");
   const [remise, setRemise] = useState(0);
@@ -79,9 +81,9 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
       if (s) setNomClient(`${s.prenom ?? ""} ${s.nom}`.trim());
       if (s?.email) setEmailClient(s.email);
       // Préremplir l'adresse depuis le stagiaire
-      if (s?.adresse) setAdresseClient(
-        [s.adresse, s.codePostal, s.ville].filter(Boolean).join(", ")
-      );
+      if (s?.adresse) setAdresseClient(s.adresse);
+      if (s?.codePostal) setCodePostalClient(s.codePostal);
+      if (s?.ville) setVilleClient(s.ville);
     }
   };
 
@@ -90,7 +92,7 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
     if (lignes.length === 0) { toast.error("Ajoutez au moins une ligne"); return; }
     createMutation.mutate({
       type, stagiaireId, nomClient, emailClient: emailClient || undefined,
-      adresseClient: adresseClient || undefined, lignes, remise,
+      adresseClient: [adresseClient, codePostalClient, villeClient].filter(Boolean).join(", ") || undefined, lignes, remise,
       dateEmission, dateEcheance: dateEcheance || undefined, notes: notes || undefined,
     });
   };
@@ -156,14 +158,30 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
                 className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                 style={{ borderColor: "var(--border)" }}
               />
-              <AddressAutocomplete
-                value={adresseClient}
-                onChange={v => setAdresseClient(v)}
-                onSelect={({ adresse }) => setAdresseClient(adresse)}
-                placeholder="Adresse"
-                className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none w-full"
-                style={{ borderColor: "var(--border)" }}
-              />
+              <div className="col-span-2 space-y-2">
+                <AddressAutocomplete
+                  value={adresseClient}
+                  onChange={v => setAdresseClient(v)}
+                  onSelect={({ adresse, codePostal, ville }) => { setAdresseClient(adresse); setCodePostalClient(codePostal); setVilleClient(ville); }}
+                  placeholder="Adresse"
+                  className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none w-full"
+                  style={{ borderColor: "var(--border)" }}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text" placeholder="Code postal" value={codePostalClient}
+                    onChange={e => setCodePostalClient(e.target.value)}
+                    className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                  <input
+                    type="text" placeholder="Ville" value={villeClient}
+                    onChange={e => setVilleClient(e.target.value)}
+                    className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

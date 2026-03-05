@@ -4,7 +4,8 @@ import {
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt,
   FileText, Download, Trash2
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { useLocation, Link } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -285,26 +286,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               </div>
             )}
 
-            <div className="bg-muted/40 rounded-xl p-4 space-y-2.5">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Coordonnées</h4>
-              {[
-                { icon: Phone, label: "Téléphone", value: stagiaire.phone },
-                { icon: Mail, label: "Email", value: stagiaire.email },
-                { icon: MapPin, label: "Adresse", value: stagiaire.adresse || "—" },
-                { icon: MapPin, label: "Code postal", value: stagiaire.codePostal || "—" },
-                { icon: MapPin, label: "Ville", value: stagiaire.ville || "—" },
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.04 145)" }}>
-                    <Icon className="w-3.5 h-3.5" style={{ color: "var(--color-success)" }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs text-muted-foreground">{label}</div>
-                    <div className="text-sm font-medium text-foreground truncate">{value}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+<StagiaireAdresseEdit stagiaire={stagiaire} onUpdated={() => utils.stagiaires.getById.invalidate({ id: stagiaire.id })} />
 
             {/* Champs personnalisés */}
             <div className="bg-muted/40 rounded-xl p-4">
@@ -1153,6 +1135,138 @@ function DocumentsDossierSection({ stagiaireId, documentsDossier, onAfterMutatio
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+// ── Composant d'édition inline adresse/CP/ville ────────────────────────────────
+function StagiaireAdresseEdit({ stagiaire, onUpdated }: { stagiaire: Stagiaire; onUpdated: () => void }) {
+  const [editMode, setEditMode] = useState(false);
+  const [adresse, setAdresse] = useState(stagiaire.adresse ?? "");
+  const [codePostal, setCodePostal] = useState(stagiaire.codePostal ?? "");
+  const [ville, setVille] = useState(stagiaire.ville ?? "");
+  const utils = trpc.useUtils();
+
+  const updateMutation = trpc.stagiaires.update.useMutation({
+    onSuccess: () => {
+      toast.success("Adresse mise à jour");
+      utils.stagiaires.getById.invalidate({ id: stagiaire.id });
+      utils.stagiaires.list.invalidate();
+      setEditMode(false);
+      onUpdated();
+    },
+    onError: () => toast.error("Erreur lors de la mise à jour"),
+  });
+
+  // Sync si le stagiaire change (ex: navigation)
+  useEffect(() => {
+    setAdresse(stagiaire.adresse ?? "");
+    setCodePostal(stagiaire.codePostal ?? "");
+    setVille(stagiaire.ville ?? "");
+  }, [stagiaire.id]);
+
+  const handleSave = () => {
+    updateMutation.mutate({ id: stagiaire.id, data: { adresse: adresse || undefined, codePostal: codePostal || undefined, ville: ville || undefined } });
+  };
+
+  return (
+    <div className="bg-muted/40 rounded-xl p-4 space-y-2.5">
+      <div className="flex items-center justify-between mb-3">
+        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Coordonnées</h4>
+        {!editMode ? (
+          <button onClick={() => setEditMode(true)} className="text-xs font-medium flex items-center gap-1" style={{ color: "var(--brand-navy)" }}>
+            <Edit2 className="w-3 h-3" /> Modifier
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button onClick={handleSave} disabled={updateMutation.isPending} className="text-xs font-semibold flex items-center gap-1 px-2 py-1 rounded-lg" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
+              {updateMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Sauvegarder
+            </button>
+            <button onClick={() => { setEditMode(false); setAdresse(stagiaire.adresse ?? ""); setCodePostal(stagiaire.codePostal ?? ""); setVille(stagiaire.ville ?? ""); }} className="text-xs font-medium flex items-center gap-1 px-2 py-1 rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}>
+              <X className="w-3 h-3" /> Annuler
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Téléphone & Email — toujours en lecture seule ici */}
+      {[
+        { icon: Phone, label: "Téléphone", value: stagiaire.phone },
+        { icon: Mail, label: "Email", value: stagiaire.email },
+      ].map(({ icon: Icon, label, value }) => (
+        <div key={label} className="flex items-center gap-3">
+          <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.04 145)" }}>
+            <Icon className="w-3.5 h-3.5" style={{ color: "var(--color-success)" }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs text-muted-foreground">{label}</div>
+            <div className="text-sm font-medium text-foreground truncate">{value || "—"}</div>
+          </div>
+        </div>
+      ))}
+
+      {/* Adresse — éditable */}
+      {!editMode ? (
+        <>
+          {[
+            { icon: MapPin, label: "Adresse", value: stagiaire.adresse || "—" },
+            { icon: MapPin, label: "Code postal", value: stagiaire.codePostal || "—" },
+            { icon: MapPin, label: "Ville", value: stagiaire.ville || "—" },
+          ].map(({ icon: Icon, label, value }) => (
+            <div key={label} className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.04 145)" }}>
+                <Icon className="w-3.5 h-3.5" style={{ color: "var(--color-success)" }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="text-sm font-medium text-foreground truncate">{value}</div>
+              </div>
+            </div>
+          ))}
+        </>
+      ) : (
+        <div className="space-y-2 pt-1">
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Adresse</label>
+            <AddressAutocomplete
+              value={adresse}
+              onChange={setAdresse}
+              onSelect={({ adresse: a, codePostal: cp, ville: v }) => {
+                setAdresse(a);
+                setCodePostal(cp);
+                setVille(v);
+              }}
+              placeholder="Adresse..."
+              className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Code postal</label>
+              <input
+                type="text"
+                value={codePostal}
+                onChange={e => setCodePostal(e.target.value)}
+                placeholder="75000"
+                className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+                style={{ borderColor: "var(--border)" }}
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Ville</label>
+              <input
+                type="text"
+                value={ville}
+                onChange={e => setVille(e.target.value)}
+                placeholder="Paris"
+                className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+                style={{ borderColor: "var(--border)" }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
