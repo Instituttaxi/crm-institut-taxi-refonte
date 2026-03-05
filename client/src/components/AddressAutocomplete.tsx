@@ -66,12 +66,17 @@ export default function AddressAutocomplete({
       setIsOpen(false);
       return;
     }
+    // Nettoyer la requête : supprimer numéro et mots génériques pour améliorer la pertinence API
+    const cleanQuery = query
+      .replace(/^\d+\s*/, "")                             // supprimer numéro de rue en début
+      .replace(/\b(rue|avenue|av|boulevard|bd|impasse|imp|chemin|allée|allee|passage|place|voie)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const apiQuery = cleanQuery.length >= 3 ? cleanQuery : query;
     setIsLoading(true);
     try {
-      // Construire l'URL avec filtre département optionnel
-      // L'API adresse.data.gouv.fr n'accepte pas countrycode ni type multi-valeur avec virgule
       // On demande 15 résultats pour avoir assez de candidats IDF après tri
-      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=15`;
+      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(apiQuery)}&limit=15`;
       // Pas de filtre postcode par département ici (filtre côté client ci-dessous)
       const res = await fetch(url);
       if (!res.ok) throw new Error("API error");
@@ -88,10 +93,12 @@ export default function AddressAutocomplete({
 
       const IDF = ["75","77","78","91","92","93","94","95"];
       const results: AddressSuggestion[] = features.map((f: any) => ({
-        label: f.properties.label,
+        // label = adresse complète (numéro + rue + ville + CP) — utilisé pour l'affichage
+        label: f.properties.label ?? "",
         postcode: f.properties.postcode ?? "",
         city: f.properties.city ?? "",
-        street: f.properties.name ?? f.properties.label,
+        // street = numéro + nom de rue uniquement (sans ville/CP) — utilisé pour remplir le champ adresse
+        street: f.properties.name ?? f.properties.label ?? "",
       }));
       // Tri à 3 niveaux : département organisme (1) > IDF (2) > reste France (3)
       const getPriority = (postcode: string): number => {
@@ -111,7 +118,7 @@ export default function AddressAutocomplete({
     } finally {
       setIsLoading(false);
     }
-  }, [departement]);
+  }, [departement, orgDepartement]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -127,6 +134,7 @@ export default function AddressAutocomplete({
       ville: suggestion.city,
       departement: suggestion.postcode.slice(0, 2),
     });
+    // Afficher le label complet dans le champ après sélection
     onChange(suggestion.street);
     setSuggestions([]);
     setIsOpen(false);
@@ -174,7 +182,7 @@ export default function AddressAutocomplete({
       {isOpen && suggestions.length > 0 && (
         <div
           className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg overflow-hidden"
-          style={{ maxHeight: "220px", overflowY: "auto" }}
+          style={{ maxHeight: "280px", overflowY: "auto" }}
         >
           {suggestions.map((s, i) => (
             <button
@@ -186,8 +194,9 @@ export default function AddressAutocomplete({
             >
               <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-muted-foreground" />
               <div className="min-w-0">
-                <div className="text-sm font-medium text-foreground truncate">{s.street}</div>
-                <div className="text-xs text-muted-foreground">{s.postcode} {s.city}</div>
+                {/* Afficher le label complet (numéro + rue + ville + CP) */}
+                <div className="text-sm font-medium text-foreground truncate">{s.label || s.street}</div>
+                <div className="text-xs text-muted-foreground">{s.postcode} {s.city} ({s.postcode.slice(0, 2)})</div>
               </div>
             </button>
           ))}
