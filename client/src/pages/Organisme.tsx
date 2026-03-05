@@ -7,6 +7,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 
 type FileUploadType = "logo" | "tampon" | "signature";
 
@@ -262,8 +263,42 @@ export default function Organisme() {
 
   const inputClass = "w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all";
 
+  const { showGuard, confirmNavigation, cancelNavigation } = useNavigationGuard(isDirty);
+
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Guard de navigation */}
+      {showGuard && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={cancelNavigation} />
+          <div className="relative z-10 bg-card rounded-2xl shadow-2xl border border-border p-6 w-full max-w-sm mx-4">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                   style={{ backgroundColor: "oklch(0.97 0.04 70)" }}>
+                <AlertCircle className="w-4.5 h-4.5" style={{ color: "oklch(0.50 0.17 70)" }} />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm text-foreground">Modifications non sauvegardées</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Vous avez des modifications non sauvegardées. Voulez-vous vraiment quitter cette page ?
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={cancelNavigation}>
+                Annuler
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => { handleCancel(); confirmNavigation(); }}
+                style={{ backgroundColor: "oklch(0.45 0.20 25)", color: "white" }}
+              >
+                Continuer sans sauvegarder
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
