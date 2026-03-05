@@ -1,8 +1,60 @@
 import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
-// ── Configuration SMTP ───────────────────────────────────────────────────────
-// Par défaut, utilise un compte SMTP configurable via les variables d'environnement.
-// Si aucun SMTP n'est configuré, utilise un service de test (Ethereal) pour le développement.
+// ── Types ────────────────────────────────────────────────────────────────────
+
+export interface EmailOptions {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+  attachments?: Array<{
+    filename: string;
+    content: Buffer;
+    contentType?: string;
+  }>;
+}
+
+// ── Envoi via Resend ──────────────────────────────────────────────────────────
+
+async function sendViaResend(options: EmailOptions): Promise<{ success: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("RESEND_API_KEY non définie");
+
+  const resend = new Resend(apiKey);
+
+  const fromEmail = process.env.SMTP_FROM_EMAIL ?? process.env.SMTP_USER ?? "onboarding@resend.dev";
+  const fromName = process.env.SMTP_FROM_NAME ?? "Institut Taxi CRM";
+  // Resend exige un domaine vérifié pour l'expéditeur.
+  // En attendant la vérification du domaine, on utilise onboarding@resend.dev.
+  const from = process.env.SMTP_FROM || `${fromName} <${fromEmail}>`;
+
+  const attachments = options.attachments?.map(a => ({
+    filename: a.filename,
+    content: a.content,
+  }));
+
+  const payload: any = {
+    from,
+    to: [options.to],
+    subject: options.subject,
+    html: options.html,
+    ...(options.replyTo ? { reply_to: options.replyTo } : {}),
+    ...(attachments?.length ? { attachments } : {}),
+  };
+
+  const { data, error } = await resend.emails.send(payload);
+
+  if (error) {
+    console.error("[Resend] Erreur:", error);
+    throw new Error(error.message ?? "Erreur Resend inconnue");
+  }
+
+  console.log("[Resend] Email envoyé — id:", data?.id);
+  return { success: true };
+}
+
+// ── Envoi via SMTP nodemailer (fallback) ──────────────────────────────────────
 
 let transporter: nodemailer.Transporter | null = null;
 
@@ -22,16 +74,13 @@ async function getTransporter(): Promise<nodemailer.Transporter> {
       auth: { user, pass },
     });
   } else {
-    // Mode développement : utilise Ethereal (emails de test)
+    // Mode développement : Ethereal
     const testAccount = await nodemailer.createTestAccount();
     transporter = nodemailer.createTransport({
       host: "smtp.ethereal.email",
       port: 587,
       secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
+      auth: { user: testAccount.user, pass: testAccount.pass },
     });
     console.log("[Email] Mode développement — Ethereal account:", testAccount.user);
   }
@@ -39,29 +88,12 @@ async function getTransporter(): Promise<nodemailer.Transporter> {
   return transporter;
 }
 
-// ── Types ────────────────────────────────────────────────────────────────────
-
-export interface EmailOptions {
-  to: string;
-  subject: string;
-  html: string;
-  replyTo?: string;
-  attachments?: Array<{
-    filename: string;
-    content: Buffer;
-    contentType?: string;
-  }>;
-}
-
-// ── Envoi d'email ────────────────────────────────────────────────────────────
-
-export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
+async function sendViaSMTP(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
   const transport = await getTransporter();
 
   const smtpFrom = process.env.SMTP_FROM;
   const fromName = process.env.SMTP_FROM_NAME ?? "Institut Taxi CRM";
   const fromEmail = process.env.SMTP_FROM_EMAIL ?? process.env.SMTP_USER ?? "noreply@institut-taxi.fr";
-  // Si SMTP_FROM est défini au format "Nom <email>", on l'utilise directement
   const fromField = smtpFrom || `"${fromName}" <${fromEmail}>`;
 
   const info = await transport.sendMail({
@@ -77,13 +109,20 @@ export async function sendEmail(options: EmailOptions): Promise<{ success: boole
     })),
   });
 
-  // En mode Ethereal, on peut récupérer l'URL de prévisualisation
   const previewUrl = nodemailer.getTestMessageUrl(info) || undefined;
-  if (previewUrl) {
-    console.log("[Email] Preview URL:", previewUrl);
-  }
+  if (previewUrl) console.log("[Email] Preview URL:", previewUrl);
 
   return { success: true, previewUrl: typeof previewUrl === "string" ? previewUrl : undefined };
+}
+
+// ── Point d'entrée principal ──────────────────────────────────────────────────
+// Utilise Resend si RESEND_API_KEY est définie, sinon fallback SMTP.
+
+export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
+  if (process.env.RESEND_API_KEY) {
+    return sendViaResend(options);
+  }
+  return sendViaSMTP(options);
 }
 
 // ── Template HTML pour l'email partenaires ───────────────────────────────────

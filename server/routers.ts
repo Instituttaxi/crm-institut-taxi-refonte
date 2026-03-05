@@ -326,12 +326,21 @@ export const appRouter = router({
           </div>
         `;
 
-        await sendEmail({
-          to: input.prospectEmail,
-          subject: `Documents d'inscription - ${input.formation || 'Formation Taxi/VTC'} - ${orgNom}`,
-          html,
-          replyTo: adminEmail || undefined,
-        });
+        try {
+          await sendEmail({
+            to: input.prospectEmail,
+            subject: `Documents d'inscription - ${input.formation || 'Formation Taxi/VTC'} - ${orgNom}`,
+            html,
+            replyTo: adminEmail || undefined,
+          });
+        } catch (emailErr: any) {
+          console.error("[envoyerDocumentsInscription] Erreur sendEmail:", emailErr?.message);
+          console.error("[envoyerDocumentsInscription] Code:", emailErr?.code);
+          console.error("[envoyerDocumentsInscription] Response:", emailErr?.response);
+          console.error("[envoyerDocumentsInscription] SMTP_HOST:", process.env.SMTP_HOST ?? "(non défini)");
+          console.error("[envoyerDocumentsInscription] SMTP_USER:", process.env.SMTP_USER ?? "(non défini)");
+          throw emailErr;
+        }
 
         return { success: true };
       }),
