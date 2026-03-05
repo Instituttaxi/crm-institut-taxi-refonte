@@ -75,6 +75,15 @@ export default function Prospects() {
   // Fetch prospects from DB
   const { data: rawProspects = [], isLoading } = trpc.prospects.list.useQuery({ search: search || undefined });
 
+  // Synchroniser selectedProspect avec les données fraîches après chaque refetch
+  useEffect(() => {
+    if (!selectedProspect || !rawProspects.length) return;
+    const updated = rawProspects.find((p: any) => p.id === selectedProspect.id);
+    if (updated) {
+      setSelectedProspect(toUIProspect(updated));
+    }
+  }, [rawProspects]);
+
   // Auto-open prospect from URL params (?open=ID&tab=rdv)
   useEffect(() => {
     if (!searchStr) return;
