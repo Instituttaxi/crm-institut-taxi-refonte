@@ -63,10 +63,9 @@ export default function AddressAutocomplete({
     setIsLoading(true);
     try {
       // Construire l'URL avec filtre département optionnel
-      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5&type=housenumber,street&countrycode=fr`;
-      if (departement) {
-        url += `&postcode=${encodeURIComponent(departement)}`;
-      }
+      // L'API adresse.data.gouv.fr n'accepte pas countrycode ni type multi-valeur avec virgule
+      let url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
+      // Pas de filtre postcode par département ici (filtre côté client ci-dessous)
       const res = await fetch(url);
       if (!res.ok) throw new Error("API error");
       const data = await res.json();
