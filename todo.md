@@ -594,6 +594,6 @@
 
 ## Auth email + password (parallèle Manus Auth)
 
-- [ ] Colonne passwordHash dans la table users (drizzle/schema.ts + migration)
-- [ ] Procédure tRPC auth.loginEmail (vérif email + bcrypt + JWT cookie)
-- [ ] Page Login : formulaire email/password en plus du bouton Manus Auth
+- [x] Colonne passwordHash dans la table users (drizzle/schema.ts + migration)
+- [x] Procédure tRPC auth.loginEmail (vérif email + bcrypt + JWT cookie)
+- [x] Page Login : formulaire email/password en plus du bouton Manus Auth

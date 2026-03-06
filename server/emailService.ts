@@ -26,7 +26,7 @@ async function sendViaResend(options: EmailOptions): Promise<{ success: boolean 
   // Resend exige un domaine vérifié pour l'expéditeur.
   // onboarding@resend.dev est l'adresse de test officielle Resend (toujours autorisée).
   // Une fois le domaine vérifié, définir SMTP_FROM dans les secrets.
-  const from = process.env.SMTP_FROM || "Institut Taxi <onboarding@resend.dev>";
+  const from = process.env.SMTP_FROM || "Institut Taxi <contact@institut-taxi.fr>";
 
   const attachments = options.attachments?.map(a => ({
     filename: a.filename,
@@ -46,18 +46,23 @@ async function sendViaResend(options: EmailOptions): Promise<{ success: boolean 
   console.log("[Resend] Payload to:", payload.to);
   console.log("[Resend] Payload subject:", payload.subject);
 
-  const { data, error } = await resend.emails.send(payload);
+  try {
+    const { data, error } = await resend.emails.send(payload);
 
-  if (error) {
-    console.error("[Resend] ERREUR COMPLETE:", JSON.stringify(error, null, 2));
-    console.error("[Resend] error.name:", (error as any).name);
-    console.error("[Resend] error.message:", (error as any).message);
-    console.error("[Resend] error.statusCode:", (error as any).statusCode);
-    throw new Error(`Resend error [${(error as any).name ?? 'unknown'}]: ${(error as any).message ?? JSON.stringify(error)}`);
+    if (error) {
+      console.error("[Resend] ERREUR COMPLETE:", JSON.stringify(error, null, 2));
+      console.error("[Resend] error.name:", (error as any).name);
+      console.error("[Resend] error.message:", (error as any).message);
+      console.error("[Resend] error.statusCode:", (error as any).statusCode);
+      throw new Error(`Resend error [${(error as any).name ?? 'unknown'}]: ${(error as any).message ?? JSON.stringify(error)}`);
+    }
+
+    console.log("[Resend] Email envoyé — id:", data?.id);
+    return { success: true };
+  } catch (err: any) {
+    console.error("[Resend] Exception lors de l'envoi:", err?.message ?? err);
+    throw new Error(`Email send failed: ${err?.message ?? 'unknown error'}`);
   }
-
-  console.log("[Resend] Email envoyé — id:", data?.id);
-  return { success: true };
 }
 
 // ── Envoi via SMTP nodemailer (fallback) ──────────────────────────────────────
