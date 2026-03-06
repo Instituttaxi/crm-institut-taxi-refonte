@@ -326,6 +326,15 @@ export const appRouter = router({
           </div>
         `;
 
+        console.log("[envoyerDocumentsInscription] INPUT reçu:", {
+          prospectEmail: input.prospectEmail,
+          prospectPrenom: input.prospectPrenom,
+          formation: input.formation,
+          documentsRequis: input.documentsRequis,
+          adminEmail,
+          orgNom,
+        });
+
         try {
           await sendEmail({
             to: input.prospectEmail,

@@ -591,3 +591,9 @@
 - [ ] Créer SessionPage.tsx — page dédiée /sessions/:id (plein écran, toutes colonnes visibles)
 - [ ] Ajouter route /sessions/:id dans App.tsx
 - [ ] Liens depuis la liste Sessions vers SessionPage (clic sur une session)
+
+## Auth email + password (parallèle Manus Auth)
+
+- [ ] Colonne passwordHash dans la table users (drizzle/schema.ts + migration)
+- [ ] Procédure tRPC auth.loginEmail (vérif email + bcrypt + JWT cookie)
+- [ ] Page Login : formulaire email/password en plus du bouton Manus Auth
