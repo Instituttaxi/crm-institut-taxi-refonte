@@ -309,49 +309,53 @@ export const appRouter = router({
         documentsRequis: z.array(z.string()),
       }))
       .mutation(async ({ input }) => {
-        const organisme = await getOrganismeSettings();
-        const adminEmail = organisme?.email ?? process.env.SMTP_USER ?? process.env.SMTP_FROM ?? "";
-        const orgNom = organisme?.nom ?? "Institut Taxi";
-
-        const docsList = input.documentsRequis.map(d => `<li style="margin-bottom:6px">${d}</li>`).join("");
-        const html = `
-          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222">
-            <h2 style="color:#1a1a1a">Documents d'inscription — ${input.formation || 'Formation Taxi/VTC'}</h2>
-            <p>Bonjour ${input.prospectPrenom},</p>
-            <p>Suite à notre échange, nous vous invitons à nous transmettre les documents nécessaires à votre inscription à la formation <strong>${input.formation || 'Taxi/VTC'}</strong>.</p>
-            <p><strong>Documents à fournir :</strong></p>
-            <ul>${docsList}</ul>
-            <p>Merci de nous les transmettre en répondant directement à cet email.</p>
-            <p>Cordialement,<br/><strong>${orgNom}</strong></p>
-          </div>
-        `;
-
-        console.log("[envoyerDocumentsInscription] INPUT reçu:", {
-          prospectEmail: input.prospectEmail,
-          prospectPrenom: input.prospectPrenom,
-          formation: input.formation,
-          documentsRequis: input.documentsRequis,
-          adminEmail,
-          orgNom,
-        });
+        console.log("[DEBUT envoyerDocumentsInscription]");
+        console.log("prospectEmail:", input.prospectEmail);
+        console.log("SMTP_FROM:", process.env.SMTP_FROM ?? "(non défini)");
+        console.log("RESEND_API_KEY présente:", !!process.env.RESEND_API_KEY);
 
         try {
-          await sendEmail({
+          if (!input.prospectEmail) {
+            throw new Error("Ce prospect n'a pas d'email");
+          }
+
+          const organisme = await getOrganismeSettings();
+          const adminEmail = organisme?.email ?? process.env.SMTP_USER ?? process.env.SMTP_FROM ?? "";
+          const orgNom = organisme?.nom ?? "Institut Taxi";
+
+          const docsList = input.documentsRequis.map(d => `<li style="margin-bottom:6px">${d}</li>`).join("");
+          const html = `
+            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222">
+              <h2 style="color:#1a1a1a">Documents d'inscription — ${input.formation || 'Formation Taxi/VTC'}</h2>
+              <p>Bonjour ${input.prospectPrenom},</p>
+              <p>Suite à notre échange, nous vous invitons à nous transmettre les documents nécessaires à votre inscription à la formation <strong>${input.formation || 'Taxi/VTC'}</strong>.</p>
+              <p><strong>Documents à fournir :</strong></p>
+              <ul>${docsList}</ul>
+              <p>Merci de nous les transmettre en répondant directement à cet email.</p>
+              <p>Cordialement,<br/><strong>${orgNom}</strong></p>
+            </div>
+          `;
+
+          console.log("[envoyerDocumentsInscription] adminEmail:", adminEmail);
+          console.log("[envoyerDocumentsInscription] orgNom:", orgNom);
+
+          const result = await sendEmail({
             to: input.prospectEmail,
             subject: `Documents d'inscription - ${input.formation || 'Formation Taxi/VTC'} - ${orgNom}`,
             html,
             replyTo: adminEmail || undefined,
           });
-        } catch (emailErr: any) {
-          console.error("[envoyerDocumentsInscription] Erreur sendEmail:", emailErr?.message);
-          console.error("[envoyerDocumentsInscription] Code:", emailErr?.code);
-          console.error("[envoyerDocumentsInscription] Response:", emailErr?.response);
-          console.error("[envoyerDocumentsInscription] SMTP_HOST:", process.env.SMTP_HOST ?? "(non défini)");
-          console.error("[envoyerDocumentsInscription] SMTP_USER:", process.env.SMTP_USER ?? "(non défini)");
-          throw emailErr;
-        }
 
-        return { success: true };
+          console.log("[envoyerDocumentsInscription] EMAIL ENVOYÉ:", result);
+          return { success: true };
+        } catch (err: any) {
+          console.error("[ERREUR COMPLETE envoyerDocumentsInscription]:", err?.message ?? err);
+          console.error("[ERREUR STACK]:", err?.stack);
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: err?.message ?? "Erreur lors de l'envoi de l'email",
+          });
+        }
       }),
   }),
 

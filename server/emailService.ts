@@ -70,7 +70,8 @@ async function sendViaResend(options: EmailOptions): Promise<{ success: boolean 
 let transporter: nodemailer.Transporter | null = null;
 
 async function getTransporter(): Promise<nodemailer.Transporter> {
-  if (transporter) return transporter;
+  // Toujours recréer le transporter pour prendre en compte les secrets mis à jour
+  transporter = null;
 
   const host = process.env.SMTP_HOST;
   const port = parseInt(process.env.SMTP_PORT ?? "587", 10);
@@ -127,12 +128,10 @@ async function sendViaSMTP(options: EmailOptions): Promise<{ success: boolean; p
 }
 
 // ── Point d'entrée principal ──────────────────────────────────────────────────
-// Utilise Resend si RESEND_API_KEY est définie, sinon fallback SMTP.
+// Utilise SMTP nodemailer (Gmail avec mot de passe d'application).
+// Resend désactivé : l'API Resend n'est pas accessible depuis le serveur déployé.
 
 export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
-  if (process.env.RESEND_API_KEY) {
-    return sendViaResend(options);
-  }
   return sendViaSMTP(options);
 }
 
