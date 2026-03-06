@@ -673,6 +673,16 @@ function RelanceTab({ prospect }: { prospect: Prospect }) {
     return body;
   };
 
+  const envoyerRelanceMutation = trpc.prospects.envoyerRelance.useMutation({
+    onSuccess: () => {
+      toast.success("Email de relance envoyé et historique enregistré");
+      utils.prospects.listRelances.invalidate({ prospectId: prospect.id });
+    },
+    onError: (err) => {
+      toast.error(err.message ?? "Erreur lors de l'envoi de la relance");
+    },
+  });
+
   const handleSendRelance = () => {
     if (!prospect.email) {
       toast.error("Ce prospect n'a pas d'adresse email renseignée");
@@ -684,19 +694,17 @@ function RelanceTab({ prospect }: { prospect: Prospect }) {
     const docsInfo = selectedDocs.length > 0 ? `Documents demandés : ${selectedDocs.join(", ")}` : "";
     const finInfo = includeFinancement ? "Relance financement" : "";
     const notes = [docsInfo, finInfo].filter(Boolean).join(" | ") || "Relance standard";
+    const sujet = `Votre inscription - Institut Taxi - ${prospect.formation || 'Formation Taxi/VTC'}`;
 
-    // Open mailto
-    const subject = encodeURIComponent(`Votre inscription - Institut Taxi - ${prospect.formation || 'Formation Taxi/VTC'}`);
-    const mailtoBody = encodeURIComponent(mailContent);
-    window.open(`mailto:${prospect.email}?subject=${subject}&body=${mailtoBody}`, "_blank");
-
-    // Save relance in DB
-    addRelanceMutation.mutate({
+    envoyerRelanceMutation.mutate({
       prospectId: prospect.id,
-      type: "email",
+      prospectEmail: prospect.email,
+      prospectPrenom: prospect.name?.split(' ')[0] || prospect.name || '',
+      formation: prospect.formation ?? undefined,
+      sujet,
+      contenu: mailContent,
       motif,
       notes,
-      resultat: undefined,
     });
   };
 
