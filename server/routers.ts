@@ -858,7 +858,7 @@ export const appRouter = router({
         iban: z.string().optional(),
         bic: z.string().optional(),
         mentionsLegales: z.string().optional(),
-        certifications: z.string().optional(),
+        certifications: z.string().nullish(),
         agrementPrefectoral: z.string().optional(),
         organismeCertificateur: z.string().optional(),
         dateCertification: z.string().optional(),
