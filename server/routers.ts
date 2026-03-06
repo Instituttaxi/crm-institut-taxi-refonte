@@ -312,7 +312,6 @@ export const appRouter = router({
         console.log("[DEBUT envoyerDocumentsInscription]");
         console.log("prospectEmail:", input.prospectEmail);
         console.log("SMTP_FROM:", process.env.SMTP_FROM ?? "(non défini)");
-        console.log("RESEND_API_KEY présente:", !!process.env.RESEND_API_KEY);
 
         try {
           if (!input.prospectEmail) {
@@ -1192,7 +1191,7 @@ export const appRouter = router({
             contentType: "application/pdf",
           }],
         });
-        return { success: result.success, previewUrl: result.previewUrl, stagiaireNom: stagiaire.nom, stagiaireEmail: stagiaire.email };
+        return { success: result.success, stagiaireNom: stagiaire.nom, stagiaireEmail: stagiaire.email };
       }),
   }),
 

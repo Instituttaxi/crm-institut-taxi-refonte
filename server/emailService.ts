@@ -1,5 +1,4 @@
 import nodemailer from "nodemailer";
-import { Resend } from "resend";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -15,101 +14,38 @@ export interface EmailOptions {
   }>;
 }
 
-// ── Envoi via Resend ──────────────────────────────────────────────────────────
+// ── Transporter Gmail SMTP ────────────────────────────────────────────────────
+// Tous les emails du CRM partent depuis taxi.institut@gmail.com via SMTP Gmail.
+// Utiliser un mot de passe d'application Gmail (pas le mot de passe du compte).
+// Variables requises : SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
 
-async function sendViaResend(options: EmailOptions): Promise<{ success: boolean }> {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error("RESEND_API_KEY non définie");
-
-  const resend = new Resend(apiKey);
-
-  // Resend exige un domaine vérifié pour l'expéditeur.
-  // onboarding@resend.dev est l'adresse de test officielle Resend (toujours autorisée).
-  // Une fois le domaine vérifié, définir SMTP_FROM dans les secrets.
-  const from = process.env.SMTP_FROM || "Institut Taxi <contact@institut-taxi.fr>";
-
-  const attachments = options.attachments?.map(a => ({
-    filename: a.filename,
-    content: a.content,
-  }));
-
-  const payload: any = {
-    from,
-    to: [options.to],
-    subject: options.subject,
-    html: options.html,
-    ...(options.replyTo ? { reply_to: options.replyTo } : {}),
-    ...(attachments?.length ? { attachments } : {}),
-  };
-
-  console.log("[Resend] Payload from:", payload.from);
-  console.log("[Resend] Payload to:", payload.to);
-  console.log("[Resend] Payload subject:", payload.subject);
-
-  try {
-    const { data, error } = await resend.emails.send(payload);
-
-    if (error) {
-      console.error("[Resend] ERREUR COMPLETE:", JSON.stringify(error, null, 2));
-      console.error("[Resend] error.name:", (error as any).name);
-      console.error("[Resend] error.message:", (error as any).message);
-      console.error("[Resend] error.statusCode:", (error as any).statusCode);
-      throw new Error(`Resend error [${(error as any).name ?? 'unknown'}]: ${(error as any).message ?? JSON.stringify(error)}`);
-    }
-
-    console.log("[Resend] Email envoyé — id:", data?.id);
-    return { success: true };
-  } catch (err: any) {
-    console.error("[Resend] Exception lors de l'envoi:", err?.message ?? err);
-    throw new Error(`Email send failed: ${err?.message ?? 'unknown error'}`);
-  }
-}
-
-// ── Envoi via SMTP nodemailer (fallback) ──────────────────────────────────────
-
-let transporter: nodemailer.Transporter | null = null;
-
-async function getTransporter(): Promise<nodemailer.Transporter> {
-  // Toujours recréer le transporter pour prendre en compte les secrets mis à jour
-  transporter = null;
-
-  const host = process.env.SMTP_HOST;
-  const port = parseInt(process.env.SMTP_PORT ?? "587", 10);
+function createTransporter(): nodemailer.Transporter {
+  const host = process.env.SMTP_HOST ?? "smtp.gmail.com";
+  const port = parseInt(process.env.SMTP_PORT ?? "465", 10);
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
 
-  if (host && user && pass) {
-    transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
-    });
-  } else {
-    // Mode développement : Ethereal
-    const testAccount = await nodemailer.createTestAccount();
-    transporter = nodemailer.createTransport({
-      host: "smtp.ethereal.email",
-      port: 587,
-      secure: false,
-      auth: { user: testAccount.user, pass: testAccount.pass },
-    });
-    console.log("[Email] Mode développement — Ethereal account:", testAccount.user);
+  if (!user || !pass) {
+    throw new Error("SMTP_USER et SMTP_PASS sont requis pour l'envoi d'emails");
   }
 
-  return transporter;
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
 }
 
-async function sendViaSMTP(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
-  const transport = await getTransporter();
+// ── Point d'entrée principal ──────────────────────────────────────────────────
 
-  const smtpFrom = process.env.SMTP_FROM;
-  const fromName = process.env.SMTP_FROM_NAME ?? "Institut Taxi CRM";
-  const fromEmail = process.env.SMTP_FROM_EMAIL ?? process.env.SMTP_USER ?? "noreply@institut-taxi.fr";
-  const fromField = smtpFrom || `"${fromName}" <${fromEmail}>`;
+export async function sendEmail(options: EmailOptions): Promise<{ success: boolean }> {
+  const from = process.env.SMTP_FROM ?? `"Institut Taxi" <${process.env.SMTP_USER ?? "taxi.institut@gmail.com"}>`;
 
-  const info = await transport.sendMail({
-    from: fromField,
+  const transporter = createTransporter();
+
+  await transporter.sendMail({
+    from,
     to: options.to,
     subject: options.subject,
     html: options.html,
@@ -121,18 +57,7 @@ async function sendViaSMTP(options: EmailOptions): Promise<{ success: boolean; p
     })),
   });
 
-  const previewUrl = nodemailer.getTestMessageUrl(info) || undefined;
-  if (previewUrl) console.log("[Email] Preview URL:", previewUrl);
-
-  return { success: true, previewUrl: typeof previewUrl === "string" ? previewUrl : undefined };
-}
-
-// ── Point d'entrée principal ──────────────────────────────────────────────────
-// Utilise SMTP nodemailer (Gmail avec mot de passe d'application).
-// Resend désactivé : l'API Resend n'est pas accessible depuis le serveur déployé.
-
-export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; previewUrl?: string }> {
-  return sendViaSMTP(options);
+  return { success: true };
 }
 
 // ── Template HTML pour l'email partenaires ───────────────────────────────────

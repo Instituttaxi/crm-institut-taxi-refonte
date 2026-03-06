@@ -1,15 +1,21 @@
 import { describe, it, expect } from "vitest";
-import { Resend } from "resend";
 
-describe("Resend API key validation", () => {
-  it("should have RESEND_API_KEY defined and instantiate the client", () => {
-    const apiKey = process.env.RESEND_API_KEY;
-    expect(apiKey, "RESEND_API_KEY must be defined").toBeTruthy();
-    expect(apiKey).toMatch(/^re_/); // Les clés Resend commencent toujours par re_
+// Resend a été désactivé — tous les emails passent par Gmail SMTP.
+// Ce test valide que les variables SMTP Gmail sont bien configurées.
 
-    // Vérifier que le client s'instancie sans erreur
-    const resend = new Resend(apiKey!);
-    expect(resend).toBeDefined();
-    expect(resend.emails).toBeDefined();
+describe("Gmail SMTP configuration", () => {
+  it("should have SMTP_USER defined", () => {
+    const user = process.env.SMTP_USER;
+    expect(user, "SMTP_USER must be defined").toBeTruthy();
+  });
+
+  it("should have SMTP_PASS defined", () => {
+    const pass = process.env.SMTP_PASS;
+    expect(pass, "SMTP_PASS must be defined").toBeTruthy();
+  });
+
+  it("should have SMTP_HOST defined or default to smtp.gmail.com", () => {
+    const host = process.env.SMTP_HOST ?? "smtp.gmail.com";
+    expect(host).toBe("smtp.gmail.com");
   });
 });
