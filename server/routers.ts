@@ -705,8 +705,15 @@ export const appRouter = router({
         if (!s) return null;
         const inscrits = await listInscriptionsBySession(s.id);
         const inscritsEnriched = await Promise.all(inscrits.map(async (i) => {
-          const montantPaye = await sumPaiementsByStagiaire(i.stagiaire.id);
-          return { ...i, stagiaire: { ...i.stagiaire, montantPaye } };
+          const paiements = await listPaiementsByStagiaire(i.stagiaire.id);
+          const montantPaye = paiements.reduce((sum, p) => sum + Number(p.montant), 0);
+          const paiementsMapped = paiements.map(p => ({
+            date: p.date,
+            montant: Number(p.montant),
+            mode: p.mode,
+            ref: p.ref ?? "",
+          }));
+          return { ...i, stagiaire: { ...i.stagiaire, montantPaye, paiements: paiementsMapped } };
         }));
         return { ...s, inscrits: inscritsEnriched };
       }),

@@ -97,9 +97,29 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     setDateEnvoiCMA(stagiaire.dateEnvoiCMA || "");
     setDateValidationCMA(stagiaire.dateValidationCMA || "");
     setCustomFields(stagiaire.customFields || []);
+    // Resync paiements depuis les données fraîches du serveur (après addPaiement ou invalidation)
     setPaiements(stagiaire.paiements || []);
-  }, [stagiaire?.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stagiaire?.id, stagiaire?.paiements]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
+
+  // Query dédiée pour les paiements — source de vérité fraîche (fonctionne même depuis SessionSlideOver)
+  const { data: paiementsFromServer } = trpc.stagiaires.getPaiements.useQuery(
+    { stagiaireId: stagiaire?.id ?? 0 },
+    { enabled: !!stagiaire, staleTime: 0 }
+  );
+
+  // Sync paiements depuis le serveur quand les données fraîches arrivent
+  useEffect(() => {
+    if (!paiementsFromServer) return;
+    const mapped = paiementsFromServer.map(p => ({
+      date: p.date,
+      montant: Number(p.montant),
+      mode: p.mode,
+      ref: p.ref ?? "",
+    }));
+    setPaiements(mapped);
+  }, [paiementsFromServer]);
 
   // tRPC queries pour les sessions
   const { data: sessionsDuStagiaire, isLoading: loadingSessions, refetch: refetchSessions } =
@@ -146,7 +166,11 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   }
 
   const addPaiementMutation = trpc.stagiaires.addPaiement.useMutation({
-    onSuccess: () => { utils.stagiaires.list.invalidate(); invalidateParentSession(); },
+    onSuccess: () => {
+      utils.stagiaires.list.invalidate();
+      utils.stagiaires.getPaiements.invalidate({ stagiaireId: stagiaire?.id ?? 0 });
+      invalidateParentSession();
+    },
     onError: () => toast.error("Erreur lors de l'ajout du paiement"),
   });
 

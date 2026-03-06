@@ -1053,6 +1053,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               statutCMA: stagiaire.statutCMA ?? undefined,
                                               montantTotal: montantTotal,
                                               montantPaye: montantPaye,
+                                              paiements: (stagiaire as any).paiements ?? [],
                                               notes: stagiaire.notes ?? undefined,
                                             })}
                                             className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
@@ -1079,6 +1080,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               statutCMA: stagiaire.statutCMA ?? undefined,
                                               montantTotal: montantTotal,
                                               montantPaye: montantPaye,
+                                              paiements: (stagiaire as any).paiements ?? [],
                                               notes: stagiaire.notes ?? undefined,
                                             })}
                                             className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
@@ -1156,6 +1158,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             statutCMA: stagiaire.statutCMA ?? undefined,
                             montantTotal: Number(stagiaire.montantTotal ?? 0),
                             montantPaye: Number((stagiaire as any).montantPaye ?? 0),
+                            paiements: (stagiaire as any).paiements ?? [],
                             notes: stagiaire.notes ?? undefined,
                           })}>
                           <div className="flex items-center gap-2 mb-2">
