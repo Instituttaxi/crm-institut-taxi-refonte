@@ -23,11 +23,10 @@ async function sendViaResend(options: EmailOptions): Promise<{ success: boolean 
 
   const resend = new Resend(apiKey);
 
-  const fromEmail = process.env.SMTP_FROM_EMAIL ?? process.env.SMTP_USER ?? "onboarding@resend.dev";
-  const fromName = process.env.SMTP_FROM_NAME ?? "Institut Taxi CRM";
   // Resend exige un domaine vérifié pour l'expéditeur.
-  // En attendant la vérification du domaine, on utilise onboarding@resend.dev.
-  const from = process.env.SMTP_FROM || `${fromName} <${fromEmail}>`;
+  // onboarding@resend.dev est l'adresse de test officielle Resend (toujours autorisée).
+  // Une fois le domaine vérifié, définir SMTP_FROM dans les secrets.
+  const from = process.env.SMTP_FROM || "Institut Taxi <onboarding@resend.dev>";
 
   const attachments = options.attachments?.map(a => ({
     filename: a.filename,
@@ -43,11 +42,18 @@ async function sendViaResend(options: EmailOptions): Promise<{ success: boolean 
     ...(attachments?.length ? { attachments } : {}),
   };
 
+  console.log("[Resend] Payload from:", payload.from);
+  console.log("[Resend] Payload to:", payload.to);
+  console.log("[Resend] Payload subject:", payload.subject);
+
   const { data, error } = await resend.emails.send(payload);
 
   if (error) {
-    console.error("[Resend] Erreur:", error);
-    throw new Error(error.message ?? "Erreur Resend inconnue");
+    console.error("[Resend] ERREUR COMPLETE:", JSON.stringify(error, null, 2));
+    console.error("[Resend] error.name:", (error as any).name);
+    console.error("[Resend] error.message:", (error as any).message);
+    console.error("[Resend] error.statusCode:", (error as any).statusCode);
+    throw new Error(`Resend error [${(error as any).name ?? 'unknown'}]: ${(error as any).message ?? JSON.stringify(error)}`);
   }
 
   console.log("[Resend] Email envoyé — id:", data?.id);
