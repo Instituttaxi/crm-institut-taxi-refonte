@@ -412,6 +412,57 @@ export const appRouter = router({
 
         return { success: true };
       }),
+
+    envoyerConfirmationRdv: protectedProcedure
+      .input(z.object({
+        prospectId: z.number(),
+        prospectEmail: z.string().email(),
+        prospectPrenom: z.string(),
+        rdvNotes: z.string(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { sendEmail } = await import("./emailService");
+        const { addRelance, getOrganismeSettings } = await import("./db");
+        const org = await getOrganismeSettings();
+        const orgNom = org?.nom ?? "Institut Taxi";
+        const adminEmail = process.env.SMTP_USER ?? "taxi.institut@gmail.com";
+
+        const html = `
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"></head>
+<body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+  <div style="background: linear-gradient(135deg, #1e2d5a, #2a3f7a); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
+    <h1 style="color: #f0b429; margin: 0; font-size: 22px;">&#128197; Confirmation de rendez-vous</h1>
+    <p style="color: rgba(255,255,255,0.8); margin: 8px 0 0; font-size: 14px;">${orgNom}</p>
+  </div>
+  <div style="background: #fff; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+    <p style="font-size: 16px;">Bonjour <strong>${input.prospectPrenom}</strong>,</p>
+    <p>Nous vous confirmons votre rendez-vous :</p>
+    <div style="background: #f9fafb; border-left: 4px solid #1e2d5a; padding: 16px; border-radius: 0 8px 8px 0; margin: 16px 0; white-space: pre-wrap; font-size: 14px; line-height: 1.6;">${input.rdvNotes.replace(/\n/g, '<br>')}</div>
+    <p style="margin-top: 24px; color: #666; font-size: 14px;">&#192; bient&#244;t,<br><strong>${orgNom}</strong></p>
+  </div>
+</body>
+</html>`;
+
+        await sendEmail({
+          to: input.prospectEmail,
+          subject: `Confirmation de rendez-vous - ${orgNom}`,
+          html,
+          replyTo: adminEmail,
+        });
+
+        await addRelance({
+          prospectId: input.prospectId,
+          type: "email",
+          motif: "rdv_confirme",
+          notes: `Confirmation RDV envoyée par email`,
+          resultat: null,
+          auteur: ctx.user.name || "Utilisateur",
+        });
+
+        return { success: true };
+      }),
   }),
 
   // ─── Stagiaires ────────────────────────────────────────────────────────────

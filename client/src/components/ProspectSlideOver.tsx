@@ -1113,11 +1113,19 @@ function RendezVousTab({ prospect }: { prospect: Prospect }) {
     });
   };
 
+  const envoyerConfirmationRdvMutation = trpc.prospects.envoyerConfirmationRdv.useMutation({
+    onSuccess: () => toast.success("Confirmation de rendez-vous envoyée par email"),
+    onError: (e) => toast.error(e.message ?? "Erreur lors de l'envoi"),
+  });
+
   const handleSendEmail = (rdv: any) => {
     if (!prospect.email) { toast.error("Ce prospect n'a pas d'adresse email"); return; }
-    const mailBody = `Bonjour ${prospect.name?.split(' ')[0] || ''},\n\nNous vous confirmons votre rendez-vous :\n\n${rdv.notes}\n\nÀ bientôt,\nInstitut Taxi`;
-    window.open(`mailto:${prospect.email}?subject=Confirmation de rendez-vous - Institut Taxi&body=${encodeURIComponent(mailBody)}`, "_blank");
-    toast.success("Ouverture de votre client mail...");
+    envoyerConfirmationRdvMutation.mutate({
+      prospectId: prospect.id,
+      prospectEmail: prospect.email,
+      prospectPrenom: prospect.name?.split(' ')[0] || prospect.name || '',
+      rdvNotes: rdv.notes ?? '',
+    });
   };
 
   return (
