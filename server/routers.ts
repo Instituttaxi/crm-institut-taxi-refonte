@@ -320,8 +320,9 @@ export const appRouter = router({
           }
 
           const organisme = await getOrganismeSettings();
-          const adminEmail = organisme?.email ?? process.env.SMTP_USER ?? process.env.SMTP_FROM ?? "";
-          const orgNom = organisme?.nom ?? "Institut Taxi";
+          // replyTo = adresse Gmail d'envoi (SMTP_USER) pour que le prospect réponde directement à taxi.institut@gmail.com
+          const adminEmail = process.env.SMTP_USER ?? organisme?.email ?? process.env.SMTP_FROM ?? "";
+          const orgNom = (organisme?.nom && organisme.nom !== "Institut Taxi Test") ? organisme.nom : (process.env.VITE_APP_TITLE ?? "Institut Taxi");
 
           const docsList = input.documentsRequis.map(d => `<li style="margin-bottom:6px">${d}</li>`).join("");
           const html = `
