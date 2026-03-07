@@ -103,6 +103,10 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   });
   const updateRdvMutation = trpc.stagiaires.updateRdv.useMutation({ onSuccess: () => refetchRdv() });
   const deleteRdvMutation = trpc.stagiaires.deleteRdv.useMutation({ onSuccess: () => { toast.success("RDV supprimé"); refetchRdv(); } });
+  const sendRdvReminderMutation = trpc.stagiaires.sendRdvReminder.useMutation({
+    onSuccess: () => toast.success("Rappel envoyé par email"),
+    onError: (err) => toast.error(err.message || "Erreur lors de l'envoi du rappel"),
+  });
 
   // Sync states when stagiaire changes (prevents stale values when switching between stagiaires)
   // NOTE: no tab reset — user keeps their current tab when navigating between stagiaires
@@ -807,6 +811,16 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                       {rdv.notes && <p className="text-xs text-muted-foreground mt-1 truncate">{rdv.notes}</p>}
                     </div>
                     <div className="flex items-center gap-1 ml-2 flex-shrink-0">
+                      {rdv.statut === "prevu" && stagiaire?.email && (
+                        <button
+                          onClick={() => sendRdvReminderMutation.mutate({ rdvId: rdv.id, stagiaireId: stagiaire.id })}
+                          disabled={sendRdvReminderMutation.isPending}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-blue-50 transition-colors disabled:opacity-50"
+                          title="Envoyer un rappel par email"
+                        >
+                          <Mail className="w-3.5 h-3.5 text-blue-500" />
+                        </button>
+                      )}
                       {rdv.statut === "prevu" && (
                         <button onClick={() => updateRdvMutation.mutate({ id: rdv.id, data: { statut: "effectue" } })} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-green-50 transition-colors" title="Marquer effectué">
                           <Check className="w-3.5 h-3.5 text-green-500" />

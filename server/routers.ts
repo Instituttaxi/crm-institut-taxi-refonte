@@ -648,6 +648,38 @@ export const appRouter = router({
     deleteRdv: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => { await deleteRdvStagiaire(input.id); }),
+
+    sendRdvReminder: protectedProcedure
+      .input(z.object({ rdvId: z.number(), stagiaireId: z.number() }))
+      .mutation(async ({ input }) => {
+        const stagiaire = await getStagiaireById(input.stagiaireId);
+        if (!stagiaire) throw new TRPCError({ code: "NOT_FOUND", message: "Stagiaire introuvable" });
+        if (!stagiaire.email) throw new TRPCError({ code: "BAD_REQUEST", message: "Ce stagiaire n'a pas d'adresse email" });
+        const rdvs = await listRdvByStagiaire(input.stagiaireId);
+        const rdv = rdvs.find(r => r.id === input.rdvId);
+        if (!rdv) throw new TRPCError({ code: "NOT_FOUND", message: "RDV introuvable" });
+        const dateStr = new Date(rdv.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const heureStr = rdv.heure ? ` \u00e0 ${rdv.heure}` : "";
+        const typeLabel = rdv.type === "telephone" ? "t\u00e9l\u00e9phonique" : rdv.type === "email" ? "par email" : "en pr\u00e9sentiel";
+        await sendEmail({
+          to: stagiaire.email,
+          subject: `Rappel de votre rendez-vous ${typeLabel} \u2014 ${dateStr}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px;">
+              <h2 style="color: #1a2e4a; margin-bottom: 8px;">Rappel de rendez-vous</h2>
+              <p style="color: #555;">Bonjour ${stagiaire.prenom ?? ""} ${stagiaire.nom ?? ""},</p>
+              <p style="color: #333;">Nous vous rappelons votre rendez-vous <strong>${typeLabel}</strong> pr\u00e9vu le&nbsp;:</p>
+              <div style="background: #f4f6fa; border-left: 4px solid #1a2e4a; padding: 16px 20px; border-radius: 8px; margin: 20px 0;">
+                <p style="margin: 0; font-size: 18px; font-weight: bold; color: #1a2e4a;">${dateStr}${heureStr}</p>
+                ${rdv.notes ? `<p style="margin: 8px 0 0; color: #555; font-size: 14px;">${rdv.notes}</p>` : ""}
+              </div>
+              <p style="color: #555;">En cas d'emp\u00eachement, n'h\u00e9sitez pas \u00e0 nous contacter pour reporter ce rendez-vous.</p>
+              <p style="color: #555; margin-top: 32px;">Cordialement,<br/><strong>Institut Taxi</strong></p>
+            </div>
+          `,
+        });
+        return { success: true };
+      }),
   }),
   // ─── Recherche globalee ────────────────────────────────────────────────────────
   // ─── Dashboard ────────────────────────────────────────────────────────
