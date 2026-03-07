@@ -4,12 +4,27 @@ import PDFDocument from "pdfkit";
 // SERVICE DE GÉNÉRATION DE DOCUMENTS QUALIOPI
 // Tous les documents conformes aux exigences Qualiopi pour la formation
 // professionnelle (taxi, VTC, VMDTR, capacité de transport)
+//
+// ⚠️  Le design (couleurs, header, footer, styles) est centralisé dans
+//     server/documentTemplate.ts — modifier ce fichier pour changer le design
+//     de TOUS les documents PDF.
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const NAVY = "#1e2d5a";
-const GOLD = "#f0b429";
-const GRAY = "#6b7280";
-const LIGHT = "#f9fafb";
+import {
+  PDF_COLORS,
+  drawDocumentHeader,
+  drawDocumentFooter,
+  drawSectionTitle as drawSectionTitleTemplate,
+  drawInfoBox as drawInfoBoxTemplate,
+  todayFr,
+  OrganismeTemplate,
+} from "./documentTemplate";
+
+// Alias de compatibilité
+const NAVY = PDF_COLORS.navy;
+const GOLD = PDF_COLORS.gold;
+const GRAY = PDF_COLORS.gray;
+const LIGHT = PDF_COLORS.light;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -73,54 +88,31 @@ function fullName(s: StagiaireData): string {
   return `${(s.prenom ?? "").trim()} ${s.nom.trim()}`.trim();
 }
 
+// today() délègue au template universel
 function today(): string {
-  return new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+  return todayFr();
 }
 
+// drawHeader est remplacé par drawDocumentHeader du template universel
+// Wrapper pour compatibilité avec l'interface OrganismeData locale
 function drawHeader(doc: PDFKit.PDFDocument, org: OrganismeData, docTitle: string) {
-  doc.rect(0, 0, 595, 110).fill(NAVY);
-  doc.fillColor("white").fontSize(18).font("Helvetica-Bold")
-    .text(org.nom || "INSTITUT TAXI", 50, 20, { width: 300 });
-  doc.fillColor(GOLD).fontSize(8).font("Helvetica")
-    .text("Centre de Formation Agréé", 50, 44);
-  doc.fillColor("white").fontSize(7).font("Helvetica");
-  const siretNda = [`SIRET : ${org.siret || "—"}`, `NDA : ${org.nda || "—"}`].join("  |  ");
-  doc.text(siretNda, 50, 58);
-  const adresse = [org.adresse, org.codePostal, org.ville].filter(Boolean).join(" - ");
-  if (adresse) doc.text(adresse, 50, 70);
-  const contact = [org.telephone, org.email].filter(Boolean).join("  |  ");
-  if (contact) doc.text(contact, 50, 82);
-  doc.fillColor("white").fontSize(14).font("Helvetica-Bold")
-    .text(docTitle, 360, 25, { width: 185, align: "right" });
-  doc.fillColor(GOLD).fontSize(7).font("Helvetica")
-    .text('Cet enregistrement ne vaut pas agrément de l\'État', 360, 50, { width: 185, align: "right" });
+  drawDocumentHeader(doc, org as OrganismeTemplate, docTitle);
 }
 
+// drawFooter est remplacé par drawDocumentFooter du template universel
+// Wrapper pour compatibilité avec l'interface OrganismeData locale
 function drawFooter(doc: PDFKit.PDFDocument, org: OrganismeData, mention?: string) {
-  doc.rect(0, 780, 595, 62).fill(NAVY);
-  doc.fillColor("white").fontSize(7).font("Helvetica")
-    .text(`${org.nom || "Institut Taxi"} — ${mention || "Document conforme aux exigences Qualiopi"}`, 50, 792, { align: "center", width: 495 });
-  doc.fillColor(GOLD).fontSize(7)
-    .text(`Généré le ${today()}`, 50, 806, { align: "center", width: 495 });
+  drawDocumentFooter(doc, org as OrganismeTemplate, mention || "Document conforme aux exigences Qualiopi");
 }
 
+// drawSectionTitle délègue au template universel
 function drawSectionTitle(doc: PDFKit.PDFDocument, y: number, title: string): number {
-  doc.rect(50, y, 495, 22).fill(NAVY);
-  doc.fillColor("white").fontSize(10).font("Helvetica-Bold")
-    .text(title, 60, y + 5, { width: 475 });
-  return y + 28;
+  return drawSectionTitleTemplate(doc, y, title);
 }
 
+// drawInfoBox délègue au template universel
 function drawInfoBox(doc: PDFKit.PDFDocument, y: number, lines: { label: string; value: string }[]): number {
-  const boxH = Math.max(lines.length * 16 + 16, 50);
-  doc.rect(50, y, 495, boxH).fill(LIGHT).stroke("#e5e7eb");
-  let ly = y + 8;
-  for (const line of lines) {
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica-Bold").text(line.label + " : ", 60, ly, { continued: true, width: 160 });
-    doc.fillColor("#111827").font("Helvetica").text(line.value || "—", { width: 310 });
-    ly += 16;
-  }
-  return y + boxH + 8;
+  return drawInfoBoxTemplate(doc, y, lines);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

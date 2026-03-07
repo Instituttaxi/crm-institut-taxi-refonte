@@ -1,11 +1,17 @@
 import PDFDocument from "pdfkit";
 import { Facture } from "../drizzle/schema";
+import {
+  PDF_COLORS,
+  drawDocumentHeader,
+  drawDocumentFooter,
+  OrganismeTemplate,
+} from "./documentTemplate";
 
-// Couleurs Institut Taxi
-const NAVY = "#1e2d5a";
-const GOLD = "#f0b429";
-const GRAY = "#6b7280";
-const LIGHT = "#f9fafb";
+// Alias de compatibilité (pour le code existant dans ce fichier)
+const NAVY = PDF_COLORS.navy;
+const GOLD = PDF_COLORS.gold;
+const GRAY = PDF_COLORS.gray;
+const LIGHT = PDF_COLORS.light;
 
 export async function generateFacturePdf(facture: Facture): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -22,37 +28,17 @@ export async function generateFacturePdf(facture: Facture): Promise<Buffer> {
     const totalTTC = parseFloat(String(facture.totalTTC) || "0");
     const remise = parseFloat(String(facture.remise) || "0");
 
-    // ── En-tête ──────────────────────────────────────────────────────────────
-    // Fond bleu marine en-tête
-    doc.rect(0, 0, 595, 120).fill(NAVY);
-
-    // Logo / Nom organisme
-    doc.fillColor("white")
-      .fontSize(22)
-      .font("Helvetica-Bold")
-      .text("INSTITUT TAXI", 50, 35);
-
-    doc.fillColor(GOLD)
-      .fontSize(10)
-      .font("Helvetica")
-      .text("Centre de Formation Agréé", 50, 62);
-
-    doc.fillColor("white")
-      .fontSize(9)
-      .text("contact@institut-taxi.fr  |  www.institut-taxi.fr", 50, 80)
-      .text("SIRET : 000 000 000 00000  |  NDA : 00000000000", 50, 95);
-
-    // Type de document
+    // ── En-tête universel ────────────────────────────────────────────────────
     const docLabel = facture.type === "devis" ? "DEVIS" : "FACTURE";
-    doc.fillColor("white")
-      .fontSize(28)
-      .font("Helvetica-Bold")
-      .text(docLabel, 400, 30, { align: "right", width: 145 });
-
-    doc.fillColor(GOLD)
-      .fontSize(12)
-      .font("Helvetica")
-      .text(facture.numero, 400, 65, { align: "right", width: 145 });
+    // Utilise les infos organisme si disponibles, sinon valeurs par défaut
+    const orgInfoFacture: OrganismeTemplate = {
+      nom: "INSTITUT TAXI",
+      siret: "000 000 000 00000",
+      nda: "00000000000",
+      email: "contact@institut-taxi.fr",
+      siteWeb: "www.institut-taxi.fr",
+    };
+    drawDocumentHeader(doc, orgInfoFacture, docLabel, facture.numero);
 
     // ── Infos document ───────────────────────────────────────────────────────
     doc.fillColor(NAVY).fontSize(9).font("Helvetica");
@@ -153,12 +139,8 @@ export async function generateFacturePdf(facture: Facture): Promise<Buffer> {
       doc.fillColor(GRAY).fontSize(9).font("Helvetica").text(facture.notes, 50, notesY + 24, { width: 495 });
     }
 
-    // ── Pied de page ─────────────────────────────────────────────────────────
-    doc.rect(0, 780, 595, 62).fill(NAVY);
-    doc.fillColor("white").fontSize(8).font("Helvetica")
-      .text("Institut Taxi — Centre de Formation Agréé", 50, 792, { align: "center", width: 495 });
-    doc.fillColor(GOLD).fontSize(8)
-      .text("Merci de votre confiance", 50, 808, { align: "center", width: 495 });
+    // ── Pied de page universel ────────────────────────────────────────────────
+    drawDocumentFooter(doc, orgInfoFacture, "Merci de votre confiance");
 
     doc.end();
   });
@@ -215,18 +197,18 @@ export async function generateEmargementPdf(
     const orgAdresse = [organisme?.adresse, organisme?.codePostal, organisme?.ville].filter(Boolean).join(" - ");
     const orgContact = [organisme?.telephone, organisme?.email].filter(Boolean).join("  |  ");
 
-    doc.rect(0, 0, 595, 100).fill(NAVY);
-    doc.fillColor("white").fontSize(18).font("Helvetica-Bold").text(orgNom, 40, 20, { width: 350 });
-    doc.fillColor(GOLD).fontSize(8).font("Helvetica");
-    let infoY = 48;
-    if (orgSiret || orgNda) {
-      doc.text([orgSiret, orgNda].filter(Boolean).join("  |  "), 40, infoY, { width: 350 });
-      infoY += 14;
-    }
-    if (orgAdresse) { doc.fillColor("white").text(orgAdresse, 40, infoY, { width: 350 }); infoY += 14; }
-    if (orgContact) { doc.fillColor("white").text(orgContact, 40, infoY, { width: 350 }); }
-    doc.fillColor("white").fontSize(14).font("Helvetica-Bold").text("FEUILLE D EMARGEMENT", 380, 25, { width: 175, align: "right" });
-    doc.fillColor(GOLD).fontSize(9).font("Helvetica").text("A signer par les stagiaires", 380, 50, { width: 175, align: "right" });
+    // ── En-tête universel ────────────────────────────────────────────────────
+    const orgEmargement: OrganismeTemplate = {
+      nom: organisme?.nom ?? undefined,
+      siret: organisme?.siret ?? undefined,
+      nda: organisme?.nda ?? undefined,
+      adresse: organisme?.adresse ?? undefined,
+      codePostal: organisme?.codePostal ?? undefined,
+      ville: organisme?.ville ?? undefined,
+      telephone: organisme?.telephone ?? undefined,
+      email: organisme?.email ?? undefined,
+    };
+    drawDocumentHeader(doc, orgEmargement, "FEUILLE\nD'ÉMARGEMENT", "À signer par les stagiaires");
 
     let y = 115;
     doc.rect(40, y, 515, 90).fill("#f0f4ff").stroke(NAVY);
@@ -300,12 +282,8 @@ export async function generateEmargementPdf(
     doc.text("Signature :", 50, y, { width: 100 });
     doc.moveTo(120, y + 14).lineTo(340, y + 14).stroke(GRAY);
 
-    doc.rect(0, 802, 595, 40).fill(NAVY);
-    doc.fillColor("white").fontSize(7).font("Helvetica")
-      .text(
-        `${orgNom}  -  Document genere le ${new Date().toLocaleDateString("fr-FR")}  -  Conforme aux exigences Qualiopi`,
-        40, 814, { align: "center", width: 515 }
-      );
+    // ── Pied de page universel ────────────────────────────────────────────────
+    drawDocumentFooter(doc, orgEmargement, "Conforme aux exigences Qualiopi");
 
     doc.end();
   });
@@ -369,26 +347,18 @@ export async function generatePartenairesPdf(
     const orgContact = [organisme?.telephone, organisme?.email].filter(Boolean).join("  |  ");
     const orgAdresse = [organisme?.adresse, organisme?.codePostal, organisme?.ville].filter(Boolean).join(" - ");
 
-    // ── En-tête ──────────────────────────────────────────────────────────────
-    doc.rect(0, 0, 595, 105).fill(NAVY);
-    doc.fillColor("white").fontSize(20).font("Helvetica-Bold")
-      .text(orgNom, 40, 20, { width: 400 });
-    doc.fillColor(GOLD).fontSize(9).font("Helvetica")
-      .text("Centre de Formation Agréé", 40, 46);
-    if (orgAdresse) {
-      doc.fillColor("white").fontSize(8).text(orgAdresse, 40, 62, { width: 400 });
-    }
-    if (orgContact) {
-      doc.fillColor("white").fontSize(8).text(orgContact, 40, 76, { width: 400 });
-    }
-
-    // Titre document
-    doc.fillColor("white").fontSize(16).font("Helvetica-Bold")
-      .text("ANNUAIRE", 380, 22, { width: 175, align: "right" });
-    doc.fillColor(GOLD).fontSize(10).font("Helvetica")
-      .text("PARTENAIRES", 380, 44, { width: 175, align: "right" });
-    doc.fillColor("white").fontSize(8)
-      .text(`${partenaires.length} contact${partenaires.length > 1 ? "s" : ""}`, 380, 62, { width: 175, align: "right" });
+    // ── En-tête universel ────────────────────────────────────────────────────
+    const orgPartenaires: OrganismeTemplate = {
+      nom: organisme?.nom ?? undefined,
+      siret: organisme?.siret ?? undefined,
+      nda: organisme?.nda ?? undefined,
+      adresse: organisme?.adresse ?? undefined,
+      codePostal: organisme?.codePostal ?? undefined,
+      ville: organisme?.ville ?? undefined,
+      telephone: organisme?.telephone ?? undefined,
+      email: organisme?.email ?? undefined,
+    };
+    drawDocumentHeader(doc, orgPartenaires, "ANNUAIRE\nPARTENAIRES", `${partenaires.length} contact${partenaires.length > 1 ? "s" : ""}`);
 
     // ── Intro ────────────────────────────────────────────────────────────────
     let y = 120;
@@ -523,13 +493,8 @@ export async function generatePartenairesPdf(
     }
 
     // ── Pied de page ─────────────────────────────────────────────────────────
-    const footerY = 802;
-    doc.rect(0, footerY, 595, 40).fill(NAVY);
-    doc.fillColor("white").fontSize(7).font("Helvetica")
-      .text(
-        `${orgNom}  —  Annuaire partenaires généré le ${new Date().toLocaleDateString("fr-FR")}  —  Document confidentiel`,
-        40, footerY + 12, { align: "center", width: 515 }
-      );
+    const footerY = 802    // ── Pied de page universel ────────────────────────────────────────────────
+    drawDocumentFooter(doc, orgPartenaires, "Document confidentiel");
 
     doc.end();
   });
