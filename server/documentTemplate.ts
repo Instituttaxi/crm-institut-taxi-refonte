@@ -301,6 +301,10 @@ export function drawDocumentFooter(
   const { pageWidth, footerY, footerHeight, margin, contentWidth } = PDF_LAYOUT;
   const colors = buildPdfColors(org);
 
+  // Positionner le curseur PDFKit sur la page courante SANS créer de nouvelle page.
+  // On sauvegarde/restaure l'état graphique pour ne pas perturber le flux.
+  doc.save();
+
   // Fond
   doc.rect(0, footerY, pageWidth, footerHeight).fill(colors.navy);
 
@@ -326,6 +330,8 @@ export function drawDocumentFooter(
   // Ligne 3 : Date de génération
   doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
     .text(`Généré le ${todayFr()}`, margin, footerY + 38, { width: contentWidth, align: "center", lineBreak: false });
+
+  doc.restore();
 }
 
 // ─── TITRE DE SECTION ─────────────────────────────────────────────────────────
