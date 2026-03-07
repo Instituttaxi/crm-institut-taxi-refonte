@@ -164,9 +164,6 @@ export function drawDocumentHeader(
 ): void {
   const { pageWidth, headerHeight, margin, contentWidth } = PDF_LAYOUT;
   const colors = buildPdfColors(org);
-
-  doc.save();
-
   // Fond couleur principale
   doc.rect(0, 0, pageWidth, headerHeight).fill(colors.navy);
 
@@ -244,8 +241,8 @@ export function drawDocumentHeader(
   doc.fillColor(colors.gold).fontSize(6).font("Helvetica")
     .text("Cet enregistrement ne vaut pas agrément de l'État",
       rightX, headerHeight - 14, { width: rightWidth, align: "right", lineBreak: false });
-
-  doc.restore();
+  // Repositionner le curseur après le header pour que le contenu commence au bon endroit
+  (doc as any)._y = headerHeight + 10;
 }
 
 // ─── FOOTER UNIVERSEL ─────────────────────────────────────────────────────────
