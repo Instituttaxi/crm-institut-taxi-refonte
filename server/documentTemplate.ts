@@ -419,6 +419,7 @@ export function drawSignatureBlock(
   left: { title: string; name?: string; mention?: string },
   right: { title: string; name?: string; mention?: string },
   colors?: typeof PDF_COLORS,
+  cachetBuffer?: Buffer | null,
 ): number {
   const { margin, contentWidth, signatureGap } = PDF_LAYOUT;
   const c = colors ?? PDF_COLORS;
@@ -463,6 +464,17 @@ export function drawSignatureBlock(
   // Zone de signature (rectangle vide)
   doc.rect(leftX, curY, colWidth, boxH).stroke(c.border);
   doc.rect(rightX, curY, colWidth, boxH).stroke(c.border);
+
+  // Cachet/tampon de l'organisme dans la zone droite
+  if (cachetBuffer) {
+    try {
+      const cachetMaxW = colWidth - 16;
+      const cachetMaxH = boxH - 12;
+      doc.image(cachetBuffer, rightX + 8, curY + 6, { fit: [cachetMaxW, cachetMaxH] });
+    } catch {
+      // Image non rendue — rectangle reste vide
+    }
+  }
 
   return curY + boxH + 10;
 }
@@ -518,4 +530,15 @@ export function checkPageBreak(
 export async function loadOrganismeLogo(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
   if (!org?.logoUrl) return null;
   return fetchImageBuffer(org.logoUrl);
+}
+
+/**
+ * Charge le cachet/tampon de l'organisme depuis signatureUrl (prioritaire) ou tamponsUrl.
+ * Retourne null si absent ou si le chargement échoue.
+ * À appeler AVANT de créer le document PDFKit (opération async).
+ */
+export async function loadOrganismeCachet(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
+  const url = org?.signatureUrl ?? org?.tamponsUrl ?? null;
+  if (!url) return null;
+  return fetchImageBuffer(url);
 }
