@@ -1,6 +1,4 @@
-import PDFDocument from "pdfkit";
-
-// ═══════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════════════════
 // SERVICE DE GÉNÉRATION DE DOCUMENTS QUALIOPI
 // Tous les documents conformes aux exigences Qualiopi pour la formation
 // professionnelle (taxi, VTC, VMDTR, capacité de transport)
@@ -21,6 +19,7 @@ import {
   drawSignatureBlock,
   todayFr,
   OrganismeTemplate,
+  createPdfDocument,
 } from "./documentTemplate";
 
 
@@ -126,12 +125,7 @@ export async function generateBulletinInscription(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -181,8 +175,9 @@ export async function generateBulletinInscription(
     );
 
     drawFooter(doc, org, "Bulletin d'inscription — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 2. Convention de formation
@@ -192,12 +187,7 @@ export async function generateConventionFormation(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -274,8 +264,9 @@ export async function generateConventionFormation(
     );
 
     drawFooter(doc, org, "Convention de formation — Art. L.6353-1 Code du travail — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 3. Contrat de formation professionnelle (autofinancement)
@@ -285,12 +276,7 @@ export async function generateContratFormation(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -341,8 +327,9 @@ export async function generateContratFormation(
     );
 
     drawFooter(doc, org, "Contrat de formation — Art. L.6353-3 Code du travail — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 4. Convocation à la formation
@@ -352,12 +339,7 @@ export async function generateConvocation(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -369,9 +351,9 @@ export async function generateConvocation(
       .text(`${fullName(stagiaire)}`, 50, y);
     y += 14;
     doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    if (stagiaire.ville) { doc.text(stagiaire.ville, 50, y); y += 14; }
-    if (stagiaire.email) { doc.text(stagiaire.email, 50, y); y += 14; }
-    if (stagiaire.phone) { doc.text(stagiaire.phone, 50, y); y += 14; }
+    if (stagiaire.ville) { doc.text(stagiaire.ville, 50, y, { lineBreak: false }); y += 14; }
+    if (stagiaire.email) { doc.text(stagiaire.email, 50, y, { lineBreak: false }); y += 14; }
+    if (stagiaire.phone) { doc.text(stagiaire.phone, 50, y, { lineBreak: false }); y += 14; }
 
     y += 15;
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
@@ -412,8 +394,9 @@ export async function generateConvocation(
     );
 
     drawFooter(doc, org, "Convocation — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 5. Règlement intérieur
@@ -423,12 +406,7 @@ export async function generateReglementInterieur(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -482,8 +460,9 @@ export async function generateReglementInterieur(
     );
 
     drawFooter(doc, org, "Règlement intérieur — Art. L.6352-3 Code du travail — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 6. Programme de formation détaillé
@@ -492,12 +471,7 @@ export async function generateProgrammeFormation(
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -534,8 +508,9 @@ export async function generateProgrammeFormation(
       .text("• Évaluation de positionnement en début de formation\n• Évaluations formatives en cours de formation (QCM, exercices)\n• Évaluation sommative en fin de formation\n• Attestation de fin de formation", 60, y, { width: 485, lineBreak: false });
 
     drawFooter(doc, org, "Programme de formation — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 7. Livret d'accueil
@@ -544,12 +519,7 @@ export async function generateLivretAccueil(
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -590,8 +560,9 @@ export async function generateLivretAccueil(
       .text(`${org.nom} est engagé dans une démarche qualité conforme au référentiel national Qualiopi. Votre satisfaction est notre priorité. N'hésitez pas à nous faire part de vos remarques.`, 50, y, { width: 495, lineBreak: false });
 
     drawFooter(doc, org, "Livret d'accueil — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -607,12 +578,7 @@ export async function generateEvaluationIntermediaire(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -678,8 +644,9 @@ export async function generateEvaluationIntermediaire(
     );
 
     drawFooter(doc, org, "Évaluation intermédiaire — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 10. Attestation d'assiduité
@@ -689,12 +656,7 @@ export async function generateAttestationAssiduite(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -732,8 +694,9 @@ export async function generateAttestationAssiduite(
     );
 
     drawFooter(doc, org, "Attestation d'assiduité — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -747,12 +710,7 @@ export async function generateAttestationFinFormation(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -787,7 +745,7 @@ export async function generateAttestationFinFormation(
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
       .text("Le stagiaire a été évalué sur l'ensemble des compétences visées par la formation.", 50, y, { width: 495, lineBreak: false });
     y += 16;
-    doc.text("Résultat global :   ☐ Acquis     ☐ Partiellement acquis     ☐ Non acquis", 50, y);
+    doc.text("Résultat global :   ☐ Acquis     ☐ Partiellement acquis     ☐ Non acquis", 50, y, { lineBreak: false });
     y += 30;
 
     doc.text("Observations : _______________________________________________________________", 50, y, { width: 495, lineBreak: false });
@@ -800,8 +758,9 @@ export async function generateAttestationFinFormation(
     );
 
     drawFooter(doc, org, "Attestation de fin de formation — Mentions obligatoires Art. L.6353-1 — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 12. Attestation de compétences acquises
@@ -811,12 +770,7 @@ export async function generateAttestationCompetences(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -861,8 +815,9 @@ export async function generateAttestationCompetences(
     );
 
     drawFooter(doc, org, "Attestation de compétences — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 13. Certificat de réalisation
@@ -872,12 +827,7 @@ export async function generateCertificatRealisation(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -926,8 +876,9 @@ export async function generateCertificatRealisation(
     );
 
     drawFooter(doc, org, "Certificat de réalisation — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 14. Questionnaire de satisfaction (évaluation à chaud)
@@ -937,12 +888,7 @@ export async function generateQuestionnaireSatisfaction(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -988,7 +934,7 @@ export async function generateQuestionnaireSatisfaction(
         doc.rect(60, y, 12, 12).stroke(colors.navy);
         doc.fillColor(colors.gray).fontSize(8).font("Helvetica").text("Oui", 76, y + 1);
         doc.rect(130, y, 12, 12).stroke(colors.navy);
-        doc.text("Non", 146, y + 1);
+        doc.text("Non", 146, y + 1, { lineBreak: false });
         y += 20;
       }
       y += 5;
@@ -1008,8 +954,9 @@ export async function generateQuestionnaireSatisfaction(
     );
 
     drawFooter(doc, org, "Questionnaire de satisfaction — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // 15. Bilan pédagogique
@@ -1019,12 +966,7 @@ export async function generateBilanPedagogique(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+    const { doc, getBuffer } = createPdfDocument();
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
@@ -1079,8 +1021,9 @@ export async function generateBilanPedagogique(
     );
 
     drawFooter(doc, org, "Bilan pédagogique — Conforme Qualiopi");
+    const bufferPromise = getBuffer();
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
