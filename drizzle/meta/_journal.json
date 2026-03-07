@@ -127,6 +127,13 @@
       "when": 1772919643174,
       "tag": "0017_public_sprite",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1772921933241,
+      "tag": "0018_bitter_speedball",
+      "breakpoints": true
     }
   ]
 }

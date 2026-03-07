@@ -197,6 +197,7 @@ export const organismeSettings = mysqlTable("organisme_settings", {
   logoUrl: text("logoUrl"),
   tamponsUrl: text("tamponsUrl"),
   signatureUrl: text("signatureUrl"),
+  cachetUrl: text("cachetUrl"),
   tvaIntracommunautaire: varchar("tvaIntracommunautaire", { length: 30 }),
   iban: varchar("iban", { length: 50 }),
   bic: varchar("bic", { length: 20 }),

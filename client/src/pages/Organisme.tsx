@@ -10,7 +10,7 @@ import { trpc } from "@/lib/trpc";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 
-type FileUploadType = "logo" | "tampon" | "signature";
+type FileUploadType = "logo" | "tampon" | "signature" | "cachet";
 
 function FileUploadCard({
   type,
@@ -254,6 +254,7 @@ export default function Organisme() {
       logo: "logoUrl",
       tampon: "tamponsUrl",
       signature: "signatureUrl",
+      cachet: "cachetUrl",
     };
     updateMutation.mutate({ [fieldMap[type]]: "" } as any);
   }, [updateMutation]);
@@ -716,6 +717,15 @@ export default function Organisme() {
                 label="Signature dirigeant"
                 icon={PenTool}
                 currentUrl={orgData?.signatureUrl}
+                onUpload={handleFileUpload}
+                onRemove={handleFileRemove}
+                uploading={uploadMutation.isPending}
+              />
+              <FileUploadCard
+                type="cachet"
+                label="Cachet de l'organisme (PDF)"
+                icon={Stamp}
+                currentUrl={orgData?.cachetUrl}
                 onUpload={handleFileUpload}
                 onRemove={handleFileRemove}
                 uploading={uploadMutation.isPending}

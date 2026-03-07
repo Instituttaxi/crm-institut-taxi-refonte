@@ -44,6 +44,7 @@ export interface OrganismeTemplate {
   bic?: string | null;
   signatureUrl?: string | null;
   tamponsUrl?: string | null;
+  cachetUrl?: string | null;
   mentionsLegales?: string | null;
   /** Couleur principale personnalisée (format hex, ex: "#2e4a8c"). Si null, utilise la couleur par défaut. */
   couleurPrincipale?: string | null;
@@ -533,12 +534,11 @@ export async function loadOrganismeLogo(org: OrganismeTemplate | null | undefine
 }
 
 /**
- * Charge le cachet/tampon de l'organisme depuis signatureUrl (prioritaire) ou tamponsUrl.
+ * Charge le cachet de l'organisme depuis cachetUrl.
  * Retourne null si absent ou si le chargement échoue.
  * À appeler AVANT de créer le document PDFKit (opération async).
  */
 export async function loadOrganismeCachet(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
-  const url = org?.signatureUrl ?? org?.tamponsUrl ?? null;
-  if (!url) return null;
-  return fetchImageBuffer(url);
+  if (!org?.cachetUrl) return null;
+  return fetchImageBuffer(org.cachetUrl);
 }

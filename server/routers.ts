@@ -1044,6 +1044,7 @@ export const appRouter = router({
         logoUrl: z.string().optional(),
         tamponsUrl: z.string().optional(),
         signatureUrl: z.string().optional(),
+        cachetUrl: z.string().optional(),
         tvaIntracommunautaire: z.string().optional(),
         iban: z.string().optional(),
         bic: z.string().optional(),
@@ -1063,7 +1064,7 @@ export const appRouter = router({
       }),
     uploadFile: protectedProcedure
       .input(z.object({
-        type: z.enum(["logo", "tampon", "signature"]),
+        type: z.enum(["logo", "tampon", "signature", "cachet"]),
         fileBase64: z.string(),
         fileName: z.string(),
         mimeType: z.string(),
@@ -1078,6 +1079,7 @@ export const appRouter = router({
           logo: "logoUrl",
           tampon: "tamponsUrl",
           signature: "signatureUrl",
+          cachet: "cachetUrl",
         };
         await upsertOrganismeSettings({ [fieldMap[input.type]]: url });
         return { url };
