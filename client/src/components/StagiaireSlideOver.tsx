@@ -2,7 +2,7 @@ import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
   Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt,
-  FileText, Download, Trash2
+  FileText, Download, Trash2, Eye
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
@@ -67,7 +67,12 @@ interface StagiaireSlideOverProps {
 }
 
 export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions" | "documents">("infos");
+  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions" | "documents" | "rdv">("infos");
+  const [showAddRdv, setShowAddRdv] = useState(false);
+  const [rdvDate, setRdvDate] = useState("");
+  const [rdvHeure, setRdvHeure] = useState("");
+  const [rdvType, setRdvType] = useState("telephone");
+  const [rdvNotes, setRdvNotes] = useState("");
   const [selectedDocSession, setSelectedDocSession] = useState<number | null>(null);
   const [generatingDocType, setGeneratingDocType] = useState<string | null>(null);
   const [showInscriptionModal, setShowInscriptionModal] = useState(false);
@@ -86,6 +91,18 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     stagiaire?.customFields || []
   );
   const [paiements, setPaiements] = useState(stagiaire?.paiements || []);
+
+  // ── RDV Stagiaires
+  const { data: rdvList, refetch: refetchRdv } = trpc.stagiaires.listRdv.useQuery(
+    { stagiaireId: stagiaire?.id ?? 0 },
+    { enabled: !!stagiaire?.id && activeTab === "rdv" }
+  );
+  const addRdvMutation = trpc.stagiaires.addRdv.useMutation({
+    onSuccess: () => { toast.success("RDV ajouté"); setShowAddRdv(false); setRdvDate(""); setRdvHeure(""); setRdvType("telephone"); setRdvNotes(""); refetchRdv(); },
+    onError: () => toast.error("Erreur lors de l'ajout du RDV"),
+  });
+  const updateRdvMutation = trpc.stagiaires.updateRdv.useMutation({ onSuccess: () => refetchRdv() });
+  const deleteRdvMutation = trpc.stagiaires.deleteRdv.useMutation({ onSuccess: () => { toast.success("RDV supprimé"); refetchRdv(); } });
 
   // Sync states when stagiaire changes (prevents stale values when switching between stagiaires)
   // NOTE: no tab reset — user keeps their current tab when navigating between stagiaires
@@ -194,7 +211,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
   if (!stagiaire) return null;
 
-  const montantTotal = stagiaire.montantTotal || 1350;
+  const montantTotal = stagiaire.montantTotal ?? 0;
   const montantPaye = paiements.reduce((sum, p) => sum + p.montant, 0);
   const montantReste = montantTotal - montantPaye;
   const statutPaiement = calcStatutPaiement(montantTotal, montantPaye);
@@ -279,7 +296,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
       {/* Tabs */}
       <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
-        {(["infos", "cma", "financement", "sessions", "documents"] as const).map((tab) => (
+         {(["infos", "cma", "financement", "sessions", "documents", "rdv"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -289,7 +306,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
             }}
           >
-            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "financement" ? "Financement" : tab === "sessions" ? "Sessions" : "Documents"}
+            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "financement" ? "Financement" : tab === "sessions" ? "Sessions" : tab === "rdv" ? "RDV" : "Documents"}
           </button>
         ))}
       </div>
@@ -538,7 +555,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 <div className="mt-3 space-y-2 p-3 bg-card rounded-lg border border-border">
                   <div className="grid grid-cols-2 gap-2">
                     <input type="number" placeholder="Montant (€)" value={newPaiement.montant} onChange={e => setNewPaiement({ ...newPaiement, montant: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-                    <input type="text" placeholder="Date (JJ/MM/AAAA)" value={newPaiement.date} onChange={e => setNewPaiement({ ...newPaiement, date: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                    <input type="date" value={newPaiement.date} onChange={e => setNewPaiement({ ...newPaiement, date: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <select value={newPaiement.mode} onChange={e => setNewPaiement({ ...newPaiement, mode: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
@@ -715,6 +732,95 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               </div>
             )}
           </>
+        )}
+
+        {/* ── RDV ── */}
+        {activeTab === "rdv" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-foreground">Rendez-vous</h4>
+              <button
+                onClick={() => setShowAddRdv(!showAddRdv)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ backgroundColor: "var(--brand-navy)" }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Nouveau RDV
+              </button>
+            </div>
+
+            {showAddRdv && (
+              <div className="bg-muted/40 rounded-xl p-4 space-y-3 border" style={{ borderColor: "var(--border)" }}>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Date</label>
+                    <input type="date" value={rdvDate} onChange={e => setRdvDate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+                      style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Heure</label>
+                    <input type="time" value={rdvHeure} onChange={e => setRdvHeure(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+                      style={{ borderColor: "var(--border)" }} />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+                  <select value={rdvType} onChange={e => setRdvType(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}>
+                    <option value="telephone">Téléphone</option>
+                    <option value="email">Email</option>
+                    <option value="presentiel">Présentiel</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+                  <textarea value={rdvNotes} onChange={e => setRdvNotes(e.target.value)} rows={2}
+                    className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none resize-none"
+                    style={{ borderColor: "var(--border)" }} placeholder="Objet du RDV..." />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => { if (!rdvDate || !stagiaire) return; addRdvMutation.mutate({ stagiaireId: stagiaire.id, date: rdvDate, heure: rdvHeure || undefined, type: rdvType, notes: rdvNotes || undefined }); }}
+                    disabled={!rdvDate || addRdvMutation.isPending}
+                    className="flex-1 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-50"
+                    style={{ backgroundColor: "var(--brand-navy)" }}
+                  >{addRdvMutation.isPending ? "Enregistrement..." : "Enregistrer"}</button>
+                  <button onClick={() => setShowAddRdv(false)} className="px-4 py-2 rounded-lg text-xs font-semibold border" style={{ borderColor: "var(--border)" }}>Annuler</button>
+                </div>
+              </div>
+            )}
+
+            {!rdvList || rdvList.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">Aucun RDV planifié pour ce stagiaire.</p>
+            ) : (
+              <div className="space-y-2">
+                {rdvList.map(rdv => (
+                  <div key={rdv.id} className="flex items-start justify-between px-3 py-2.5 rounded-xl border" style={{ borderColor: "var(--border)" }}>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-foreground">{rdv.date}{rdv.heure ? ` à ${rdv.heure}` : ""}</span>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ backgroundColor: rdv.statut === "effectue" ? "oklch(0.96 0.04 145)" : rdv.statut === "annule" ? "oklch(0.96 0.04 25)" : "oklch(0.96 0.04 240)", color: rdv.statut === "effectue" ? "oklch(0.40 0.15 145)" : rdv.statut === "annule" ? "oklch(0.45 0.20 25)" : "oklch(0.40 0.15 240)" }}>{rdv.statut === "effectue" ? "Effectué" : rdv.statut === "annule" ? "Annulé" : "Prévu"}</span>
+                        <span className="text-xs text-muted-foreground capitalize">{rdv.type}</span>
+                      </div>
+                      {rdv.notes && <p className="text-xs text-muted-foreground mt-1 truncate">{rdv.notes}</p>}
+                    </div>
+                    <div className="flex items-center gap-1 ml-2 flex-shrink-0">
+                      {rdv.statut === "prevu" && (
+                        <button onClick={() => updateRdvMutation.mutate({ id: rdv.id, data: { statut: "effectue" } })} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-green-50 transition-colors" title="Marquer effectué">
+                          <Check className="w-3.5 h-3.5 text-green-500" />
+                        </button>
+                      )}
+                      <button onClick={() => deleteRdvMutation.mutate({ id: rdv.id })} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors" title="Supprimer">
+                        <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {/* ── DOCUMENTS ── */}
@@ -1059,15 +1165,25 @@ function DocumentsTab({
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0 ml-2">
                     {doc.pdfUrl && (
-                      <a
-                        href={doc.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
-                        title="Télécharger"
-                      >
-                        <Download className="w-3.5 h-3.5 text-muted-foreground" />
-                      </a>
+                      <>
+                        <a
+                          href={doc.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
+                          title="Visualiser"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                        </a>
+                        <a
+                          href={doc.pdfUrl}
+                          download
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
+                          title="Télécharger"
+                        >
+                          <Download className="w-3.5 h-3.5 text-muted-foreground" />
+                        </a>
+                      </>
                     )}
                     <button
                       onClick={() => deleteMutation.mutate({ id: doc.id })}

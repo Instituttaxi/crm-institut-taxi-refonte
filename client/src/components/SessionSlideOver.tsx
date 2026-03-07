@@ -82,6 +82,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [sortAsc, setSortAsc] = useState(true);
   const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
   const [showNewStagiaire, setShowNewStagiaire] = useState(false);
+  const [showDeleteSessionConfirm, setShowDeleteSessionConfirm] = useState(false);
+  const [pendingDesinscrireId, setPendingDesinscrireId] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -389,7 +391,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               <span className="hidden lg:inline">Modifier</span>
             </button>
             <button
-              onClick={() => { if (confirm("Supprimer cette session ?")) deleteMutation.mutate({ id: sessionId }); }}
+              onClick={() => setShowDeleteSessionConfirm(true)}
               className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted transition-colors">
               <Trash2 className="w-3.5 h-3.5" style={{ color: "var(--color-danger)" }} />
             </button>
@@ -1098,7 +1100,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           </button>
                                         )}
                                         <button
-                                          onClick={() => { if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                                          onClick={() => setPendingDesinscrireId(inscription.id)}
                                           title="Désinscrire"
                                           className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
                                           <Trash2 className="w-3 h-3 text-muted-foreground" />
@@ -1181,7 +1183,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
                                 <XCircle className="w-3 h-3" />
                               </button>
-                              <button onClick={e => { e.stopPropagation(); if (confirm("Désinscrire ?")) desinscrireMutation.mutate({ inscriptionId: inscription.id }); }}
+                              <button onClick={e => { e.stopPropagation(); setPendingDesinscrireId(inscription.id); }}
                                 className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
                                 <Trash2 className="w-3 h-3 text-muted-foreground" />
                               </button>
@@ -1266,6 +1268,46 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           utils.stagiaires.list.invalidate();
         }}
       />
+      {/* Modale confirmation suppression session */}
+      {showDeleteSessionConfirm && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-background rounded-2xl shadow-2xl p-6 w-80 border" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "var(--color-danger-bg)" }}>
+                <AlertTriangle className="w-5 h-5" style={{ color: "var(--color-danger)" }} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Supprimer la session ?</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Cette action est irréversible.</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setShowDeleteSessionConfirm(false)} className="flex-1 py-2 text-sm font-semibold rounded-xl border transition-colors hover:bg-muted" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Annuler</button>
+              <button onClick={() => { setShowDeleteSessionConfirm(false); deleteMutation.mutate({ id: sessionId }); }} className="flex-1 py-2 text-sm font-semibold rounded-xl text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--color-danger)" }}>Supprimer</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modale confirmation désinscription */}
+      {pendingDesinscrireId !== null && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-background rounded-2xl shadow-2xl p-6 w-80 border" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "var(--color-danger-bg)" }}>
+                <AlertTriangle className="w-5 h-5" style={{ color: "var(--color-danger)" }} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Désinscrire ce stagiaire ?</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Il sera retiré de cette session.</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setPendingDesinscrireId(null)} className="flex-1 py-2 text-sm font-semibold rounded-xl border transition-colors hover:bg-muted" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Annuler</button>
+              <button onClick={() => { const id = pendingDesinscrireId; setPendingDesinscrireId(null); desinscrireMutation.mutate({ inscriptionId: id }); }} className="flex-1 py-2 text-sm font-semibold rounded-xl text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--color-danger)" }}>Désinscrire</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

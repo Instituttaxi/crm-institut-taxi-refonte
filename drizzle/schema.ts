@@ -618,3 +618,18 @@ export const rdvNotifications = mysqlTable("rdv_notifications", {
 });
 export type RdvNotification = typeof rdvNotifications.$inferSelect;
 export type InsertRdvNotification = typeof rdvNotifications.$inferInsert;
+
+// ─── RDV Stagiaires ────────────────────────────────────────────────────────
+export const rdvStagiaires = mysqlTable("rdv_stagiaires", {
+  id: int("id").autoincrement().primaryKey(),
+  stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
+  date: varchar("date", { length: 20 }).notNull(), // "YYYY-MM-DD"
+  heure: varchar("heure", { length: 10 }), // "HH:MM"
+  type: varchar("type", { length: 64 }).notNull().default("telephone"), // "telephone", "email", "presentiel"
+  notes: text("notes"),
+  statut: varchar("statut", { length: 32 }).notNull().default("prevu"), // "prevu" | "effectue" | "annule"
+  auteur: varchar("auteur", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type RdvStagiaire = typeof rdvStagiaires.$inferSelect;
+export type InsertRdvStagiaire = typeof rdvStagiaires.$inferInsert;

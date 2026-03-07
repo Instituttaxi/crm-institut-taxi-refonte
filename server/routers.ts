@@ -35,6 +35,7 @@ import {
   listDocumentTemplates, getDocumentTemplate, createDocumentTemplate, updateDocumentTemplate, deleteDocumentTemplate,
   listGeneratedDocuments, createGeneratedDocument, deleteGeneratedDocument, getGeneratedDocument,
   getSessionsParSemaine, getRendezVousSemaine,
+  listRdvByStagiaire, createRdvStagiaire, updateRdvStagiaire, deleteRdvStagiaire, listRdvStagiairesWeek,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { generateQualiopiDocument, DOC_TYPE_INFO, type QualiopiDocType, type OrganismeData, type StagiaireData, type SessionData } from "./qualiopiDocService";
@@ -615,9 +616,40 @@ export const appRouter = router({
           prospectNom,
         };
       }),
+    // ─── RDV Stagiaires
+    listRdv: protectedProcedure
+      .input(z.object({ stagiaireId: z.number() }))
+      .query(async ({ input }) => listRdvByStagiaire(input.stagiaireId)),
+    addRdv: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number(),
+        date: z.string(),
+        heure: z.string().optional(),
+        type: z.string().optional(),
+        notes: z.string().optional(),
+        statut: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const id = await createRdvStagiaire({ ...input, auteur: ctx.user?.name ?? "" });
+        return { id };
+      }),
+    updateRdv: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        data: z.object({
+          date: z.string().optional(),
+          heure: z.string().optional(),
+          type: z.string().optional(),
+          notes: z.string().optional(),
+          statut: z.string().optional(),
+        }),
+      }))
+      .mutation(async ({ input }) => { await updateRdvStagiaire(input.id, input.data); }),
+    deleteRdv: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => { await deleteRdvStagiaire(input.id); }),
   }),
-
-  // ─── Recherche globale ────────────────────────────────────────────────────────
+  // ─── Recherche globalee ────────────────────────────────────────────────────────
   // ─── Dashboard ────────────────────────────────────────────────────────
   dashboard: router({
     stats: protectedProcedure
@@ -630,7 +662,20 @@ export const appRouter = router({
     stagiairesParFinancement: protectedProcedure.query(async () => getStagiairesParFinancement()),
     alertesRelances: protectedProcedure.query(async () => getProspectsSansRelance()),
     sessionsParSemaine: protectedProcedure.query(async () => getSessionsParSemaine()),
-    rendezVousSemaine: protectedProcedure.query(async () => getRendezVousSemaine()),
+    rendezVousSemaine: protectedProcedure.query(async () => {
+      const [rdvProspects, rdvStagiairesWeek] = await Promise.all([
+        getRendezVousSemaine().then(r => r.rdvProspects),
+        (() => {
+          const now = new Date();
+          const day = now.getDay();
+          const monday = new Date(now); monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
+          const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+          const fmt = (d: Date) => d.toISOString().slice(0, 10);
+          return listRdvStagiairesWeek(fmt(monday), fmt(sunday));
+        })(),
+      ]);
+      return { rdvProspects, rdvStagiaires: rdvStagiairesWeek };
+    }),
   }),
 
   // ─── Sessions ────────────────────────────────────────────────────────

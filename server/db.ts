@@ -31,6 +31,7 @@ import {
   relanceHistory, InsertRelanceHistory, RelanceHistory,
   activityLog, InsertActivityLog, ActivityLog,
   rdvNotifications, InsertRdvNotification, RdvNotification,
+  rdvStagiaires, InsertRdvStagiaire, RdvStagiaire,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1638,4 +1639,54 @@ export async function updateUserFull(userId: number, data: {
   if (Object.keys(updateData).length > 0) {
     await db.update(users).set(updateData).where(eq(users.id, userId));
   }
+}
+
+// ─── RDV Stagiaires ────────────────────────────────────────────────────────
+
+export async function listRdvByStagiaire(stagiaireId: number): Promise<RdvStagiaire[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(rdvStagiaires).where(eq(rdvStagiaires.stagiaireId, stagiaireId)).orderBy(rdvStagiaires.date);
+}
+
+export async function createRdvStagiaire(data: InsertRdvStagiaire): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const [result] = await db.insert(rdvStagiaires).values(data);
+  return (result as any).insertId;
+}
+
+export async function updateRdvStagiaire(id: number, data: Partial<InsertRdvStagiaire>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(rdvStagiaires).set(data).where(eq(rdvStagiaires.id, id));
+}
+
+export async function deleteRdvStagiaire(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(rdvStagiaires).where(eq(rdvStagiaires.id, id));
+}
+
+export async function listRdvStagiairesWeek(startDate: string, endDate: string): Promise<(RdvStagiaire & { stagiaireNom: string; stagiairePrenom: string | null })[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      id: rdvStagiaires.id,
+      stagiaireId: rdvStagiaires.stagiaireId,
+      date: rdvStagiaires.date,
+      heure: rdvStagiaires.heure,
+      type: rdvStagiaires.type,
+      notes: rdvStagiaires.notes,
+      statut: rdvStagiaires.statut,
+      auteur: rdvStagiaires.auteur,
+      createdAt: rdvStagiaires.createdAt,
+      stagiaireNom: stagiaires.nom,
+      stagiairePrenom: stagiaires.prenom,
+    })
+    .from(rdvStagiaires)
+    .leftJoin(stagiaires, eq(rdvStagiaires.stagiaireId, stagiaires.id))
+    .where(and(gte(rdvStagiaires.date, startDate), lte(rdvStagiaires.date, endDate)));
+  return rows as any;
 }

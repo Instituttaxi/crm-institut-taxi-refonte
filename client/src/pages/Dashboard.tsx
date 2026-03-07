@@ -143,8 +143,10 @@ export default function Dashboard() {
   const { data: prospectsStatut } = trpc.dashboard.prospectsParStatut.useQuery();
   const { data: sessionsParSemaine } = trpc.dashboard.sessionsParSemaine.useQuery();
   const { data: alertes } = trpc.dashboard.alertesRelances.useQuery();
-  const { data: rendezVousData } = trpc.dashboard.rendezVousSemaine.useQuery();
+  const { data: rendezVousData, refetch: refetchRdv } = trpc.dashboard.rendezVousSemaine.useQuery();
   const rdvProspects = rendezVousData?.rdvProspects;
+  const rdvStagiaires = rendezVousData?.rdvStagiaires;
+  const updateRdvStatut = trpc.prospects.updateRdvStatut.useMutation({ onSuccess: () => refetchRdv() });
 
   const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -355,15 +357,27 @@ export default function Dashboard() {
             <div className="space-y-2">
               {rdvProspects.map((rdv: any) => (
                 <div key={`rdv-${rdv.id}`}
-                  className="p-2.5 rounded-xl cursor-pointer transition-colors border"
+                  className="p-2.5 rounded-xl transition-colors border"
                   style={{ borderColor: "var(--color-success)", borderLeftWidth: 3 }}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--muted)")}
-                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}
-                  onClick={() => navigate(`/prospects?open=${rdv.prospectId}&tab=rdv`)}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <div className="text-xs font-semibold text-foreground truncate">{rdv.prospectNom}</div>
-                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground opacity-60 flex-shrink-0" />
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => updateRdvStatut.mutate({ id: rdv.id, rdvStatut: "effectue" })}
+                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-green-100 transition-colors"
+                        title="Marquer effectué"
+                      >
+                        <UserCheck className="w-3.5 h-3.5 text-green-600" />
+                      </button>
+                      <button
+                        onClick={() => navigate(`/prospects?open=${rdv.prospectId}&tab=rdv`)}
+                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-muted transition-colors"
+                        title="Voir la fiche"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                     <Calendar className="w-3 h-3 flex-shrink-0" />
@@ -396,6 +410,36 @@ export default function Dashboard() {
               </div>
               <p className="text-sm font-semibold text-foreground">Aucun rendez-vous cette semaine</p>
               <p className="text-xs text-muted-foreground mt-1">Prenez des RDV depuis les fiches prospects</p>
+            </div>
+          )}
+
+          {/* RDV Stagiaires cette semaine */}
+          {rdvStagiaires && rdvStagiaires.length > 0 && (
+            <div className="mt-3 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
+              <div className="flex items-center gap-1.5 mb-2">
+                <GraduationCap className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">RDV Stagiaires</span>
+              </div>
+              <div className="space-y-1.5">
+                {rdvStagiaires.slice(0, 4).map((rdv: any) => (
+                  <div key={`rdv-stag-${rdv.id}`}
+                    className="flex items-center justify-between p-1.5 rounded-lg border"
+                    style={{ borderColor: "var(--border)", borderLeftWidth: 3, borderLeftColor: "oklch(0.55 0.15 240)" }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold text-foreground truncate">{rdv.stagiaireNom} {rdv.stagiairePrenom ?? ""}</p>
+                      <p className="text-[9px] text-muted-foreground">{rdv.date}{rdv.heure ? ` à ${rdv.heure}` : ""} · {rdv.type}</p>
+                    </div>
+                    <button
+                      onClick={() => navigate(`/stagiaires?open=${rdv.stagiaireId}&tab=rdv`)}
+                      className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-muted transition-colors flex-shrink-0"
+                      title="Voir la fiche"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
