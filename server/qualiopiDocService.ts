@@ -13,10 +13,12 @@ import PDFDocument from "pdfkit";
 import {
   buildPdfColors,
   loadOrganismeLogo,
+  loadOrganismeCachet,
   drawDocumentHeader,
   drawDocumentFooter,
   drawSectionTitle as drawSectionTitleTemplate,
   drawInfoBox as drawInfoBoxTemplate,
+  drawSignatureBlock,
   todayFr,
   OrganismeTemplate,
 } from "./documentTemplate";
@@ -41,6 +43,7 @@ export interface OrganismeData {
   bic?: string;
   signatureUrl?: string;
   tamponsUrl?: string;
+  cachetUrl?: string | null;
   mentionsLegales?: string;
 }
 
@@ -121,6 +124,7 @@ export async function generateBulletinInscription(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -159,19 +163,18 @@ export async function generateBulletinInscription(
       { label: "Montant total", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} €` : "—" },
     ]);
 
-    // Signature
+    // Mention légale
     y += 10;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
       .text("En signant ce bulletin, je déclare avoir pris connaissance des conditions générales de vente et du règlement intérieur.", 50, y, { width: 495 });
-    y += 30;
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text("Fait à : ________________________________", 50, y);
-    doc.text("Le : ________________________________", 300, y);
-    y += 30;
-    doc.text("Signature du candidat :", 50, y);
-    doc.text("Signature de l'organisme :", 300, y);
-    y += 14;
-    doc.text("(précédée de la mention « Lu et approuvé »)", 50, y);
+    y += 20;
+
+    // Bloc signatures
+    drawSignatureBlock(doc, y,
+      { title: "Signature du candidat", name: fullName(stagiaire), mention: "(précédée de la mention « Lu et approuvé »)" },
+      { title: "Signature de l'organisme", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Bulletin d'inscription — Conforme Qualiopi");
     doc.end();
@@ -183,6 +186,7 @@ export async function generateConventionFormation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -234,8 +238,6 @@ export async function generateConventionFormation(
     y += 55;
 
     // Article 5 - Prix
-    doc.addPage();
-    y = 50;
     y = drawSectionTitle(doc, y, "ARTICLE 5 — PRIX ET MODALITÉS DE RÈGLEMENT");
     y = drawInfoBox(doc, y, [
       { label: "Montant total", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} € TTC` : "Selon devis" },
@@ -256,21 +258,16 @@ export async function generateConventionFormation(
     y += 40;
 
     // Signatures
-    y += 20;
+    y += 10;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
-      .text("Fait en deux exemplaires originaux,", 50, y);
-    y += 20;
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`À : ________________________________     Le : ${today()}`, 50, y);
-    y += 30;
-    doc.text("Pour l'organisme de formation :", 50, y);
-    doc.text("Le stagiaire :", 300, y);
-    y += 14;
-    doc.text(`${org.nom}`, 50, y);
-    doc.text(`${fullName(stagiaire)}`, 300, y);
-    y += 30;
-    doc.text("Signature et cachet :", 50, y);
-    doc.text("Signature (précédée de « Lu et approuvé ») :", 300, y);
+      .text("Fait en deux exemplaires originaux.", 50, y);
+    y += 16;
+
+    drawSignatureBlock(doc, y,
+      { title: "Le stagiaire", name: fullName(stagiaire), mention: "(précédée de « Lu et approuvé »)" },
+      { title: "Pour l'organisme de formation", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Convention de formation — Art. L.6353-1 Code du travail — Conforme Qualiopi");
     doc.end();
@@ -282,6 +279,7 @@ export async function generateContratFormation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -331,15 +329,12 @@ export async function generateContratFormation(
       .text("Le stagiaire dispose d'un délai de rétractation de 10 jours à compter de la signature du présent contrat. Aucune somme ne peut être exigée avant l'expiration de ce délai.", 50, y, { width: 495 });
     y += 40;
 
-    // Signatures
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`Fait à : ________________________________     Le : ${today()}`, 50, y);
-    y += 25;
-    doc.text("L'organisme de formation :", 50, y);
-    doc.text("Le stagiaire :", 300, y);
-    y += 30;
-    doc.text("Signature et cachet", 50, y);
-    doc.text("Signature (« Lu et approuvé »)", 300, y);
+    // Bloc signatures
+    drawSignatureBlock(doc, y,
+      { title: "Le stagiaire", name: fullName(stagiaire), mention: "(« Lu et approuvé »)" },
+      { title: "L'organisme de formation", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Contrat de formation — Art. L.6353-3 Code du travail — Conforme Qualiopi");
     doc.end();
@@ -351,6 +346,7 @@ export async function generateConvocation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -402,9 +398,14 @@ export async function generateConvocation(
 
     doc.text("Nous vous prions de bien vouloir confirmer votre présence en retournant ce document signé.", 50, y, { width: 495 });
     y += 25;
-    doc.text(`Cordialement,\n${org.nom}`, 50, y);
-    y += 40;
-    doc.fillColor(colors.gray).text("Signature du stagiaire :", 300, y);
+    doc.fillColor("#111827").text(`Cordialement,\n${org.nom}`, 50, y);
+    y += 35;
+
+    drawSignatureBlock(doc, y,
+      { title: "Signature du stagiaire", name: fullName(stagiaire) },
+      { title: "Cachet de l'organisme", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Convocation — Conforme Qualiopi");
     doc.end();
@@ -416,6 +417,7 @@ export async function generateReglementInterieur(
   session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -458,8 +460,6 @@ export async function generateReglementInterieur(
     y += 90;
 
     // Article 5
-    doc.addPage();
-    y = 50;
     y = drawSectionTitle(doc, y, "ARTICLE 5 — REPRÉSENTATION DES STAGIAIRES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
       .text("Pour les formations d'une durée supérieure à 500 heures, les stagiaires élisent un délégué titulaire et un délégué suppléant. Les délégués sont les interlocuteurs des stagiaires auprès de l'organisme de formation.", 50, y, { width: 495 });
@@ -471,10 +471,11 @@ export async function generateReglementInterieur(
       .text("Le présent règlement intérieur est remis à chaque stagiaire avant le début de la formation. Un exemplaire est affiché dans les locaux de formation.", 50, y, { width: 495 });
     y += 35;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica")
-      .text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
-    y += 20;
-    doc.text(`${org.nom} — Le Directeur`, 50, y);
+    drawSignatureBlock(doc, y,
+      { title: "Lu et approuvé par le stagiaire" },
+      { title: `${org.nom} — Le Directeur` },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Règlement intérieur — Art. L.6352-3 Code du travail — Conforme Qualiopi");
     doc.end();
@@ -600,6 +601,7 @@ export async function generateEvaluationIntermediaire(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -665,9 +667,11 @@ export async function generateEvaluationIntermediaire(
     doc.rect(50, y, 495, 60).stroke("#e5e7eb");
     y += 70;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text("Signature du formateur :", 50, y);
-    doc.text("Signature du stagiaire :", 300, y);
+    drawSignatureBlock(doc, y,
+      { title: "Signature du formateur" },
+      { title: "Signature du stagiaire", name: fullName(stagiaire) },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Évaluation intermédiaire — Conforme Qualiopi");
     doc.end();
@@ -679,6 +683,7 @@ export async function generateAttestationAssiduite(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -716,14 +721,11 @@ export async function generateAttestationAssiduite(
     doc.text("Cette attestation est délivrée pour servir et valoir ce que de droit.", 50, y, { width: 495 });
     y += 40;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
-    y += 25;
-    doc.text(`Pour ${org.nom},`, 50, y);
-    y += 14;
-    doc.text("Le Directeur / Responsable pédagogique", 50, y);
-    y += 30;
-    doc.text("Signature et cachet :", 50, y);
+    drawSignatureBlock(doc, y,
+      { title: "Stagiaire", name: fullName(stagiaire) },
+      { title: `Pour ${org.nom}`, name: "Le Directeur / Responsable pédagogique" },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Attestation d'assiduité — Conforme Qualiopi");
     doc.end();
@@ -739,6 +741,7 @@ export async function generateAttestationFinFormation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -786,14 +789,11 @@ export async function generateAttestationFinFormation(
     doc.text("Observations : _______________________________________________________________", 50, y, { width: 495 });
     y += 35;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
-    y += 25;
-    doc.text(`Pour ${org.nom},`, 50, y);
-    y += 14;
-    doc.text("Le Directeur / Responsable pédagogique", 50, y);
-    y += 30;
-    doc.text("Signature et cachet :", 50, y);
+    drawSignatureBlock(doc, y,
+      { title: "Stagiaire", name: fullName(stagiaire) },
+      { title: `Pour ${org.nom}`, name: "Le Directeur / Responsable pédagogique" },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Attestation de fin de formation — Mentions obligatoires Art. L.6353-1 — Conforme Qualiopi");
     doc.end();
@@ -805,6 +805,7 @@ export async function generateAttestationCompetences(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -848,10 +849,12 @@ export async function generateAttestationCompetences(
     });
 
     y += 20;
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
-    y += 25;
-    doc.text("Signature et cachet de l'organisme :", 50, y);
+
+    drawSignatureBlock(doc, y,
+      { title: "Stagiaire", name: fullName(stagiaire) },
+      { title: "Cachet et signature de l'organisme", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Attestation de compétences — Conforme Qualiopi");
     doc.end();
@@ -863,6 +866,7 @@ export async function generateCertificatRealisation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -911,12 +915,11 @@ export async function generateCertificatRealisation(
       .text("Je certifie que l'action de formation décrite ci-dessus a bien été réalisée.", 50, y, { width: 495 });
     y += 30;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
-    y += 25;
-    doc.text("Le représentant de l'organisme de formation :", 50, y);
-    y += 14;
-    doc.text("Signature et cachet :", 50, y);
+    drawSignatureBlock(doc, y,
+      { title: "Stagiaire", name: fullName(stagiaire) },
+      { title: "Le représentant de l'organisme", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Certificat de réalisation — Conforme Qualiopi");
     doc.end();
@@ -928,6 +931,7 @@ export async function generateQuestionnaireSatisfaction(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -993,9 +997,11 @@ export async function generateQuestionnaireSatisfaction(
     doc.rect(50, y, 495, 60).stroke("#e5e7eb");
     y += 70;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica")
-      .text(`Date : ${today()}`, 50, y);
-    doc.text("Signature (facultative) :", 300, y);
+    drawSignatureBlock(doc, y,
+      { title: "Signature du stagiaire (facultative)", name: fullName(stagiaire) },
+      { title: "Cachet de l'organisme", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Questionnaire de satisfaction — Conforme Qualiopi");
     doc.end();
@@ -1007,6 +1013,7 @@ export async function generateBilanPedagogique(
   session: SessionData, org: OrganismeData, nbStagiaires: number
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -1061,11 +1068,11 @@ export async function generateBilanPedagogique(
       .text("(À compléter)", 55, y + 5);
     y += 68;
 
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
-    y += 20;
-    doc.text("Signature du formateur :", 50, y);
-    doc.text("Signature du responsable :", 300, y);
+    drawSignatureBlock(doc, y,
+      { title: "Signature du formateur" },
+      { title: "Signature du responsable", name: org.nom },
+      colors, cachetBuffer
+    );
 
     drawFooter(doc, org, "Bilan pédagogique — Conforme Qualiopi");
     doc.end();

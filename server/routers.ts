@@ -2041,6 +2041,7 @@ export const appRouter = router({
           siteWeb: orgSettings?.siteWeb || "",
           logoUrl: orgSettings?.logoUrl || undefined,
           couleurPrincipale: orgSettings?.couleurPrincipale || undefined,
+          cachetUrl: orgSettings?.cachetUrl || undefined,
         };
 
         const session = await getSessionById(input.sessionId);
@@ -2130,6 +2131,7 @@ export const appRouter = router({
           siteWeb: orgSettings?.siteWeb || "",
           logoUrl: orgSettings?.logoUrl || undefined,
           couleurPrincipale: orgSettings?.couleurPrincipale || undefined,
+          cachetUrl: orgSettings?.cachetUrl || undefined,
         };
 
         const session = await getSessionById(input.sessionId);
