@@ -3,8 +3,9 @@ import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
   FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
-  AlertTriangle, CreditCard, FolderOpen, Send,
+  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye,
 } from "lucide-react";
+import PdfPreviewModal from "./PdfPreviewModal";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import SessionFormModal from "./SessionFormModal";
@@ -1372,6 +1373,9 @@ export function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: num
 export function DocumentsSection({ sessionId }: { sessionId: number }) {
   const [expanded, setExpanded] = useState(true);
   const [generating, setGenerating] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState<string>("");
+  const [previewingType, setPreviewingType] = useState<string | null>(null);
 
   const { data: docs = [], refetch } = trpc.qualiopiDocs.list.useQuery({ sessionId });
   const { data: docTypes = [] } = trpc.qualiopiDocs.docTypes.useQuery();
@@ -1385,6 +1389,14 @@ export function DocumentsSection({ sessionId }: { sessionId: number }) {
     onError: (e) => { toast.error(e.message); setGenerating(null); },
   });
 
+  const previewBulk = trpc.qualiopiDocs.preview.useMutation({
+    onSuccess: (data) => {
+      setPreviewUrl(data.url);
+      setPreviewingType(null);
+    },
+    onError: (e) => { toast.error(e.message); setPreviewingType(null); },
+  });
+
   const deleteDoc = trpc.qualiopiDocs.delete.useMutation({
     onSuccess: () => { refetch(); toast.success("Document supprimé"); },
   });
@@ -1396,7 +1408,9 @@ export function DocumentsSection({ sessionId }: { sessionId: number }) {
   };
 
   return (
-    <div className="rounded-xl border border-border overflow-hidden">
+    <>
+      <PdfPreviewModal url={previewUrl} title={previewTitle} onClose={() => setPreviewUrl(null)} />
+      <div className="rounded-xl border border-border overflow-hidden">
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center gap-2 px-4 py-3 text-left bg-muted/50 hover:bg-muted transition-colors">
@@ -1411,17 +1425,30 @@ export function DocumentsSection({ sessionId }: { sessionId: number }) {
       {expanded && (
         <div className="p-4 space-y-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Générer en masse</p>
-            <div className="grid grid-cols-2 gap-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Générer en masse</p>
+            <div className="grid grid-cols-1 gap-1.5">
               {(docTypes as any[]).map((dt: any) => (
-                <button
-                  key={dt.type}
-                  onClick={() => { setGenerating(dt.type); generateBulk.mutate({ type: dt.type, sessionId }); }}
-                  disabled={generateBulk.isPending}
-                  className="text-left px-2.5 py-1.5 rounded-lg text-[10px] border border-border hover:bg-muted transition-colors flex items-center gap-1.5">
-                  {generating === dt.type ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}
-                  <span className="truncate">{dt.label}</span>
-                </button>
+                <div key={dt.type} className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      setPreviewingType(dt.type);
+                      setPreviewTitle(dt.label);
+                      previewBulk.mutate({ type: dt.type, sessionId });
+                    }}
+                    disabled={previewBulk.isPending}
+                    className="flex-shrink-0 w-7 h-7 rounded-lg border border-border flex items-center justify-center hover:border-violet-300 hover:bg-violet-50 transition-colors disabled:opacity-40"
+                    title="Prévisualiser"
+                  >
+                    {previewingType === dt.type ? <Loader2 className="w-3 h-3 animate-spin text-violet-500" /> : <ScanEye className="w-3 h-3 text-violet-500" />}
+                  </button>
+                  <button
+                    onClick={() => { setGenerating(dt.type); generateBulk.mutate({ type: dt.type, sessionId }); }}
+                    disabled={generateBulk.isPending}
+                    className="flex-1 text-left px-2.5 py-1.5 rounded-lg text-[10px] border border-border hover:bg-muted transition-colors flex items-center gap-1.5">
+                    {generating === dt.type ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}
+                    <span className="truncate">{dt.label}</span>
+                  </button>
+                </div>
               ))}
             </div>
           </div>
@@ -1460,6 +1487,7 @@ export function DocumentsSection({ sessionId }: { sessionId: number }) {
         </div>
       )}
     </div>
+    </>
   );
 }
 

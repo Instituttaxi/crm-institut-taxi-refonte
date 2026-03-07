@@ -2,8 +2,9 @@ import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
   Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt,
-  FileText, Download, Trash2, Eye
+  FileText, Download, Trash2, Eye, ScanEye
 } from "lucide-react";
+import PdfPreviewModal from "./PdfPreviewModal";
 import { useState, useEffect, useRef } from "react";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { useLocation, Link } from "wouter";
@@ -1072,6 +1073,9 @@ function DocumentsTab({
   setGeneratingDocType: (t: string | null) => void;
 }) {
   const utils = trpc.useUtils();
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState<string>("");
+  const [previewingDocType, setPreviewingDocType] = useState<string | null>(null);
 
   const { data: docs, isLoading: loadingDocs, refetch: refetchDocs } =
     trpc.qualiopiDocs.list.useQuery(
@@ -1088,6 +1092,17 @@ function DocumentsTab({
     onError: () => {
       toast.error("Erreur lors de la génération du document");
       setGeneratingDocType(null);
+    },
+  });
+
+  const previewMutation = trpc.qualiopiDocs.preview.useMutation({
+    onSuccess: (data) => {
+      setPreviewUrl(data.url);
+      setPreviewingDocType(null);
+    },
+    onError: () => {
+      toast.error("Erreur lors de la prévisualisation");
+      setPreviewingDocType(null);
     },
   });
 
@@ -1108,10 +1123,27 @@ function DocumentsTab({
     generateMutation.mutate({ type: docType, stagiaireId, sessionId: selectedDocSession });
   };
 
+  const handlePreview = (docType: string, label: string) => {
+    if (!selectedDocSession) {
+      toast.error("Veuillez sélectionner une session");
+      return;
+    }
+    setPreviewingDocType(docType);
+    setPreviewTitle(label);
+    previewMutation.mutate({ type: docType, stagiaireId, sessionId: selectedDocSession });
+  };
+
   const blocs = ["inscription", "intermediaire", "final"] as const;
 
   return (
     <div className="space-y-4">
+      {/* Modale de prévisualisation */}
+      <PdfPreviewModal
+        url={previewUrl}
+        title={previewTitle}
+        onClose={() => setPreviewUrl(null)}
+      />
+
       {/* Sélecteur de session */}
       <div>
         <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Session concernée</label>
@@ -1136,23 +1168,40 @@ function DocumentsTab({
             <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{BLOC_LABELS[bloc]}</h5>
             <div className="space-y-1.5">
               {typesBloc.map(doc => (
-                <button
-                  key={doc.type}
-                  onClick={() => handleGenerate(doc.type)}
-                  disabled={!selectedDocSession || generatingDocType === doc.type}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-sm transition-all hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                    <span className="text-foreground font-medium">{doc.label}</span>
-                  </div>
-                  {generatingDocType === doc.type ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5 text-muted-foreground" />
-                  )}
-                </button>
+                <div key={doc.type} className="flex items-center gap-1.5">
+                  {/* Bouton prévisualiser */}
+                  <button
+                    onClick={() => handlePreview(doc.type, doc.label)}
+                    disabled={!selectedDocSession || previewingDocType === doc.type || previewMutation.isPending}
+                    className="flex-shrink-0 w-8 h-9 rounded-xl border flex items-center justify-center transition-all hover:border-violet-300 hover:bg-violet-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    style={{ borderColor: "var(--border)" }}
+                    title="Prévisualiser"
+                  >
+                    {previewingDocType === doc.type ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-500" />
+                    ) : (
+                      <ScanEye className="w-3.5 h-3.5 text-violet-500" />
+                    )}
+                  </button>
+                  {/* Bouton générer */}
+                  <button
+                    onClick={() => handleGenerate(doc.type)}
+                    disabled={!selectedDocSession || generatingDocType === doc.type}
+                    className="flex-1 flex items-center justify-between px-3 py-2 rounded-xl border text-sm transition-all hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{ borderColor: "var(--border)" }}
+                    title="Générer et sauvegarder"
+                  >
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                      <span className="text-foreground font-medium">{doc.label}</span>
+                    </div>
+                    {generatingDocType === doc.type ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 text-muted-foreground" />
+                    )}
+                  </button>
+                </div>
               ))}
             </div>
           </div>

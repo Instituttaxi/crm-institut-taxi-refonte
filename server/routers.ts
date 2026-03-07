@@ -2107,6 +2107,80 @@ export const appRouter = router({
         return { id: docId, url, titre: info.label };
       }),
 
+    // Prévisualiser un document (génère PDF temporaire sans sauvegarder en base)
+    preview: protectedProcedure
+      .input(z.object({
+        type: z.string(),
+        stagiaireId: z.number().optional(),
+        sessionId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const docType = input.type as QualiopiDocType;
+        const info = DOC_TYPE_INFO[docType];
+        if (!info) throw new TRPCError({ code: "BAD_REQUEST", message: "Type de document inconnu" });
+
+        const orgSettings = await getOrganismeSettings();
+        const org: OrganismeData = {
+          nom: orgSettings?.nom || "INSTITUT TAXI",
+          siret: orgSettings?.siret || "",
+          nda: orgSettings?.nda || "",
+          adresse: orgSettings?.adresse || "",
+          codePostal: orgSettings?.codePostal || "",
+          ville: orgSettings?.ville || "",
+          telephone: orgSettings?.telephone || "",
+          email: orgSettings?.email || "",
+          siteWeb: orgSettings?.siteWeb || "",
+          logoUrl: orgSettings?.logoUrl || undefined,
+          couleurPrincipale: orgSettings?.couleurPrincipale || undefined,
+          cachetUrl: orgSettings?.cachetUrl || undefined,
+        };
+
+        const session = await getSessionById(input.sessionId);
+        if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session introuvable" });
+        const sessionData: SessionData = {
+          id: session.id,
+          titre: session.titre,
+          typeFormation: session.typeFormation || "",
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          heureDebut: session.heureDebut,
+          heureFin: session.heureFin,
+          lieu: session.lieu,
+          formateur: session.formateur,
+          capaciteMax: session.capaciteMax || 30,
+        };
+
+        let stagiaireData: StagiaireData | null = null;
+        if (info.needsStagiaire) {
+          if (!input.stagiaireId) throw new TRPCError({ code: "BAD_REQUEST", message: "stagiaireId requis pour ce type de document" });
+          const stagiaire = await getStagiaireById(input.stagiaireId);
+          if (!stagiaire) throw new TRPCError({ code: "NOT_FOUND", message: "Stagiaire introuvable" });
+          stagiaireData = {
+            id: stagiaire.id,
+            nom: stagiaire.nom,
+            prenom: stagiaire.prenom,
+            phone: stagiaire.phone || "",
+            email: stagiaire.email,
+            ville: stagiaire.ville,
+            formation: stagiaire.formation,
+            financement: stagiaire.financement,
+            montantTotal: stagiaire.montantTotal,
+          };
+        }
+
+        let nbStagiaires = 0;
+        if (docType === "bilan_pedagogique") {
+          nbStagiaires = await countInscriptionsBySession(input.sessionId);
+        }
+
+        const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org, nbStagiaires);
+        // Upload temporaire (clé avec préfixe preview/)
+        const stagName = stagiaireData ? `_${stagiaireData.nom.replace(/\s/g, "_")}` : "";
+        const fileKey = `preview/${session.id}/${docType}${stagName}_${Date.now()}.pdf`;
+        const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
+        return { url };
+      }),
+
     // Générer en masse pour tous les stagiaires d'une session
     generateBulk: protectedProcedure
       .input(z.object({
