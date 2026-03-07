@@ -1960,6 +1960,8 @@ export const appRouter = router({
           telephone: orgSettings?.telephone || "",
           email: orgSettings?.email || "",
           siteWeb: orgSettings?.siteWeb || "",
+          logoUrl: orgSettings?.logoUrl || undefined,
+          couleurPrincipale: orgSettings?.couleurPrincipale || undefined,
         };
 
         const session = await getSessionById(input.sessionId);
@@ -2047,6 +2049,8 @@ export const appRouter = router({
           telephone: orgSettings?.telephone || "",
           email: orgSettings?.email || "",
           siteWeb: orgSettings?.siteWeb || "",
+          logoUrl: orgSettings?.logoUrl || undefined,
+          couleurPrincipale: orgSettings?.couleurPrincipale || undefined,
         };
 
         const session = await getSessionById(input.sessionId);

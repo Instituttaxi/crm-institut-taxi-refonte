@@ -35,6 +35,7 @@ export interface OrganismeData {
   email: string;
   siteWeb?: string;
   logoUrl?: string;
+  couleurPrincipale?: string;
   tvaIntracommunautaire?: string;
   iban?: string;
   bic?: string;
