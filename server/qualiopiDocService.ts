@@ -252,19 +252,19 @@ export async function generateConventionFormation(
     // Article 6 - Rétractation
     y = drawSectionTitle(doc, y, "ARTICLE 6 — CONDITIONS DE RÉTRACTATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Le stagiaire dispose d'un délai de rétractation de 14 jours à compter de la signature de la présente convention, conformément à l'article L.6353-5 du Code du travail.", 50, y, { width: 495 });
+      .text("Le stagiaire dispose d'un délai de rétractation de 14 jours à compter de la signature de la présente convention, conformément à l'article L.6353-5 du Code du travail.", 50, y, { width: 495, lineBreak: false });
     y += 30;
 
     // Article 7 - Sanction
     y = drawSectionTitle(doc, y, "ARTICLE 7 — SANCTION DE LA FORMATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("À l'issue de la formation, une attestation de fin de formation sera remise au stagiaire, mentionnant les objectifs, la nature et la durée de l'action ainsi que les résultats de l'évaluation des acquis.", 50, y, { width: 495 });
+      .text("À l'issue de la formation, une attestation de fin de formation sera remise au stagiaire, mentionnant les objectifs, la nature et la durée de l'action ainsi que les résultats de l'évaluation des acquis.", 50, y, { width: 495, lineBreak: false });
     y += 40;
 
     // Signatures
     y += 10;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
-      .text("Fait en deux exemplaires originaux.", 50, y);
+      .text("Fait en deux exemplaires originaux.", 50, y, { lineBreak: false, width: 495 });
     y += 16;
 
     drawSignatureBlock(doc, y,
