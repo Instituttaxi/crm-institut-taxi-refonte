@@ -704,24 +704,6 @@ export default function Organisme() {
                 uploading={uploadMutation.isPending}
               />
               <FileUploadCard
-                type="tampon"
-                label="Cachet / Tampon"
-                icon={Stamp}
-                currentUrl={orgData?.tamponsUrl}
-                onUpload={handleFileUpload}
-                onRemove={handleFileRemove}
-                uploading={uploadMutation.isPending}
-              />
-              <FileUploadCard
-                type="signature"
-                label="Signature dirigeant"
-                icon={PenTool}
-                currentUrl={orgData?.signatureUrl}
-                onUpload={handleFileUpload}
-                onRemove={handleFileRemove}
-                uploading={uploadMutation.isPending}
-              />
-              <FileUploadCard
                 type="cachet"
                 label="Cachet de l'organisme (PDF)"
                 icon={Stamp}
