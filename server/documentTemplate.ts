@@ -446,7 +446,7 @@ export function createPdfDocument(options?: {
   const chunks: Buffer[] = [];
   const doc = new PDFDocument({
     size: "A4",
-    margin: options?.margin ?? PDF_LAYOUT.margin,
+    margin: 0,
     layout: options?.layout ?? "portrait",
     autoFirstPage: true,
     bufferPages: true,
