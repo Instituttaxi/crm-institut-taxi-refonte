@@ -11,7 +11,8 @@ import PDFDocument from "pdfkit";
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import {
-  PDF_COLORS,
+  buildPdfColors,
+  loadOrganismeLogo,
   drawDocumentHeader,
   drawDocumentFooter,
   drawSectionTitle as drawSectionTitleTemplate,
@@ -20,11 +21,6 @@ import {
   OrganismeTemplate,
 } from "./documentTemplate";
 
-// Alias de compatibilité
-const NAVY = PDF_COLORS.navy;
-const GOLD = PDF_COLORS.gold;
-const GRAY = PDF_COLORS.gray;
-const LIGHT = PDF_COLORS.light;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -95,8 +91,8 @@ function today(): string {
 
 // drawHeader est remplacé par drawDocumentHeader du template universel
 // Wrapper pour compatibilité avec l'interface OrganismeData locale
-function drawHeader(doc: PDFKit.PDFDocument, org: OrganismeData, docTitle: string) {
-  drawDocumentHeader(doc, org as OrganismeTemplate, docTitle);
+function drawHeader(doc: PDFKit.PDFDocument, org: OrganismeData, docTitle: string, logoBuffer?: Buffer | null) {
+  drawDocumentHeader(doc, org as OrganismeTemplate, docTitle, undefined, logoBuffer);
 }
 
 // drawFooter est remplacé par drawDocumentFooter du template universel
@@ -123,6 +119,8 @@ function drawInfoBox(doc: PDFKit.PDFDocument, y: number, lines: { label: string;
 export async function generateBulletinInscription(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -130,7 +128,9 @@ export async function generateBulletinInscription(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "BULLETIN\nD'INSCRIPTION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "BULLETIN\nD'INSCRIPTION", logoBuffer);
 
     let y = 125;
     y = drawSectionTitle(doc, y, "INFORMATIONS DU CANDIDAT");
@@ -160,10 +160,10 @@ export async function generateBulletinInscription(
 
     // Signature
     y += 10;
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
       .text("En signant ce bulletin, je déclare avoir pris connaissance des conditions générales de vente et du règlement intérieur.", 50, y, { width: 495 });
     y += 30;
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text("Fait à : ________________________________", 50, y);
     doc.text("Le : ________________________________", 300, y);
     y += 30;
@@ -181,6 +181,8 @@ export async function generateBulletinInscription(
 export async function generateConventionFormation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -188,10 +190,12 @@ export async function generateConventionFormation(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "CONVENTION\nDE FORMATION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "CONVENTION\nDE FORMATION", logoBuffer);
 
     let y = 125;
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica")
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica")
       .text(`Convention n° : CONV-${session.id}-${stagiaire.id}`, 50, y);
     y += 20;
 
@@ -252,10 +256,10 @@ export async function generateConventionFormation(
 
     // Signatures
     y += 20;
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
       .text("Fait en deux exemplaires originaux,", 50, y);
     y += 20;
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`À : ________________________________     Le : ${today()}`, 50, y);
     y += 30;
     doc.text("Pour l'organisme de formation :", 50, y);
@@ -276,6 +280,8 @@ export async function generateConventionFormation(
 export async function generateContratFormation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -283,10 +289,12 @@ export async function generateContratFormation(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "CONTRAT DE\nFORMATION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "CONTRAT DE\nFORMATION", logoBuffer);
 
     let y = 125;
-    doc.fillColor(NAVY).fontSize(8).font("Helvetica")
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica")
       .text("(Article L.6353-3 à L.6353-7 du Code du travail — Financement personnel)", 50, y);
     y += 20;
 
@@ -323,7 +331,7 @@ export async function generateContratFormation(
     y += 40;
 
     // Signatures
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`Fait à : ________________________________     Le : ${today()}`, 50, y);
     y += 25;
     doc.text("L'organisme de formation :", 50, y);
@@ -341,6 +349,8 @@ export async function generateContratFormation(
 export async function generateConvocation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -348,14 +358,16 @@ export async function generateConvocation(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "CONVOCATION\nÀ LA FORMATION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "CONVOCATION\nÀ LA FORMATION", logoBuffer);
 
     let y = 125;
     // Destinataire
-    doc.fillColor(NAVY).fontSize(10).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
       .text(`${fullName(stagiaire)}`, 50, y);
     y += 14;
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     if (stagiaire.ville) { doc.text(stagiaire.ville, 50, y); y += 14; }
     if (stagiaire.email) { doc.text(stagiaire.email, 50, y); y += 14; }
     if (stagiaire.phone) { doc.text(stagiaire.phone, 50, y); y += 14; }
@@ -380,7 +392,7 @@ export async function generateConvocation(
     ]);
 
     y += 5;
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
       .text("Documents à apporter le jour de la formation :", 50, y);
     y += 16;
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
@@ -391,7 +403,7 @@ export async function generateConvocation(
     y += 25;
     doc.text(`Cordialement,\n${org.nom}`, 50, y);
     y += 40;
-    doc.fillColor(GRAY).text("Signature du stagiaire :", 300, y);
+    doc.fillColor(colors.gray).text("Signature du stagiaire :", 300, y);
 
     drawFooter(doc, org, "Convocation — Conforme Qualiopi");
     doc.end();
@@ -402,6 +414,8 @@ export async function generateConvocation(
 export async function generateReglementInterieur(
   session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -409,10 +423,12 @@ export async function generateReglementInterieur(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "RÈGLEMENT\nINTÉRIEUR");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "RÈGLEMENT\nINTÉRIEUR", logoBuffer);
 
     let y = 125;
-    doc.fillColor(NAVY).fontSize(8).font("Helvetica")
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica")
       .text("(Articles L.6352-3 et L.6352-4 du Code du travail)", 50, y);
     y += 20;
 
@@ -454,7 +470,7 @@ export async function generateReglementInterieur(
       .text("Le présent règlement intérieur est remis à chaque stagiaire avant le début de la formation. Un exemplaire est affiché dans les locaux de formation.", 50, y, { width: 495 });
     y += 35;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica")
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica")
       .text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
     y += 20;
     doc.text(`${org.nom} — Le Directeur`, 50, y);
@@ -468,6 +484,8 @@ export async function generateReglementInterieur(
 export async function generateProgrammeFormation(
   session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -475,7 +493,9 @@ export async function generateProgrammeFormation(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "PROGRAMME\nDE FORMATION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "PROGRAMME\nDE FORMATION", logoBuffer);
 
     let y = 125;
     y = drawInfoBox(doc, y, [
@@ -516,6 +536,8 @@ export async function generateProgrammeFormation(
 export async function generateLivretAccueil(
   session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -523,10 +545,12 @@ export async function generateLivretAccueil(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "LIVRET\nD'ACCUEIL");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "LIVRET\nD'ACCUEIL", logoBuffer);
 
     let y = 125;
-    doc.fillColor(NAVY).fontSize(12).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(12).font("Helvetica-Bold")
       .text(`Bienvenue chez ${org.nom} !`, 50, y, { width: 495, align: "center" });
     y += 30;
 
@@ -574,6 +598,8 @@ export async function generateLivretAccueil(
 export async function generateEvaluationIntermediaire(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -581,7 +607,9 @@ export async function generateEvaluationIntermediaire(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "ÉVALUATION\nINTERMÉDIAIRE");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "ÉVALUATION\nINTERMÉDIAIRE", logoBuffer);
 
     let y = 125;
     y = drawInfoBox(doc, y, [
@@ -607,7 +635,7 @@ export async function generateEvaluationIntermediaire(
     const colX = [50, 270, 335, 400, 465];
 
     // Header
-    doc.rect(50, y, 495, 20).fill(NAVY);
+    doc.rect(50, y, 495, 20).fill(colors.navy);
     doc.fillColor("white").fontSize(8).font("Helvetica-Bold");
     doc.text("Compétence", colX[0] + 5, y + 5, { width: colW[0] });
     niveaux.forEach((n, i) => {
@@ -616,13 +644,13 @@ export async function generateEvaluationIntermediaire(
     y += 20;
 
     competences.forEach((comp, idx) => {
-      const bg = idx % 2 === 0 ? "white" : LIGHT;
+      const bg = idx % 2 === 0 ? "white" : colors.light;
       doc.rect(50, y, 495, 22).fill(bg).stroke("#e5e7eb");
       doc.fillColor("#111827").fontSize(9).font("Helvetica")
         .text(comp, colX[0] + 5, y + 6, { width: colW[0] });
       // Checkbox squares
       niveaux.forEach((_, i) => {
-        doc.rect(colX[i + 1] + 22, y + 4, 14, 14).stroke(NAVY);
+        doc.rect(colX[i + 1] + 22, y + 4, 14, 14).stroke(colors.navy);
       });
       y += 22;
     });
@@ -636,7 +664,7 @@ export async function generateEvaluationIntermediaire(
     doc.rect(50, y, 495, 60).stroke("#e5e7eb");
     y += 70;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text("Signature du formateur :", 50, y);
     doc.text("Signature du stagiaire :", 300, y);
 
@@ -649,6 +677,8 @@ export async function generateEvaluationIntermediaire(
 export async function generateAttestationAssiduite(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -656,10 +686,12 @@ export async function generateAttestationAssiduite(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "ATTESTATION\nD'ASSIDUITÉ");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "ATTESTATION\nD'ASSIDUITÉ", logoBuffer);
 
     let y = 140;
-    doc.fillColor(NAVY).fontSize(11).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
       .text("ATTESTATION D'ASSIDUITÉ", 50, y, { width: 495, align: "center" });
     y += 30;
 
@@ -683,7 +715,7 @@ export async function generateAttestationAssiduite(
     doc.text("Cette attestation est délivrée pour servir et valoir ce que de droit.", 50, y, { width: 495 });
     y += 40;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
     y += 25;
     doc.text(`Pour ${org.nom},`, 50, y);
@@ -705,6 +737,8 @@ export async function generateAttestationAssiduite(
 export async function generateAttestationFinFormation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -712,10 +746,12 @@ export async function generateAttestationFinFormation(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "ATTESTATION DE\nFIN DE FORMATION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "ATTESTATION DE\nFIN DE FORMATION", logoBuffer);
 
     let y = 140;
-    doc.fillColor(NAVY).fontSize(11).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
       .text("ATTESTATION DE FIN DE FORMATION", 50, y, { width: 495, align: "center" });
     y += 30;
 
@@ -749,7 +785,7 @@ export async function generateAttestationFinFormation(
     doc.text("Observations : _______________________________________________________________", 50, y, { width: 495 });
     y += 35;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
     y += 25;
     doc.text(`Pour ${org.nom},`, 50, y);
@@ -767,6 +803,8 @@ export async function generateAttestationFinFormation(
 export async function generateAttestationCompetences(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -774,7 +812,9 @@ export async function generateAttestationCompetences(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "ATTESTATION DE\nCOMPÉTENCES");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "ATTESTATION DE\nCOMPÉTENCES", logoBuffer);
 
     let y = 140;
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
@@ -798,7 +838,7 @@ export async function generateAttestationCompetences(
       "Langue française et communication",
     ];
     competences.forEach((comp, idx) => {
-      const bg = idx % 2 === 0 ? "white" : LIGHT;
+      const bg = idx % 2 === 0 ? "white" : colors.light;
       doc.rect(50, y, 495, 20).fill(bg);
       doc.fillColor("#111827").fontSize(9).font("Helvetica")
         .text(`• ${comp}`, 60, y + 5, { width: 350 });
@@ -807,7 +847,7 @@ export async function generateAttestationCompetences(
     });
 
     y += 20;
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
     y += 25;
     doc.text("Signature et cachet de l'organisme :", 50, y);
@@ -821,6 +861,8 @@ export async function generateAttestationCompetences(
 export async function generateCertificatRealisation(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -828,13 +870,15 @@ export async function generateCertificatRealisation(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "CERTIFICAT DE\nRÉALISATION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "CERTIFICAT DE\nRÉALISATION", logoBuffer);
 
     let y = 140;
-    doc.fillColor(NAVY).fontSize(11).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
       .text("CERTIFICAT DE RÉALISATION", 50, y, { width: 495, align: "center" });
     y += 25;
-    doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
       .text("(Conformément aux exigences de traçabilité des actions de formation)", 50, y, { width: 495, align: "center" });
     y += 25;
 
@@ -866,7 +910,7 @@ export async function generateCertificatRealisation(
       .text("Je certifie que l'action de formation décrite ci-dessus a bien été réalisée.", 50, y, { width: 495 });
     y += 30;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
     y += 25;
     doc.text("Le représentant de l'organisme de formation :", 50, y);
@@ -882,6 +926,8 @@ export async function generateCertificatRealisation(
 export async function generateQuestionnaireSatisfaction(
   stagiaire: StagiaireData, session: SessionData, org: OrganismeData
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -889,7 +935,9 @@ export async function generateQuestionnaireSatisfaction(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "QUESTIONNAIRE\nDE SATISFACTION");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "QUESTIONNAIRE\nDE SATISFACTION", logoBuffer);
 
     let y = 125;
     y = drawInfoBox(doc, y, [
@@ -898,7 +946,7 @@ export async function generateQuestionnaireSatisfaction(
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
     ]);
 
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica")
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica")
       .text("Merci de répondre à ce questionnaire afin de nous aider à améliorer nos formations.", 50, y);
     y += 20;
 
@@ -916,21 +964,21 @@ export async function generateQuestionnaireSatisfaction(
     const scaleLabels = ["Pas du tout", "Peu", "Moyennement", "Satisfait", "Très satisfait"];
 
     questions.forEach((item) => {
-      doc.fillColor(NAVY).fontSize(9).font("Helvetica-Bold")
+      doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
         .text(item.q, 50, y, { width: 495 });
       y += 16;
       if (item.type === "scale") {
         scaleLabels.forEach((label, i) => {
           const x = 60 + i * 95;
-          doc.rect(x, y, 12, 12).stroke(NAVY);
-          doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+          doc.rect(x, y, 12, 12).stroke(colors.navy);
+          doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
             .text(label, x + 16, y + 1);
         });
         y += 20;
       } else {
-        doc.rect(60, y, 12, 12).stroke(NAVY);
-        doc.fillColor(GRAY).fontSize(8).font("Helvetica").text("Oui", 76, y + 1);
-        doc.rect(130, y, 12, 12).stroke(NAVY);
+        doc.rect(60, y, 12, 12).stroke(colors.navy);
+        doc.fillColor(colors.gray).fontSize(8).font("Helvetica").text("Oui", 76, y + 1);
+        doc.rect(130, y, 12, 12).stroke(colors.navy);
         doc.text("Non", 146, y + 1);
         y += 20;
       }
@@ -938,13 +986,13 @@ export async function generateQuestionnaireSatisfaction(
     });
 
     y += 5;
-    doc.fillColor(NAVY).fontSize(9).font("Helvetica-Bold")
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
       .text("9. Commentaires et suggestions :", 50, y);
     y += 16;
     doc.rect(50, y, 495, 60).stroke("#e5e7eb");
     y += 70;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica")
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica")
       .text(`Date : ${today()}`, 50, y);
     doc.text("Signature (facultative) :", 300, y);
 
@@ -957,6 +1005,8 @@ export async function generateQuestionnaireSatisfaction(
 export async function generateBilanPedagogique(
   session: SessionData, org: OrganismeData, nbStagiaires: number
 ): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks: Buffer[] = [];
@@ -964,7 +1014,9 @@ export async function generateBilanPedagogique(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, org, "BILAN\nPÉDAGOGIQUE");
+    const colors = buildPdfColors(org as OrganismeTemplate);
+
+    drawHeader(doc, org, "BILAN\nPÉDAGOGIQUE", logoBuffer);
 
     let y = 125;
     y = drawSectionTitle(doc, y, "INFORMATIONS GÉNÉRALES");
@@ -979,7 +1031,7 @@ export async function generateBilanPedagogique(
 
     y = drawSectionTitle(doc, y, "DÉROULEMENT DE LA FORMATION");
     doc.rect(50, y, 495, 60).stroke("#e5e7eb");
-    doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
       .text("(À compléter par le formateur)", 55, y + 5);
     y += 68;
 
@@ -992,11 +1044,11 @@ export async function generateBilanPedagogique(
       ["Taux de satisfaction global", "___  / 5"],
     ];
     rows.forEach((row, idx) => {
-      const bg = idx % 2 === 0 ? "white" : LIGHT;
+      const bg = idx % 2 === 0 ? "white" : colors.light;
       doc.rect(50, y, 495, 20).fill(bg);
       doc.fillColor("#111827").fontSize(9).font("Helvetica")
         .text(row[0], 60, y + 5, { width: 350 });
-      doc.fillColor(NAVY).font("Helvetica-Bold")
+      doc.fillColor(colors.navy).font("Helvetica-Bold")
         .text(row[1], 420, y + 5, { width: 120, align: "right" });
       y += 20;
     });
@@ -1004,11 +1056,11 @@ export async function generateBilanPedagogique(
     y += 15;
     y = drawSectionTitle(doc, y, "POINTS FORTS / AXES D'AMÉLIORATION");
     doc.rect(50, y, 495, 60).stroke("#e5e7eb");
-    doc.fillColor(GRAY).fontSize(8).font("Helvetica")
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
       .text("(À compléter)", 55, y + 5);
     y += 68;
 
-    doc.fillColor(GRAY).fontSize(9).font("Helvetica");
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
     doc.text(`Fait à ${org.ville || "___________"}, le ${today()}`, 50, y);
     y += 20;
     doc.text("Signature du formateur :", 50, y);

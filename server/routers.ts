@@ -940,7 +940,8 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const facture = await getFactureById(input.id);
         if (!facture) throw new Error("Facture introuvable");
-        const pdfBuffer = await generateFacturePdf(facture);
+        const organisme = await getOrganismeSettings();
+        const pdfBuffer = await generateFacturePdf(facture, organisme);
         const key = `factures/${facture.numero}-${Date.now()}.pdf`;
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         await updateFacturePdfUrl(input.id, url);
@@ -977,6 +978,7 @@ export const appRouter = router({
         dateValiditeCertification: z.string().optional(),
         numeroCertificat: z.string().optional(),
         qualiopiActif: z.boolean().optional(),
+        couleurPrincipale: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         await upsertOrganismeSettings(input);

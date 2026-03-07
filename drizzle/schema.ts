@@ -208,6 +208,8 @@ export const organismeSettings = mysqlTable("organisme_settings", {
   dateValiditeCertification: varchar("dateValiditeCertification", { length: 20 }),
   numeroCertificat: varchar("numeroCertificat", { length: 100 }),
   qualiopiActif: boolean("qualiopiActif").default(false),
+  /** Couleur principale utilisée dans les PDF (format hex, ex: #1e2d5a). Si null, utilise la couleur par défaut du template. */
+  couleurPrincipale: varchar("couleurPrincipale", { length: 20 }),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 

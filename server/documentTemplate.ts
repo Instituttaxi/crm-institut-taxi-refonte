@@ -1,27 +1,35 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // TEMPLATE PDF UNIVERSEL — CRM Institut Taxi
 //
-// Ce fichier est l'unique source de vérité pour le design de tous les documents
+// Ce fichier est l'UNIQUE SOURCE DE VÉRITÉ pour le design de tous les documents
 // PDF générés par le CRM. Toute modification de design (couleurs, typographie,
 // header, footer, styles) doit être faite ICI et s'appliquera automatiquement
 // à tous les documents.
 //
 // UTILISATION :
-//   import { drawDocumentHeader, drawDocumentFooter, PDF_STYLES, PDF_LAYOUT,
-//            drawSectionTitle, drawInfoBox } from "./documentTemplate";
+//   import { drawDocumentHeader, drawDocumentFooter, PDF_STYLES,
+//            drawSectionTitle, drawInfoBox, buildPdfColors } from "./documentTemplate";
 //
 // STRUCTURE D'UN DOCUMENT :
-//   1. drawDocumentHeader(doc, org, docTitle)   → en-tête avec logo/infos organisme
-//   2. [contenu spécifique au document]
-//   3. drawDocumentFooter(doc, org, mention?)   → pied de page avec SIRET/mentions
+//   1. const colors = buildPdfColors(org)           → palette avec couleur personnalisée
+//   2. drawDocumentHeader(doc, org, docTitle, ...)   → en-tête avec logo/infos organisme
+//   3. [contenu spécifique au document]
+//   4. drawDocumentFooter(doc, org, mention?)        → pied de page avec SIRET/mentions
+//
+// COULEUR PERSONNALISÉE :
+//   Si organisme.couleurPrincipale est défini (ex: "#2e4a8c"), il remplace
+//   PDF_COLORS.navy dans TOUS les éléments de design (header, footer, sections...).
 //
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import PDFDocument from "pdfkit";
+import https from "https";
+import http from "http";
 
 // ─── Informations organisme ──────────────────────────────────────────────────
 // Toutes les fonctions acceptent ce type pour récupérer les infos de l'organisme
 // automatiquement depuis "Mon Organisme" (passé depuis le router).
+// Aucune valeur n'est codée en dur — tout vient de la base de données.
 
 export interface OrganismeTemplate {
   nom?: string | null;
@@ -40,13 +48,16 @@ export interface OrganismeTemplate {
   signatureUrl?: string | null;
   tamponsUrl?: string | null;
   mentionsLegales?: string | null;
+  /** Couleur principale personnalisée (format hex, ex: "#2e4a8c"). Si null, utilise la couleur par défaut. */
+  couleurPrincipale?: string | null;
 }
 
-// ─── Palette de couleurs ─────────────────────────────────────────────────────
-// Modifier ces valeurs pour changer les couleurs de TOUS les documents PDF.
+// ─── Palette de couleurs par défaut ──────────────────────────────────────────
+// Modifier ces valeurs pour changer les couleurs par défaut de TOUS les documents.
+// Pour une couleur personnalisée par organisme, utiliser buildPdfColors(org).
 
 export const PDF_COLORS = {
-  /** Bleu marine principal — fond header, titres de sections, accents */
+  /** Bleu marine principal par défaut — fond header, titres de sections, accents */
   navy: "#1e2d5a",
   /** Or/Jaune — sous-titres header, numéros de document, totaux */
   gold: "#f0b429",
@@ -64,47 +75,41 @@ export const PDF_COLORS = {
   border: "#e5e7eb",
 };
 
+/**
+ * Construit la palette de couleurs en tenant compte de la couleur personnalisée
+ * de l'organisme. Si organisme.couleurPrincipale est défini, il remplace navy.
+ * Utiliser cette fonction dans chaque générateur PDF pour avoir les bonnes couleurs.
+ */
+export function buildPdfColors(org?: OrganismeTemplate | null): typeof PDF_COLORS {
+  if (org?.couleurPrincipale) {
+    return { ...PDF_COLORS, navy: org.couleurPrincipale };
+  }
+  return PDF_COLORS;
+}
+
 // ─── Typographie ─────────────────────────────────────────────────────────────
-// Tailles de police utilisées dans les documents.
 
 export const PDF_FONTS = {
-  /** Titre principal organisme dans le header */
   orgName: 18,
-  /** Titre du document (ex: "FACTURE", "CONVOCATION") */
   docTitle: 14,
-  /** Titre de section (bande navy) */
   sectionTitle: 10,
-  /** Corps de texte standard */
   body: 9,
-  /** Texte petit (mentions, labels) */
   small: 8,
-  /** Texte très petit (footer) */
   tiny: 7,
-  /** Sous-titre / numéro de document */
   subtitle: 10,
 };
 
 // ─── Mise en page ─────────────────────────────────────────────────────────────
-// Dimensions et marges du document A4 portrait (595 × 842 pt).
 
 export const PDF_LAYOUT = {
-  /** Largeur de page A4 portrait */
   pageWidth: 595,
-  /** Hauteur de page A4 portrait */
   pageHeight: 842,
-  /** Marge gauche/droite standard */
   margin: 50,
-  /** Largeur du contenu (pageWidth - 2 × margin) */
   contentWidth: 495,
-  /** Hauteur du header */
   headerHeight: 110,
-  /** Y de départ du contenu après le header */
   contentStartY: 125,
-  /** Y de départ du footer */
   footerY: 780,
-  /** Hauteur du footer */
   footerHeight: 62,
-  /** Y maximum avant footer (limite de sécurité pour le contenu) */
   maxContentY: 760,
 };
 
@@ -123,109 +128,157 @@ export function todayFr(): string {
   return new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
 }
 
+// ─── Chargement du logo ───────────────────────────────────────────────────────
+
+/**
+ * Télécharge une image depuis une URL et retourne un Buffer.
+ * Retourne null si l'URL est invalide ou le téléchargement échoue.
+ */
+async function fetchImageBuffer(url: string): Promise<Buffer | null> {
+  return new Promise((resolve) => {
+    try {
+      const protocol = url.startsWith("https") ? https : http;
+      const req = protocol.get(url, (res) => {
+        if (res.statusCode !== 200) { resolve(null); return; }
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => resolve(Buffer.concat(chunks)));
+        res.on("error", () => resolve(null));
+      });
+      req.on("error", () => resolve(null));
+      req.setTimeout(5000, () => { req.destroy(); resolve(null); });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 // ─── HEADER UNIVERSEL ─────────────────────────────────────────────────────────
 //
-// Structure :
-//   ┌─────────────────────────────────────────────────────────┐
-//   │  [LOGO]  Nom organisme              TITRE DU DOCUMENT   │
-//   │          Sous-titre organisme       Numéro / sous-titre  │
-//   │          SIRET | NDA                                     │
-//   │          Adresse                                         │
-//   │          Tél | Email                                     │
-//   └─────────────────────────────────────────────────────────┘
+// Structure avec logo :
+//   ┌──────────────────────────────────────────────────────────────┐
+//   │  [LOGO]   Nom organisme              TITRE DU DOCUMENT       │
+//   │           Sous-titre organisme       Numéro / sous-titre     │
+//   │           SIRET | NDA                                        │
+//   │           Adresse                                            │
+//   │           Tél | Email | Site web                             │
+//   └──────────────────────────────────────────────────────────────┘
+//
+// Si logoUrl est défini, le logo est affiché à gauche (max 80×80 pt).
+// Les informations organisme sont décalées à droite du logo.
 //
 // Paramètres :
-//   doc       — instance PDFDocument
-//   org       — informations organisme (depuis "Mon Organisme")
-//   docTitle  — titre du document affiché à droite (ex: "FACTURE\nN° F-2025-001")
+//   doc         — instance PDFDocument
+//   org         — informations organisme (depuis "Mon Organisme")
+//   docTitle    — titre du document affiché à droite (ex: "FACTURE")
 //   docSubtitle — sous-titre optionnel (ex: numéro, date)
+//   logoBuffer  — buffer de l'image logo (pré-chargé pour éviter async dans PDFKit)
 
 export function drawDocumentHeader(
   doc: PDFKit.PDFDocument,
   org: OrganismeTemplate,
   docTitle: string,
   docSubtitle?: string,
+  logoBuffer?: Buffer | null,
 ): void {
   const { pageWidth, headerHeight, margin, contentWidth } = PDF_LAYOUT;
-  const { navy, gold, white } = PDF_COLORS;
+  const colors = buildPdfColors(org);
 
-  // Fond bleu marine
-  doc.rect(0, 0, pageWidth, headerHeight).fill(navy);
+  // Fond de la couleur principale
+  doc.rect(0, 0, pageWidth, headerHeight).fill(colors.navy);
 
-  // ── Informations organisme (gauche) ──────────────────────────────────────
-  const orgNom = org.nom || "INSTITUT TAXI";
-  let leftY = 18;
+  // ── Logo (gauche) ─────────────────────────────────────────────────────────
+  const logoMaxW = 80;
+  const logoMaxH = 80;
+  const logoX = margin;
+  const logoY = (headerHeight - logoMaxH) / 2;
+  let textStartX = margin;
 
-  doc.fillColor(white).fontSize(PDF_FONTS.orgName).font("Helvetica-Bold")
-    .text(orgNom, margin, leftY, { width: 300 });
-  leftY += 26;
+  if (logoBuffer) {
+    try {
+      doc.image(logoBuffer, logoX, logoY, {
+        fit: [logoMaxW, logoMaxH],
+      });
+      textStartX = logoX + logoMaxW + 12; // décaler le texte après le logo
+    } catch {
+      // Si le logo ne peut pas être affiché, on ignore et on garde textStartX = margin
+    }
+  }
 
-  // Sous-titre organisme (Centre de Formation Agréé)
-  doc.fillColor(gold).fontSize(PDF_FONTS.small).font("Helvetica")
-    .text("Centre de Formation Agréé", margin, leftY, { width: 300 });
-  leftY += 14;
+  // ── Informations organisme (gauche, après logo éventuel) ──────────────────
+  const textWidth = 300 - (textStartX - margin);
+  let leftY = 16;
+
+  // Nom organisme (obligatoire — si absent, afficher un espace vide)
+  const orgNom = org.nom || "";
+  doc.fillColor(colors.white).fontSize(PDF_FONTS.orgName).font("Helvetica-Bold")
+    .text(orgNom, textStartX, leftY, { width: textWidth });
+  leftY += 24;
+
+  // Sous-titre fixe
+  doc.fillColor(colors.gold).fontSize(PDF_FONTS.small).font("Helvetica")
+    .text("Centre de Formation Agréé", textStartX, leftY, { width: textWidth });
+  leftY += 13;
 
   // SIRET et NDA
   const siretNda: string[] = [];
   if (org.siret) siretNda.push(`SIRET : ${org.siret}`);
   if (org.nda) siretNda.push(`NDA : ${org.nda}`);
   if (siretNda.length > 0) {
-    doc.fillColor(gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
-      .text(siretNda.join("  |  "), margin, leftY, { width: 300 });
+    doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
+      .text(siretNda.join("  |  "), textStartX, leftY, { width: textWidth });
     leftY += 12;
   }
 
   // Adresse
   const adresseParts = [org.adresse, org.codePostal, org.ville].filter(Boolean);
   if (adresseParts.length > 0) {
-    doc.fillColor(white).fontSize(PDF_FONTS.tiny).font("Helvetica")
-      .text(adresseParts.join(" - "), margin, leftY, { width: 300 });
+    doc.fillColor(colors.white).fontSize(PDF_FONTS.tiny).font("Helvetica")
+      .text(adresseParts.join(" - "), textStartX, leftY, { width: textWidth });
     leftY += 12;
   }
 
   // Téléphone et email
   const contactParts = [org.telephone, org.email].filter(Boolean);
   if (contactParts.length > 0) {
-    doc.fillColor(white).fontSize(PDF_FONTS.tiny).font("Helvetica")
-      .text(contactParts.join("  |  "), margin, leftY, { width: 300 });
+    doc.fillColor(colors.white).fontSize(PDF_FONTS.tiny).font("Helvetica")
+      .text(contactParts.join("  |  "), textStartX, leftY, { width: textWidth });
     leftY += 12;
   }
 
   // Site web
   if (org.siteWeb) {
-    doc.fillColor(gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
-      .text(org.siteWeb, margin, leftY, { width: 300 });
+    doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
+      .text(org.siteWeb, textStartX, leftY, { width: textWidth });
   }
 
   // ── Titre du document (droite) ────────────────────────────────────────────
   const rightX = 360;
   const rightWidth = contentWidth - (rightX - margin);
 
-  doc.fillColor(white).fontSize(PDF_FONTS.docTitle).font("Helvetica-Bold")
-    .text(docTitle, rightX, 22, { width: rightWidth, align: "right" });
+  doc.fillColor(colors.white).fontSize(PDF_FONTS.docTitle).font("Helvetica-Bold")
+    .text(docTitle, rightX, 20, { width: rightWidth, align: "right" });
 
   if (docSubtitle) {
-    doc.fillColor(gold).fontSize(PDF_FONTS.subtitle).font("Helvetica")
-      .text(docSubtitle, rightX, 22 + (docTitle.split("\n").length * 18) + 4, { width: rightWidth, align: "right" });
+    const titleLines = docTitle.split("\n").length;
+    const subtitleY = 20 + titleLines * 18 + 4;
+    doc.fillColor(colors.gold).fontSize(PDF_FONTS.subtitle).font("Helvetica")
+      .text(docSubtitle, rightX, subtitleY, { width: rightWidth, align: "right" });
   }
 
-  // Mention légale Qualiopi (petite, en bas à droite du header)
-  doc.fillColor(gold).fontSize(6).font("Helvetica")
+  // Mention légale Qualiopi
+  doc.fillColor(colors.gold).fontSize(6).font("Helvetica")
     .text("Cet enregistrement ne vaut pas agrément de l'État", rightX, 90, { width: rightWidth, align: "right" });
 }
 
 // ─── FOOTER UNIVERSEL ─────────────────────────────────────────────────────────
 //
 // Structure :
-//   ┌─────────────────────────────────────────────────────────┐
-//   │  Nom organisme — Mention du document                    │
-//   │  Généré le JJ mois AAAA                                 │
-//   └─────────────────────────────────────────────────────────┘
-//
-// Paramètres :
-//   doc      — instance PDFDocument
-//   org      — informations organisme
-//   mention  — texte de mention légale (ex: "Conforme Qualiopi")
+//   ┌──────────────────────────────────────────────────────────────┐
+//   │  Nom organisme — Mention du document                         │
+//   │  SIRET : xxx | NDA : xxx                                     │
+//   │  Généré le JJ mois AAAA                                      │
+//   └──────────────────────────────────────────────────────────────┘
 
 export function drawDocumentFooter(
   doc: PDFKit.PDFDocument,
@@ -233,47 +286,50 @@ export function drawDocumentFooter(
   mention?: string,
 ): void {
   const { pageWidth, footerY, footerHeight, margin, contentWidth } = PDF_LAYOUT;
-  const { navy, gold, white } = PDF_COLORS;
+  const colors = buildPdfColors(org);
 
-  const orgNom = org.nom || "Institut Taxi";
-
-  // Fond bleu marine footer
-  doc.rect(0, footerY, pageWidth, footerHeight).fill(navy);
+  doc.rect(0, footerY, pageWidth, footerHeight).fill(colors.navy);
 
   // Ligne 1 : Nom organisme + mention
-  const line1 = mention
+  const orgNom = org.nom || "";
+  const line1 = mention && orgNom
     ? `${orgNom} — ${mention}`
-    : orgNom;
-  doc.fillColor(white).fontSize(PDF_FONTS.tiny).font("Helvetica")
-    .text(line1, margin, footerY + 12, { align: "center", width: contentWidth });
+    : mention || orgNom;
+  doc.fillColor(colors.white).fontSize(PDF_FONTS.tiny).font("Helvetica")
+    .text(line1, margin, footerY + 10, { align: "center", width: contentWidth });
 
-  // Ligne 2 : SIRET si disponible
-  if (org.siret) {
-    doc.fillColor(gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
-      .text(`SIRET : ${org.siret}${org.nda ? `  |  NDA : ${org.nda}` : ""}`, margin, footerY + 26, { align: "center", width: contentWidth });
+  // Ligne 2 : SIRET + NDA
+  const siretNda: string[] = [];
+  if (org.siret) siretNda.push(`SIRET : ${org.siret}`);
+  if (org.nda) siretNda.push(`NDA : ${org.nda}`);
+  if (siretNda.length > 0) {
+    doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
+      .text(siretNda.join("  |  "), margin, footerY + 24, { align: "center", width: contentWidth });
   }
 
   // Ligne 3 : Date de génération
-  doc.fillColor(gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
-    .text(`Généré le ${todayFr()}`, margin, footerY + 40, { align: "center", width: contentWidth });
+  doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
+    .text(`Généré le ${todayFr()}`, margin, footerY + 38, { align: "center", width: contentWidth });
 }
 
 // ─── COMPOSANTS RÉUTILISABLES ─────────────────────────────────────────────────
 
 /**
- * Dessine un titre de section (bande navy avec texte blanc).
+ * Dessine un titre de section (bande couleur principale avec texte blanc).
  * Retourne le Y après le titre (y + 28).
+ * Accepte un paramètre colors optionnel pour la couleur personnalisée.
  */
 export function drawSectionTitle(
   doc: PDFKit.PDFDocument,
   y: number,
   title: string,
+  colors?: typeof PDF_COLORS,
 ): number {
   const { margin, contentWidth } = PDF_LAYOUT;
-  const { navy, white } = PDF_COLORS;
+  const c = colors ?? PDF_COLORS;
 
-  doc.rect(margin, y, contentWidth, 22).fill(navy);
-  doc.fillColor(white).fontSize(PDF_FONTS.sectionTitle).font("Helvetica-Bold")
+  doc.rect(margin, y, contentWidth, 22).fill(c.navy);
+  doc.fillColor(c.white).fontSize(PDF_FONTS.sectionTitle).font("Helvetica-Bold")
     .text(title, margin + 10, y + 5, { width: contentWidth - 20 });
   return y + 28;
 }
@@ -286,18 +342,19 @@ export function drawInfoBox(
   doc: PDFKit.PDFDocument,
   y: number,
   lines: { label: string; value: string }[],
+  colors?: typeof PDF_COLORS,
 ): number {
   const { margin, contentWidth } = PDF_LAYOUT;
-  const { navy, dark, light } = PDF_COLORS;
+  const c = colors ?? PDF_COLORS;
 
   const boxH = Math.max(lines.length * 16 + 16, 50);
-  doc.rect(margin, y, contentWidth, boxH).fill(light).stroke(PDF_COLORS.border);
+  doc.rect(margin, y, contentWidth, boxH).fill(c.light).stroke(c.border);
 
   let ly = y + 8;
   for (const line of lines) {
-    doc.fillColor(navy).fontSize(PDF_FONTS.body).font("Helvetica-Bold")
+    doc.fillColor(c.navy).fontSize(PDF_FONTS.body).font("Helvetica-Bold")
       .text(line.label + " : ", margin + 10, ly, { continued: true, width: 160 });
-    doc.fillColor(dark).font("Helvetica")
+    doc.fillColor(c.dark).font("Helvetica")
       .text(line.value || "—", { width: 310 });
     ly += 16;
   }
@@ -306,7 +363,6 @@ export function drawInfoBox(
 
 /**
  * Crée un nouveau document PDFKit avec les paramètres standard.
- * Retourne le document et un helper pour collecter les chunks.
  */
 export function createPdfDocument(options?: {
   layout?: "portrait" | "landscape";
@@ -332,7 +388,6 @@ export function createPdfDocument(options?: {
 
 /**
  * Vérifie si le curseur Y est trop proche du footer et ajoute une nouvelle page si nécessaire.
- * Retourne le nouveau Y (inchangé ou 50 si nouvelle page).
  */
 export function checkPageBreak(
   doc: PDFKit.PDFDocument,
@@ -344,4 +399,14 @@ export function checkPageBreak(
     return 50;
   }
   return y;
+}
+
+/**
+ * Charge le logo de l'organisme depuis son URL.
+ * Retourne null si logoUrl est absent ou si le chargement échoue.
+ * À appeler AVANT de créer le document PDFKit (opération async).
+ */
+export async function loadOrganismeLogo(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
+  if (!org?.logoUrl) return null;
+  return fetchImageBuffer(org.logoUrl);
 }

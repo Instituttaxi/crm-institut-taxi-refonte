@@ -151,6 +151,7 @@ export default function Organisme() {
     iban: "",
     bic: "",
     mentionsLegales: "",
+    couleurPrincipale: "",
     // Certification Qualiopi
     qualiopiActif: false,
     organismeCertificateur: "",
@@ -175,6 +176,7 @@ export default function Organisme() {
         telephone: orgData.telephone ?? "",
         email: orgData.email ?? "",
         siteWeb: orgData.siteWeb ?? "",
+        couleurPrincipale: orgData.couleurPrincipale ?? "",
         tvaIntracommunautaire: orgData.tvaIntracommunautaire ?? "",
         iban: orgData.iban ?? "",
         bic: orgData.bic ?? "",
@@ -206,11 +208,13 @@ export default function Organisme() {
         telephone: orgData.telephone ?? "",
         email: orgData.email ?? "",
         siteWeb: orgData.siteWeb ?? "",
+        couleurPrincipale: orgData.couleurPrincipale ?? "",
         tvaIntracommunautaire: orgData.tvaIntracommunautaire ?? "",
         iban: orgData.iban ?? "",
         bic: orgData.bic ?? "",
         mentionsLegales: orgData.mentionsLegales ?? "",
-        qualiopiActif: (orgData as any).qualiopiActif ?? false,
+        // Certification Qualiopi
+        qualiopiActif: orgData.qualiopiActif ?? false,
         organismeCertificateur: (orgData as any).organismeCertificateur ?? "",
         dateCertification: (orgData as any).dateCertification ?? "",
         dateValiditeCertification: (orgData as any).dateValiditeCertification ?? "",
@@ -517,6 +521,36 @@ export default function Organisme() {
                   className={inputClass}
                   style={{ borderColor: "var(--border)" }}
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+                  <span>🎨</span> Couleur principale PDF
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={form.couleurPrincipale || "#1e2d5a"}
+                    onChange={(e) => handleChange("couleurPrincipale", e.target.value)}
+                    className="w-10 h-9 rounded border border-border cursor-pointer p-0.5"
+                    title="Couleur principale des documents PDF"
+                  />
+                  <input
+                    value={form.couleurPrincipale}
+                    onChange={(e) => handleChange("couleurPrincipale", e.target.value)}
+                    placeholder="Ex : #1e2d5a"
+                    className={inputClass}
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                  {form.couleurPrincipale && (
+                    <button
+                      type="button"
+                      onClick={() => handleChange("couleurPrincipale", "")}
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                      title="Réinitialiser"
+                    >✕</button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Appliquée à tous les documents PDF générés.</p>
               </div>
             </div>
           </div>
