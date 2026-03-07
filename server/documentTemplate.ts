@@ -270,11 +270,14 @@ export function drawDocumentFooter(
   const colors = buildPdfColors(org);
 
   // ── Bloquer le curseur PDFKit AVANT le footer ────────────────────────────
-  // Si le curseur est trop bas, PDFKit déclencherait une nouvelle page lors du
-  // prochain doc.text(). On le force à rester dans la zone de contenu.
+  // PDFKit crée une nouvelle page si doc.y > page.height - margin.
+  // On repositionne le curseur via l'API interne sans émettre de contenu.
   const maxCursorY = footerY - 10;
-  if (doc.y > maxCursorY) {
-    // @ts-ignore — accès direct à la propriété interne de PDFKit
+  // @ts-ignore — accès direct à la propriété interne de PDFKit
+  if ((doc as any)._y !== undefined && (doc as any)._y > maxCursorY) {
+    (doc as any)._y = maxCursorY;
+  } else if (doc.y > maxCursorY) {
+    // @ts-ignore
     doc.y = maxCursorY;
   }
 

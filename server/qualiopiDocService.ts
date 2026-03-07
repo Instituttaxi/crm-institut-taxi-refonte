@@ -166,8 +166,12 @@ export async function generateBulletinInscription(
     // Mention légale
     y += 10;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
-      .text("En signant ce bulletin, je déclare avoir pris connaissance des conditions générales de vente et du règlement intérieur.", 50, y, { width: 495 });
+      .text("En signant ce bulletin, je déclare avoir pris connaissance des conditions générales de vente et du règlement intérieur.", 50, y, { width: 495, lineBreak: false });
     y += 20;
+    // S'assurer que doc.y ne dépasse pas la zone de contenu pour éviter la pagination automatique
+    if (doc.y > y) y = doc.y;
+    if (y > 680) y = 680;
+    (doc as any)._y = y;
 
     // Bloc signatures
     drawSignatureBlock(doc, y,
