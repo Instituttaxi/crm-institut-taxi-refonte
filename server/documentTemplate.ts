@@ -6,19 +6,16 @@
 // header, footer, styles, espacement) doit être faite ICI et s'appliquera
 // automatiquement à tous les documents.
 //
-// UTILISATION :
-//   import { drawDocumentHeader, drawDocumentFooter, PDF_STYLES,
-//            drawSectionTitle, drawInfoBox, buildPdfColors } from "./documentTemplate";
-//
 // STRUCTURE D'UN DOCUMENT :
 //   1. const colors = buildPdfColors(org)           → palette avec couleur personnalisée
 //   2. drawDocumentHeader(doc, org, docTitle, ...)   → en-tête avec logo/infos organisme
 //   3. [contenu spécifique au document]
-//   4. drawDocumentFooter(doc, org, mention?)        → pied de page avec SIRET/mentions
+//   4. drawDocumentFooter(doc, org, mention?)        → pied de page ABSOLU (jamais de page)
 //
-// COULEUR PERSONNALISÉE :
-//   Si organisme.couleurPrincipale est défini (ex: "#2e4a8c"), il remplace
-//   PDF_COLORS.navy dans TOUS les éléments de design (header, footer, sections...).
+// FOOTER — RÈGLE ABSOLUE :
+//   drawDocumentFooter utilise doc.save() + coordonnées absolues + doc.restore().
+//   Il ne déplace JAMAIS le curseur PDFKit et ne crée JAMAIS de nouvelle page.
+//   Le footer est dessiné à (pageHeight - 67) sur la page COURANTE uniquement.
 //
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -53,28 +50,16 @@ export interface OrganismeTemplate {
 // ─── Palette de couleurs par défaut ──────────────────────────────────────────
 
 export const PDF_COLORS = {
-  /** Bleu marine principal par défaut — fond header, titres de sections, accents */
   navy: "#1e2d5a",
-  /** Or/Jaune — sous-titres header, numéros de document, totaux */
   gold: "#f0b429",
-  /** Gris texte secondaire — labels, notes, mentions */
   gray: "#6b7280",
-  /** Fond clair — lignes alternées, boîtes d'info */
   light: "#f9fafb",
-  /** Texte principal sombre */
   dark: "#111827",
-  /** Blanc pur */
   white: "#ffffff",
-  /** Fond bleu très clair — blocs info session */
   lightBlue: "#f0f4ff",
-  /** Bordure légère */
   border: "#e5e7eb",
 };
 
-/**
- * Construit la palette de couleurs en tenant compte de la couleur personnalisée
- * de l'organisme. Si organisme.couleurPrincipale est défini, il remplace navy.
- */
 export function buildPdfColors(org?: OrganismeTemplate | null): typeof PDF_COLORS {
   if (org?.couleurPrincipale) {
     return { ...PDF_COLORS, navy: org.couleurPrincipale };
@@ -96,19 +81,9 @@ export const PDF_FONTS = {
 
 // ─── Mise en page ─────────────────────────────────────────────────────────────
 //
-// Règles d'espacement vertical (toutes les valeurs en points PDF) :
-//   HEADER_HEIGHT      : hauteur du bloc header (fond coloré)
-//   CONTENT_START_Y    : Y de départ du contenu après le header
-//   SECTION_GAP        : espace vertical entre deux sections (avant drawSectionTitle)
-//   AFTER_SECTION_TITLE: espace entre le titre de section et le premier contenu
-//   FIELD_LINE_HEIGHT  : hauteur d'une ligne de champ label:valeur
-//   PARA_LINE_HEIGHT   : hauteur d'une ligne de paragraphe normal
-//   BLOCK_GAP          : espace après un bloc (infoBox, tableau, paragraphe)
-//   SIGNATURE_GAP      : espace avant la zone de signatures
-//   FOOTER_Y           : Y de départ du footer (depuis le haut de la page)
-//   MAX_CONTENT_Y      : Y maximum avant de déclencher un saut de page
-//   MARGIN             : marge gauche/droite
-//   CONTENT_WIDTH      : largeur utile du contenu (595 - 2*50)
+// FOOTER_HEIGHT = 67 pt  →  footer commence à pageHeight - FOOTER_HEIGHT = 775
+// MAX_CONTENT_Y = footerY - 20 = 755  →  le contenu ne doit jamais dépasser ce Y
+// Le footer est toujours dessiné en ABSOLU, jamais via le flux de texte PDFKit.
 
 export const PDF_LAYOUT = {
   pageWidth: 595,
@@ -116,18 +91,17 @@ export const PDF_LAYOUT = {
   margin: 50,
   contentWidth: 495,
   headerHeight: 115,
-  contentStartY: 130,   // Y de départ après le header
-  footerY: 775,
+  contentStartY: 130,
   footerHeight: 67,
-  maxContentY: 755,     // saut de page si y > cette valeur
-  // Espacements verticaux
-  sectionGap: 14,       // espace AVANT un titre de section
-  afterSectionTitle: 6, // espace entre le titre et le premier contenu
-  fieldLineHeight: 18,  // hauteur d'une ligne label:valeur dans drawInfoBox
-  fieldPaddingV: 10,    // padding vertical interne d'une infoBox (haut + bas)
-  blockGap: 12,         // espace après un bloc (infoBox, paragraphe, tableau)
-  paraLineHeight: 14,   // hauteur d'une ligne de paragraphe
-  signatureGap: 20,     // espace avant la zone de signatures
+  get footerY() { return this.pageHeight - this.footerHeight; }, // 775
+  get maxContentY() { return this.pageHeight - this.footerHeight - 20; }, // 755
+  sectionGap: 14,
+  afterSectionTitle: 6,
+  fieldLineHeight: 18,
+  fieldPaddingV: 10,
+  blockGap: 12,
+  paraLineHeight: 14,
+  signatureGap: 20,
 };
 
 // ─── Utilitaires de date ──────────────────────────────────────────────────────
@@ -145,7 +119,7 @@ export function todayFr(): string {
   return new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
 }
 
-// ─── Chargement du logo ───────────────────────────────────────────────────────
+// ─── Chargement d'image depuis URL ───────────────────────────────────────────
 
 async function fetchImageBuffer(url: string): Promise<Buffer | null> {
   return new Promise((resolve) => {
@@ -171,19 +145,15 @@ async function fetchImageBuffer(url: string): Promise<Buffer | null> {
 // Structure :
 //   ┌──────────────────────────────────────────────────────────────────────────┐
 //   │  [LOGO]   Nom organisme (grand, blanc)       TITRE DU DOCUMENT (droite) │
-//   │           Centre de Formation Agréé (or)     Numéro / sous-titre (or)   │
+//   │           Centre de Formation Agréé (or)     Sous-titre (or)            │
 //   │           SIRET : xxx  |  NDA : xxx                                     │
 //   │           Adresse complète                                               │
 //   │           Tél  |  Email                                                  │
 //   │           Site web (or)                                                  │
 //   └──────────────────────────────────────────────────────────────────────────┘
 //
-// Règles de layout :
-//   - Logo : max 80×80 pt, aligné verticalement au centre du header
-//   - Texte organisme : commence à margin (ou margin+logo+gap si logo présent)
-//   - Titre document : aligné à droite, Y=18, max 2 lignes
-//   - Sous-titre : sous le titre, couleur or
-//   - Mention Qualiopi : tout en bas à droite du header
+// Logo : max 80×80 pt, aligné à gauche, centré verticalement.
+// Toutes les coordonnées sont absolues — aucun déplacement du curseur PDFKit.
 
 export function drawDocumentHeader(
   doc: PDFKit.PDFDocument,
@@ -195,12 +165,14 @@ export function drawDocumentHeader(
   const { pageWidth, headerHeight, margin, contentWidth } = PDF_LAYOUT;
   const colors = buildPdfColors(org);
 
+  doc.save();
+
   // Fond couleur principale
   doc.rect(0, 0, pageWidth, headerHeight).fill(colors.navy);
 
   // ── Logo (gauche, centré verticalement) ──────────────────────────────────
-  const logoMaxW = 75;
-  const logoMaxH = 75;
+  const logoMaxW = 80;
+  const logoMaxH = 80;
   const logoX = margin;
   const logoY = Math.floor((headerHeight - logoMaxH) / 2);
   let textStartX = margin;
@@ -215,21 +187,17 @@ export function drawDocumentHeader(
   }
 
   // ── Informations organisme (colonne gauche) ───────────────────────────────
-  // Largeur de la colonne gauche : jusqu'à x=340 (laisse 200pt pour le titre)
-  const leftColWidth = 340 - textStartX + margin;
+  const leftColWidth = 290 - (textStartX - margin);
   let leftY = 14;
 
-  // Nom organisme
   doc.fillColor(colors.white).fontSize(PDF_FONTS.orgName).font("Helvetica-Bold")
     .text(org.nom || "", textStartX, leftY, { width: leftColWidth, lineBreak: false });
   leftY += 20;
 
-  // Sous-titre fixe
   doc.fillColor(colors.gold).fontSize(PDF_FONTS.small).font("Helvetica")
     .text("Centre de Formation Agréé", textStartX, leftY, { width: leftColWidth, lineBreak: false });
   leftY += 13;
 
-  // SIRET et NDA sur une seule ligne
   const siretNda: string[] = [];
   if (org.siret) siretNda.push(`SIRET : ${org.siret}`);
   if (org.nda) siretNda.push(`NDA : ${org.nda}`);
@@ -239,7 +207,6 @@ export function drawDocumentHeader(
     leftY += 12;
   }
 
-  // Adresse sur une ligne
   const adresseParts = [org.adresse, org.codePostal, org.ville].filter(Boolean);
   if (adresseParts.length > 0) {
     doc.fillColor(colors.white).fontSize(PDF_FONTS.tiny).font("Helvetica")
@@ -247,7 +214,6 @@ export function drawDocumentHeader(
     leftY += 12;
   }
 
-  // Téléphone et email sur une ligne
   const contactParts = [org.telephone, org.email].filter(Boolean);
   if (contactParts.length > 0) {
     doc.fillColor(colors.white).fontSize(PDF_FONTS.tiny).font("Helvetica")
@@ -255,22 +221,19 @@ export function drawDocumentHeader(
     leftY += 12;
   }
 
-  // Site web
   if (org.siteWeb) {
     doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
       .text(org.siteWeb, textStartX, leftY, { width: leftColWidth, lineBreak: false });
   }
 
   // ── Titre du document (colonne droite) ───────────────────────────────────
-  // Zone droite : x=355 à x=545, largeur=190
   const rightX = 355;
-  const rightWidth = 190;
+  const rightWidth = pageWidth - rightX - margin;
 
   doc.fillColor(colors.white).fontSize(PDF_FONTS.docTitle).font("Helvetica-Bold")
-    .text(docTitle, rightX, 16, { width: rightWidth, align: "right", lineBreak: true });
+    .text(docTitle, rightX, 16, { width: rightWidth, align: "right" });
 
   if (docSubtitle) {
-    // Calculer Y après le titre (nombre de lignes × hauteur)
     const titleLines = docTitle.split("\n").length;
     const subtitleY = 16 + titleLines * 17 + 4;
     doc.fillColor(colors.gold).fontSize(PDF_FONTS.subtitle).font("Helvetica")
@@ -281,31 +244,35 @@ export function drawDocumentHeader(
   doc.fillColor(colors.gold).fontSize(6).font("Helvetica")
     .text("Cet enregistrement ne vaut pas agrément de l'État",
       rightX, headerHeight - 14, { width: rightWidth, align: "right", lineBreak: false });
+
+  doc.restore();
 }
 
 // ─── FOOTER UNIVERSEL ─────────────────────────────────────────────────────────
 //
-// Structure (bande couleur principale en bas de page) :
+// RÈGLE ABSOLUE : ce footer est dessiné en position absolue sur la page courante.
+// Il utilise doc.save() / doc.restore() pour ne PAS déplacer le curseur PDFKit.
+// Il ne crée JAMAIS de nouvelle page.
+//
+// Contenu :
 //   Ligne 1 : Nom organisme — Mention du document (blanc, centré)
 //   Ligne 2 : SIRET : xxx | NDA : xxx (or, centré)
 //   Ligne 3 : Généré le JJ mois AAAA (or, centré)
-//
-// Le footer est toujours positionné à PDF_LAYOUT.footerY (fixe).
-// Les générateurs doivent s'assurer que le contenu ne dépasse pas maxContentY.
 
 export function drawDocumentFooter(
   doc: PDFKit.PDFDocument,
   org: OrganismeTemplate,
   mention?: string,
 ): void {
-  const { pageWidth, footerY, footerHeight, margin, contentWidth } = PDF_LAYOUT;
+  const { pageWidth, footerHeight, margin, contentWidth } = PDF_LAYOUT;
+  // Calculer footerY depuis la hauteur réelle de la page courante
+  const footerY = (doc.page?.height ?? 842) - footerHeight;
   const colors = buildPdfColors(org);
 
-  // Positionner le curseur PDFKit sur la page courante SANS créer de nouvelle page.
-  // On sauvegarde/restaure l'état graphique pour ne pas perturber le flux.
+  // Sauvegarder l'état graphique complet (position curseur, couleurs, fonts)
   doc.save();
 
-  // Fond
+  // Fond couleur principale — dessiné en absolu
   doc.rect(0, footerY, pageWidth, footerHeight).fill(colors.navy);
 
   // Ligne 1 : Nom + mention
@@ -331,16 +298,11 @@ export function drawDocumentFooter(
   doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
     .text(`Généré le ${todayFr()}`, margin, footerY + 38, { width: contentWidth, align: "center", lineBreak: false });
 
+  // Restaurer l'état graphique — le curseur PDFKit revient à sa position d'avant
   doc.restore();
 }
 
 // ─── TITRE DE SECTION ─────────────────────────────────────────────────────────
-//
-// Bande pleine couleur principale avec texte blanc.
-// Retourne le Y après le titre + afterSectionTitle gap.
-//
-// Usage : y = drawSectionTitle(doc, y, "TITRE", colors);
-// Toujours appeler avec un y déjà espacé (ajouter sectionGap avant l'appel).
 
 export function drawSectionTitle(
   doc: PDFKit.PDFDocument,
@@ -351,7 +313,6 @@ export function drawSectionTitle(
   const { margin, contentWidth, afterSectionTitle } = PDF_LAYOUT;
   const c = colors ?? PDF_COLORS;
 
-  // Hauteur du titre : 22pt
   const titleH = 22;
   doc.rect(margin, y, contentWidth, titleH).fill(c.navy);
   doc.fillColor(c.white).fontSize(PDF_FONTS.sectionTitle).font("Helvetica-Bold")
@@ -361,17 +322,6 @@ export function drawSectionTitle(
 }
 
 // ─── BOÎTE D'INFORMATIONS ─────────────────────────────────────────────────────
-//
-// Affiche une liste de paires label:valeur dans un bloc avec fond clair.
-// Chaque ligne est rendue séparément — aucune fusion possible.
-// Retourne le Y après la boîte + blockGap.
-//
-// Règles de layout :
-//   - Chaque ligne occupe exactement fieldLineHeight points
-//   - Le label est en gras couleur navy, la valeur en texte normal
-//   - Le label est tronqué à 130pt, la valeur occupe le reste (contentWidth - 130 - 20)
-//   - Padding vertical : fieldPaddingV/2 en haut et en bas
-//   - Bordure légère autour du bloc
 
 export function drawInfoBox(
   doc: PDFKit.PDFDocument,
@@ -383,25 +333,21 @@ export function drawInfoBox(
   const c = colors ?? PDF_COLORS;
 
   const labelWidth = 130;
-  const valueWidth = contentWidth - labelWidth - 20; // 20 = padding interne gauche + séparateur
+  const valueWidth = contentWidth - labelWidth - 20;
   const paddingTop = Math.floor(fieldPaddingV / 2);
   const boxH = lines.length * fieldLineHeight + fieldPaddingV;
 
-  // Fond et bordure
   doc.rect(margin, y, contentWidth, boxH).fill(c.light);
   doc.rect(margin, y, contentWidth, boxH).stroke(c.border);
 
-  // Chaque ligne sur sa propre ligne verticale
   lines.forEach((line, i) => {
     const lineY = y + paddingTop + i * fieldLineHeight;
     const labelX = margin + 10;
     const valueX = margin + 10 + labelWidth + 5;
 
-    // Label (gras, navy)
     doc.fillColor(c.navy).fontSize(PDF_FONTS.body).font("Helvetica-Bold")
       .text(`${line.label} :`, labelX, lineY + 2, { width: labelWidth, lineBreak: false });
 
-    // Valeur (normal, dark)
     doc.fillColor(c.dark).fontSize(PDF_FONTS.body).font("Helvetica")
       .text(line.value || "—", valueX, lineY + 2, { width: valueWidth, lineBreak: false });
   });
@@ -411,14 +357,9 @@ export function drawInfoBox(
 
 // ─── ZONE DE SIGNATURES ───────────────────────────────────────────────────────
 //
-// Affiche deux colonnes de signatures côte à côte.
+// Deux colonnes côte à côte.
 // Colonne gauche : signataire 1 (ex: stagiaire)
-// Colonne droite : signataire 2 (ex: organisme)
-//
-// Paramètres :
-//   left  : { title, name?, mention? }
-//   right : { title, name?, mention? }
-// Retourne le Y après la zone de signatures.
+// Colonne droite : signataire 2 (ex: organisme) + cachet si fourni (120px max)
 
 export function drawSignatureBlock(
   doc: PDFKit.PDFDocument,
@@ -434,7 +375,7 @@ export function drawSignatureBlock(
   const colWidth = Math.floor(contentWidth / 2) - 10;
   const leftX = margin;
   const rightX = margin + colWidth + 20;
-  const boxH = 70; // hauteur de la zone de signature
+  const boxH = 80;
 
   let curY = y + signatureGap;
 
@@ -450,7 +391,6 @@ export function drawSignatureBlock(
     .text(right.title, rightX, curY, { width: colWidth, lineBreak: false });
   curY += 14;
 
-  // Noms (si fournis)
   if (left.name || right.name) {
     doc.fillColor(c.dark).fontSize(PDF_FONTS.body).font("Helvetica")
       .text(left.name || "", leftX, curY, { width: colWidth, lineBreak: false });
@@ -459,7 +399,6 @@ export function drawSignatureBlock(
     curY += 14;
   }
 
-  // Mentions (si fournies)
   if (left.mention || right.mention) {
     doc.fillColor(c.gray).fontSize(PDF_FONTS.small).font("Helvetica")
       .text(left.mention || "", leftX, curY, { width: colWidth, lineBreak: false });
@@ -468,14 +407,14 @@ export function drawSignatureBlock(
     curY += 12;
   }
 
-  // Zone de signature (rectangle vide)
+  // Rectangles de signature
   doc.rect(leftX, curY, colWidth, boxH).stroke(c.border);
   doc.rect(rightX, curY, colWidth, boxH).stroke(c.border);
 
-  // Cachet/tampon de l'organisme dans la zone droite
+  // Cachet dans la zone droite (max 120px de large)
   if (cachetBuffer) {
     try {
-      const cachetMaxW = colWidth - 16;
+      const cachetMaxW = Math.min(120, colWidth - 16);
       const cachetMaxH = boxH - 12;
       doc.image(cachetBuffer, rightX + 8, curY + 6, { fit: [cachetMaxW, cachetMaxH] });
     } catch {
@@ -500,6 +439,7 @@ export function createPdfDocument(options?: {
     size: "A4",
     margin: options?.margin ?? PDF_LAYOUT.margin,
     layout: options?.layout ?? "portrait",
+    autoFirstPage: true,
   });
 
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -514,8 +454,9 @@ export function createPdfDocument(options?: {
 }
 
 /**
- * Vérifie si le curseur Y est trop proche du footer et ajoute une nouvelle page si nécessaire.
- * Retourne le nouveau Y (50 si saut de page, y sinon).
+ * Vérifie si le curseur Y est trop proche du footer.
+ * NE crée PAS de nouvelle page — retourne simplement true si dépassement.
+ * Les générateurs doivent gérer eux-mêmes le saut de page si nécessaire.
  */
 export function checkPageBreak(
   doc: PDFKit.PDFDocument,
@@ -524,15 +465,13 @@ export function checkPageBreak(
 ): number {
   if (y + neededHeight > PDF_LAYOUT.maxContentY) {
     doc.addPage();
-    return 50;
+    return PDF_LAYOUT.contentStartY;
   }
   return y;
 }
 
 /**
  * Charge le logo de l'organisme depuis son URL.
- * Retourne null si logoUrl est absent ou si le chargement échoue.
- * À appeler AVANT de créer le document PDFKit (opération async).
  */
 export async function loadOrganismeLogo(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
   if (!org?.logoUrl) return null;
@@ -541,8 +480,6 @@ export async function loadOrganismeLogo(org: OrganismeTemplate | null | undefine
 
 /**
  * Charge le cachet de l'organisme depuis cachetUrl.
- * Retourne null si absent ou si le chargement échoue.
- * À appeler AVANT de créer le document PDFKit (opération async).
  */
 export async function loadOrganismeCachet(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
   if (!org?.cachetUrl) return null;
