@@ -211,7 +211,7 @@ export async function generateConventionFormation(
     // Article 1 - Objet
     y = drawSectionTitle(doc, y, "ARTICLE 1 — OBJET");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text(`La présente convention a pour objet la réalisation de l'action de formation suivante, conformément aux dispositions de l'article L.6353-1 du Code du travail :`, 50, y, { width: 495 });
+      .text(`La présente convention a pour objet la réalisation de l'action de formation suivante, conformément aux dispositions de l'article L.6353-1 du Code du travail :`, 50, y, { width: 495, lineBreak: false });
     y += 30;
     y = drawInfoBox(doc, y, [
       { label: "Intitulé", value: session.titre },
@@ -232,13 +232,13 @@ export async function generateConventionFormation(
     // Article 3 - Moyens
     y = drawSectionTitle(doc, y, "ARTICLE 3 — MOYENS PÉDAGOGIQUES ET TECHNIQUES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Supports de cours remis aux stagiaires\n• Exercices pratiques et mises en situation\n• Salle de formation équipée\n• Véhicule(s) de formation pour la pratique", 60, y, { width: 485 });
+      .text("• Supports de cours remis aux stagiaires\n• Exercices pratiques et mises en situation\n• Salle de formation équipée\n• Véhicule(s) de formation pour la pratique", 60, y, { width: 485, lineBreak: false });
     y += 55;
 
     // Article 4 - Évaluation
     y = drawSectionTitle(doc, y, "ARTICLE 4 — MODALITÉS D'ÉVALUATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Évaluation de positionnement en début de formation\n• Évaluations intermédiaires en cours de formation\n• Évaluation finale des acquis\n• Attestation de fin de formation remise au stagiaire", 60, y, { width: 485 });
+      .text("• Évaluation de positionnement en début de formation\n• Évaluations intermédiaires en cours de formation\n• Évaluation finale des acquis\n• Attestation de fin de formation remise au stagiaire", 60, y, { width: 485, lineBreak: false });
     y += 55;
 
     // Article 5 - Prix
@@ -330,7 +330,7 @@ export async function generateContratFormation(
     // Rétractation
     y = drawSectionTitle(doc, y, "DROIT DE RÉTRACTATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Le stagiaire dispose d'un délai de rétractation de 10 jours à compter de la signature du présent contrat. Aucune somme ne peut être exigée avant l'expiration de ce délai.", 50, y, { width: 495 });
+      .text("Le stagiaire dispose d'un délai de rétractation de 10 jours à compter de la signature du présent contrat. Aucune somme ne peut être exigée avant l'expiration de ce délai.", 50, y, { width: 495, lineBreak: false });
     y += 40;
 
     // Bloc signatures
@@ -375,12 +375,12 @@ export async function generateConvocation(
 
     y += 15;
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text(`Objet : Convocation à la formation « ${session.titre} »`, 50, y, { width: 495 });
+      .text(`Objet : Convocation à la formation « ${session.titre} »`, 50, y, { width: 495, lineBreak: false });
     y += 25;
 
-    doc.text(`Madame, Monsieur ${fullName(stagiaire)},`, 50, y, { width: 495 });
+    doc.text(`Madame, Monsieur ${fullName(stagiaire)},`, 50, y, { width: 495, lineBreak: false });
     y += 20;
-    doc.text(`Nous avons le plaisir de vous confirmer votre inscription à la formation suivante :`, 50, y, { width: 495 });
+    doc.text(`Nous avons le plaisir de vous confirmer votre inscription à la formation suivante :`, 50, y, { width: 495, lineBreak: false });
     y += 20;
 
     y = drawInfoBox(doc, y, [
@@ -397,10 +397,10 @@ export async function generateConvocation(
       .text("Documents à apporter le jour de la formation :", 50, y);
     y += 16;
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Pièce d'identité en cours de validité\n• Permis de conduire\n• Photo d'identité\n• Justificatif de domicile de moins de 3 mois\n• Tout document relatif à votre financement", 60, y, { width: 485 });
+      .text("• Pièce d'identité en cours de validité\n• Permis de conduire\n• Photo d'identité\n• Justificatif de domicile de moins de 3 mois\n• Tout document relatif à votre financement", 60, y, { width: 485, lineBreak: false });
     y += 70;
 
-    doc.text("Nous vous prions de bien vouloir confirmer votre présence en retournant ce document signé.", 50, y, { width: 495 });
+    doc.text("Nous vous prions de bien vouloir confirmer votre présence en retournant ce document signé.", 50, y, { width: 495, lineBreak: false });
     y += 25;
     doc.fillColor("#111827").text(`Cordialement,\n${org.nom}`, 50, y);
     y += 35;
@@ -442,37 +442,37 @@ export async function generateReglementInterieur(
     // Article 1
     y = drawSectionTitle(doc, y, "ARTICLE 1 — OBJET ET CHAMP D'APPLICATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text(`Le présent règlement intérieur s'applique à l'ensemble des stagiaires inscrits aux formations dispensées par ${org.nom}. Il définit les règles relatives à l'hygiène, la sécurité, la discipline et les sanctions applicables.`, 50, y, { width: 495 });
+      .text(`Le présent règlement intérieur s'applique à l'ensemble des stagiaires inscrits aux formations dispensées par ${org.nom}. Il définit les règles relatives à l'hygiène, la sécurité, la discipline et les sanctions applicables.`, 50, y, { width: 495, lineBreak: false });
     y += 45;
 
     // Article 2
     y = drawSectionTitle(doc, y, "ARTICLE 2 — HYGIÈNE ET SÉCURITÉ");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Les stagiaires doivent respecter les consignes de sécurité affichées dans les locaux.\n• Il est interdit de fumer dans les locaux de formation.\n• Les stagiaires doivent signaler immédiatement tout incident ou accident.\n• L'accès aux locaux est strictement réservé aux heures de formation.\n• Les stagiaires doivent respecter les règles d'hygiène élémentaires.", 60, y, { width: 485 });
+      .text("• Les stagiaires doivent respecter les consignes de sécurité affichées dans les locaux.\n• Il est interdit de fumer dans les locaux de formation.\n• Les stagiaires doivent signaler immédiatement tout incident ou accident.\n• L'accès aux locaux est strictement réservé aux heures de formation.\n• Les stagiaires doivent respecter les règles d'hygiène élémentaires.", 60, y, { width: 485, lineBreak: false });
     y += 70;
 
     // Article 3
     y = drawSectionTitle(doc, y, "ARTICLE 3 — DISCIPLINE GÉNÉRALE");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Les stagiaires doivent respecter les horaires de formation.\n• Toute absence doit être justifiée et signalée au plus tôt.\n• L'utilisation du téléphone portable est interdite pendant les cours.\n• Les stagiaires doivent adopter un comportement respectueux envers les formateurs et les autres stagiaires.\n• Toute forme de harcèlement ou de discrimination est strictement interdite.", 60, y, { width: 485 });
+      .text("• Les stagiaires doivent respecter les horaires de formation.\n• Toute absence doit être justifiée et signalée au plus tôt.\n• L'utilisation du téléphone portable est interdite pendant les cours.\n• Les stagiaires doivent adopter un comportement respectueux envers les formateurs et les autres stagiaires.\n• Toute forme de harcèlement ou de discrimination est strictement interdite.", 60, y, { width: 485, lineBreak: false });
     y += 70;
 
     // Article 4
     y = drawSectionTitle(doc, y, "ARTICLE 4 — SANCTIONS DISCIPLINAIRES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("En cas de manquement au présent règlement, les sanctions suivantes peuvent être appliquées :\n• Avertissement oral\n• Avertissement écrit\n• Exclusion temporaire\n• Exclusion définitive de la formation\n\nToute sanction est notifiée par écrit au stagiaire, qui dispose d'un droit de réponse.", 50, y, { width: 495 });
+      .text("En cas de manquement au présent règlement, les sanctions suivantes peuvent être appliquées :\n• Avertissement oral\n• Avertissement écrit\n• Exclusion temporaire\n• Exclusion définitive de la formation\n\nToute sanction est notifiée par écrit au stagiaire, qui dispose d'un droit de réponse.", 50, y, { width: 495, lineBreak: false });
     y += 90;
 
     // Article 5
     y = drawSectionTitle(doc, y, "ARTICLE 5 — REPRÉSENTATION DES STAGIAIRES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Pour les formations d'une durée supérieure à 500 heures, les stagiaires élisent un délégué titulaire et un délégué suppléant. Les délégués sont les interlocuteurs des stagiaires auprès de l'organisme de formation.", 50, y, { width: 495 });
+      .text("Pour les formations d'une durée supérieure à 500 heures, les stagiaires élisent un délégué titulaire et un délégué suppléant. Les délégués sont les interlocuteurs des stagiaires auprès de l'organisme de formation.", 50, y, { width: 495, lineBreak: false });
     y += 40;
 
     // Article 6
     y = drawSectionTitle(doc, y, "ARTICLE 6 — PUBLICITÉ DU RÈGLEMENT");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Le présent règlement intérieur est remis à chaque stagiaire avant le début de la formation. Un exemplaire est affiché dans les locaux de formation.", 50, y, { width: 495 });
+      .text("Le présent règlement intérieur est remis à chaque stagiaire avant le début de la formation. Un exemplaire est affiché dans les locaux de formation.", 50, y, { width: 495, lineBreak: false });
     y += 35;
 
     drawSignatureBlock(doc, y,
@@ -516,22 +516,22 @@ export async function generateProgrammeFormation(
 
     y = drawSectionTitle(doc, y, "OBJECTIFS PÉDAGOGIQUES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Acquérir les connaissances réglementaires nécessaires à l'exercice de la profession\n• Maîtriser les règles de sécurité routière et de conduite professionnelle\n• Connaître la réglementation spécifique au transport de personnes\n• Développer les compétences en gestion d'entreprise et relation client\n• Préparer l'examen professionnel", 60, y, { width: 485 });
+      .text("• Acquérir les connaissances réglementaires nécessaires à l'exercice de la profession\n• Maîtriser les règles de sécurité routière et de conduite professionnelle\n• Connaître la réglementation spécifique au transport de personnes\n• Développer les compétences en gestion d'entreprise et relation client\n• Préparer l'examen professionnel", 60, y, { width: 485, lineBreak: false });
     y += 75;
 
     y = drawSectionTitle(doc, y, "PUBLIC VISÉ ET PRÉREQUIS");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Public : Toute personne souhaitant exercer la profession de conducteur de taxi, VTC ou VMDTR\n• Prérequis : Permis de conduire B en cours de validité, aptitude médicale", 60, y, { width: 485 });
+      .text("• Public : Toute personne souhaitant exercer la profession de conducteur de taxi, VTC ou VMDTR\n• Prérequis : Permis de conduire B en cours de validité, aptitude médicale", 60, y, { width: 485, lineBreak: false });
     y += 35;
 
     y = drawSectionTitle(doc, y, "MÉTHODES PÉDAGOGIQUES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Cours magistraux et exposés interactifs\n• Études de cas et mises en situation\n• Travaux pratiques sur véhicule\n• Supports pédagogiques numériques et papier\n• QCM d'entraînement", 60, y, { width: 485 });
+      .text("• Cours magistraux et exposés interactifs\n• Études de cas et mises en situation\n• Travaux pratiques sur véhicule\n• Supports pédagogiques numériques et papier\n• QCM d'entraînement", 60, y, { width: 485, lineBreak: false });
     y += 75;
 
     y = drawSectionTitle(doc, y, "MODALITÉS D'ÉVALUATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Évaluation de positionnement en début de formation\n• Évaluations formatives en cours de formation (QCM, exercices)\n• Évaluation sommative en fin de formation\n• Attestation de fin de formation", 60, y, { width: 485 });
+      .text("• Évaluation de positionnement en début de formation\n• Évaluations formatives en cours de formation (QCM, exercices)\n• Évaluation sommative en fin de formation\n• Attestation de fin de formation", 60, y, { width: 485, lineBreak: false });
 
     drawFooter(doc, org, "Programme de formation — Conforme Qualiopi");
     doc.end();
@@ -557,11 +557,11 @@ export async function generateLivretAccueil(
 
     let y = 125;
     doc.fillColor(colors.navy).fontSize(12).font("Helvetica-Bold")
-      .text(`Bienvenue chez ${org.nom} !`, 50, y, { width: 495, align: "center" });
+      .text(`Bienvenue chez ${org.nom} !`, 50, y, { width: 495, align: "center", lineBreak: false });
     y += 30;
 
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text(`Nous sommes heureux de vous accueillir pour votre formation « ${session.titre} ». Ce livret contient toutes les informations pratiques pour le bon déroulement de votre parcours.`, 50, y, { width: 495 });
+      .text(`Nous sommes heureux de vous accueillir pour votre formation « ${session.titre} ». Ce livret contient toutes les informations pratiques pour le bon déroulement de votre parcours.`, 50, y, { width: 495, lineBreak: false });
     y += 35;
 
     y = drawSectionTitle(doc, y, "VOTRE FORMATION");
@@ -574,7 +574,7 @@ export async function generateLivretAccueil(
 
     y = drawSectionTitle(doc, y, "INFORMATIONS PRATIQUES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Accueil : Présentez-vous 15 minutes avant le début de la formation\n• Pause déjeuner : 12h00 — 13h00 (restauration à proximité)\n• Stationnement : Parking gratuit disponible\n• Wi-Fi : Réseau disponible dans les locaux\n• Matériel : Un support de cours vous sera remis", 60, y, { width: 485 });
+      .text("• Accueil : Présentez-vous 15 minutes avant le début de la formation\n• Pause déjeuner : 12h00 — 13h00 (restauration à proximité)\n• Stationnement : Parking gratuit disponible\n• Wi-Fi : Réseau disponible dans les locaux\n• Matériel : Un support de cours vous sera remis", 60, y, { width: 485, lineBreak: false });
     y += 75;
 
     y = drawSectionTitle(doc, y, "VOS CONTACTS");
@@ -587,7 +587,7 @@ export async function generateLivretAccueil(
 
     y = drawSectionTitle(doc, y, "ENGAGEMENT QUALITÉ");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text(`${org.nom} est engagé dans une démarche qualité conforme au référentiel national Qualiopi. Votre satisfaction est notre priorité. N'hésitez pas à nous faire part de vos remarques.`, 50, y, { width: 495 });
+      .text(`${org.nom} est engagé dans une démarche qualité conforme au référentiel national Qualiopi. Votre satisfaction est notre priorité. N'hésitez pas à nous faire part de vos remarques.`, 50, y, { width: 495, lineBreak: false });
 
     drawFooter(doc, org, "Livret d'accueil — Conforme Qualiopi");
     doc.end();
@@ -644,9 +644,9 @@ export async function generateEvaluationIntermediaire(
     // Header
     doc.rect(50, y, 495, 20).fill(colors.navy);
     doc.fillColor("white").fontSize(8).font("Helvetica-Bold");
-    doc.text("Compétence", colX[0] + 5, y + 5, { width: colW[0] });
+    doc.text("Compétence", colX[0] + 5, y + 5, { width: colW[0], lineBreak: false });
     niveaux.forEach((n, i) => {
-      doc.text(n, colX[i + 1], y + 5, { width: colW[i + 1], align: "center" });
+      doc.text(n, colX[i + 1], y + 5, { width: colW[i + 1], align: "center", lineBreak: false });
     });
     y += 20;
 
@@ -654,7 +654,7 @@ export async function generateEvaluationIntermediaire(
       const bg = idx % 2 === 0 ? "white" : colors.light;
       doc.rect(50, y, 495, 22).fill(bg).stroke("#e5e7eb");
       doc.fillColor("#111827").fontSize(9).font("Helvetica")
-        .text(comp, colX[0] + 5, y + 6, { width: colW[0] });
+        .text(comp, colX[0] + 5, y + 6, { width: colW[0], lineBreak: false });
       // Checkbox squares
       niveaux.forEach((_, i) => {
         doc.rect(colX[i + 1] + 22, y + 4, 14, 14).stroke(colors.navy);
@@ -702,11 +702,11 @@ export async function generateAttestationAssiduite(
 
     let y = 140;
     doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
-      .text("ATTESTATION D'ASSIDUITÉ", 50, y, { width: 495, align: "center" });
+      .text("ATTESTATION D'ASSIDUITÉ", 50, y, { width: 495, align: "center", lineBreak: false });
     y += 30;
 
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
-      .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation déclaré sous le numéro ${org.nda}, certifie que :`, 50, y, { width: 495 });
+      .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation déclaré sous le numéro ${org.nda}, certifie que :`, 50, y, { width: 495, lineBreak: false });
     y += 35;
 
     y = drawInfoBox(doc, y, [
@@ -720,9 +720,9 @@ export async function generateAttestationAssiduite(
 
     y += 10;
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
-      .text("a suivi la formation avec assiduité sur l'ensemble de la période indiquée.", 50, y, { width: 495 });
+      .text("a suivi la formation avec assiduité sur l'ensemble de la période indiquée.", 50, y, { width: 495, lineBreak: false });
     y += 25;
-    doc.text("Cette attestation est délivrée pour servir et valoir ce que de droit.", 50, y, { width: 495 });
+    doc.text("Cette attestation est délivrée pour servir et valoir ce que de droit.", 50, y, { width: 495, lineBreak: false });
     y += 40;
 
     drawSignatureBlock(doc, y,
@@ -760,11 +760,11 @@ export async function generateAttestationFinFormation(
 
     let y = 140;
     doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
-      .text("ATTESTATION DE FIN DE FORMATION", 50, y, { width: 495, align: "center" });
+      .text("ATTESTATION DE FIN DE FORMATION", 50, y, { width: 495, align: "center", lineBreak: false });
     y += 30;
 
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
-      .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation enregistré sous le numéro de déclaration d'activité ${org.nda}, certifie que :`, 50, y, { width: 495 });
+      .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation enregistré sous le numéro de déclaration d'activité ${org.nda}, certifie que :`, 50, y, { width: 495, lineBreak: false });
     y += 40;
 
     y = drawInfoBox(doc, y, [
@@ -780,17 +780,17 @@ export async function generateAttestationFinFormation(
 
     y = drawSectionTitle(doc, y, "OBJECTIFS DE LA FORMATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Acquisition des compétences nécessaires à l'exercice de la profession de conducteur de taxi / VTC / VMDTR, conformément à la réglementation en vigueur.", 50, y, { width: 495 });
+      .text("Acquisition des compétences nécessaires à l'exercice de la profession de conducteur de taxi / VTC / VMDTR, conformément à la réglementation en vigueur.", 50, y, { width: 495, lineBreak: false });
     y += 30;
 
     y = drawSectionTitle(doc, y, "RÉSULTATS DE L'ÉVALUATION DES ACQUIS");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Le stagiaire a été évalué sur l'ensemble des compétences visées par la formation.", 50, y, { width: 495 });
+      .text("Le stagiaire a été évalué sur l'ensemble des compétences visées par la formation.", 50, y, { width: 495, lineBreak: false });
     y += 16;
     doc.text("Résultat global :   ☐ Acquis     ☐ Partiellement acquis     ☐ Non acquis", 50, y);
     y += 30;
 
-    doc.text("Observations : _______________________________________________________________", 50, y, { width: 495 });
+    doc.text("Observations : _______________________________________________________________", 50, y, { width: 495, lineBreak: false });
     y += 35;
 
     drawSignatureBlock(doc, y,
@@ -824,7 +824,7 @@ export async function generateAttestationCompetences(
 
     let y = 140;
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
-      .text(`Je soussigné(e), représentant(e) de ${org.nom}, atteste que :`, 50, y, { width: 495 });
+      .text(`Je soussigné(e), représentant(e) de ${org.nom}, atteste que :`, 50, y, { width: 495, lineBreak: false });
     y += 25;
 
     y = drawInfoBox(doc, y, [
@@ -847,8 +847,8 @@ export async function generateAttestationCompetences(
       const bg = idx % 2 === 0 ? "white" : colors.light;
       doc.rect(50, y, 495, 20).fill(bg);
       doc.fillColor("#111827").fontSize(9).font("Helvetica")
-        .text(`• ${comp}`, 60, y + 5, { width: 350 });
-      doc.text("☐ Acquis   ☐ Non acquis", 420, y + 5, { width: 120 });
+        .text(`• ${comp}`, 60, y + 5, { width: 350, lineBreak: false });
+      doc.text("☐ Acquis   ☐ Non acquis", 420, y + 5, { width: 120, lineBreak: false });
       y += 20;
     });
 
@@ -885,10 +885,10 @@ export async function generateCertificatRealisation(
 
     let y = 140;
     doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
-      .text("CERTIFICAT DE RÉALISATION", 50, y, { width: 495, align: "center" });
+      .text("CERTIFICAT DE RÉALISATION", 50, y, { width: 495, align: "center", lineBreak: false });
     y += 25;
     doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
-      .text("(Conformément aux exigences de traçabilité des actions de formation)", 50, y, { width: 495, align: "center" });
+      .text("(Conformément aux exigences de traçabilité des actions de formation)", 50, y, { width: 495, align: "center", lineBreak: false });
     y += 25;
 
     y = drawSectionTitle(doc, y, "ORGANISME DE FORMATION");
@@ -916,7 +916,7 @@ export async function generateCertificatRealisation(
 
     y += 10;
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
-      .text("Je certifie que l'action de formation décrite ci-dessus a bien été réalisée.", 50, y, { width: 495 });
+      .text("Je certifie que l'action de formation décrite ci-dessus a bien été réalisée.", 50, y, { width: 495, lineBreak: false });
     y += 30;
 
     drawSignatureBlock(doc, y,
@@ -974,7 +974,7 @@ export async function generateQuestionnaireSatisfaction(
 
     questions.forEach((item) => {
       doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
-        .text(item.q, 50, y, { width: 495 });
+        .text(item.q, 50, y, { width: 495, lineBreak: false });
       y += 16;
       if (item.type === "scale") {
         scaleLabels.forEach((label, i) => {
@@ -1059,9 +1059,9 @@ export async function generateBilanPedagogique(
       const bg = idx % 2 === 0 ? "white" : colors.light;
       doc.rect(50, y, 495, 20).fill(bg);
       doc.fillColor("#111827").fontSize(9).font("Helvetica")
-        .text(row[0], 60, y + 5, { width: 350 });
+        .text(row[0], 60, y + 5, { width: 350, lineBreak: false });
       doc.fillColor(colors.navy).font("Helvetica-Bold")
-        .text(row[1], 420, y + 5, { width: 120, align: "right" });
+        .text(row[1], 420, y + 5, { width: 120, align: "right", lineBreak: false });
       y += 20;
     });
 
