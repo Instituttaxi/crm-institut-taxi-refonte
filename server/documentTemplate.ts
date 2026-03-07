@@ -265,9 +265,18 @@ export function drawDocumentFooter(
   mention?: string,
 ): void {
   const { pageWidth, footerHeight, margin, contentWidth } = PDF_LAYOUT;
-  // Calculer footerY depuis la hauteur réelle de la page courante
-  const footerY = (doc.page?.height ?? 842) - footerHeight;
+  const pageH = doc.page?.height ?? 842;
+  const footerY = pageH - footerHeight;
   const colors = buildPdfColors(org);
+
+  // ── Bloquer le curseur PDFKit AVANT le footer ────────────────────────────
+  // Si le curseur est trop bas, PDFKit déclencherait une nouvelle page lors du
+  // prochain doc.text(). On le force à rester dans la zone de contenu.
+  const maxCursorY = footerY - 10;
+  if (doc.y > maxCursorY) {
+    // @ts-ignore — accès direct à la propriété interne de PDFKit
+    doc.y = maxCursorY;
+  }
 
   // Sauvegarder l'état graphique complet (position curseur, couleurs, fonts)
   doc.save();
@@ -440,6 +449,7 @@ export function createPdfDocument(options?: {
     margin: options?.margin ?? PDF_LAYOUT.margin,
     layout: options?.layout ?? "portrait",
     autoFirstPage: true,
+    bufferPages: true,
   });
 
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -451,6 +461,37 @@ export function createPdfDocument(options?: {
     });
 
   return { doc, getBuffer };
+}
+
+/**
+ * Supprime les pages vides en fin de document (pages dont le contenu est vide).
+ * À appeler AVANT doc.end() sur les documents utilisant bufferPages:true.
+ */
+export function removeTrailingBlankPages(doc: PDFKit.PDFDocument): void {
+  try {
+    const range = doc.bufferedPageRange();
+    if (!range || range.count <= 1) return;
+    // Supprimer les pages vides depuis la fin
+    for (let i = range.start + range.count - 1; i > range.start; i--) {
+      doc.switchToPage(i);
+      // Une page est considérée vide si son curseur Y est à la position de départ
+      const startY = PDF_LAYOUT.margin;
+      if (doc.y <= startY + 5) {
+        const d = doc as any;
+        if (d._root?.data?.Pages?.data?.Kids) {
+          d._root.data.Pages.data.Kids.splice(i, 1);
+          d._root.data.Pages.data.Count--;
+        }
+      } else {
+        break; // Dès qu'une page non vide est trouvée, on arrête
+      }
+    }
+    // Revenir à la dernière page valide
+    doc.switchToPage(range.start + range.count - 1);
+  } catch {
+    // Silencieux — ne pas bloquer la génération si la suppression échoue
+  }
+// Fermeture de la fonction createPdfDocument supprimée ici — voir ci-dessus
 }
 
 /**
