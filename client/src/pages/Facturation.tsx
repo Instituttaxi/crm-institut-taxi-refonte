@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import {
   FileText, Plus, Download, Trash2, ChevronDown, Search,
-  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro, Eye
+  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro, Eye, Mail
 } from "lucide-react";
 import { toast } from "sonner";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
@@ -318,10 +318,16 @@ export default function Facturation() {
   const [generatingPdf, setGeneratingPdf] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>("");
+  const [emailDialog, setEmailDialog] = useState<{ facture: Facture; email: string; message: string } | null>(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   const { data: factures, isLoading, refetch } = trpc.factures.list.useQuery();
   const { data: stats } = trpc.factures.stats.useQuery();
 
+  const envoyerEmailMutation = trpc.factures.envoyerParEmail.useMutation({
+    onSuccess: () => { toast.success("Email envoyé avec succès !"); setSendingEmail(false); setEmailDialog(null); },
+    onError: (err) => { toast.error("Erreur : " + err.message); setSendingEmail(false); },
+  });
   const updateStatutMutation = trpc.factures.updateStatut.useMutation({
     onSuccess: () => { toast.success("Statut mis à jour"); refetch(); },
   });
@@ -548,6 +554,15 @@ export default function Facturation() {
                             PDF
                           </button>
                           <button
+                            onClick={() => setEmailDialog({ facture: facture as Facture, email: facture.emailClient ?? "", message: "" })}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors"
+                            style={{ backgroundColor: "oklch(0.96 0.04 30)", color: "oklch(0.45 0.18 30)" }}
+                            title="Envoyer par email"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            Email
+                          </button>
+                          <button
                             onClick={() => { if (confirm("Supprimer ce document ?")) deleteMutation.mutate({ id: facture.id }); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
                             style={{ color: "var(--color-danger)" }}
@@ -573,6 +588,77 @@ export default function Facturation() {
           title={previewTitle}
           onClose={() => setPreviewUrl(null)}
         />
+      )}
+
+      {/* Dialog envoi email */}
+      {emailDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => !sendingEmail && setEmailDialog(null)} />
+          <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-md z-10 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-foreground">Envoyer par email</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {emailDialog.facture.type === "devis" ? "Devis" : "Facture"} {emailDialog.facture.numero} — {emailDialog.facture.nomClient}
+                </p>
+              </div>
+              <button onClick={() => !sendingEmail && setEmailDialog(null)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted">
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Email destinataire *</label>
+                <input
+                  type="email"
+                  value={emailDialog.email}
+                  onChange={e => setEmailDialog(d => d ? { ...d, email: e.target.value } : null)}
+                  placeholder="email@exemple.fr"
+                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none focus:ring-2"
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Message personnalisé (optionnel)</label>
+                <textarea
+                  value={emailDialog.message}
+                  onChange={e => setEmailDialog(d => d ? { ...d, message: e.target.value } : null)}
+                  placeholder="Laisser vide pour utiliser le message par défaut"
+                  rows={4}
+                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none focus:ring-2 resize-none"
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 pt-1">
+              <button
+                onClick={() => setEmailDialog(null)}
+                disabled={sendingEmail}
+                className="flex-1 py-2.5 text-sm font-semibold rounded-xl border transition-colors"
+                style={{ borderColor: "var(--border)" }}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => {
+                  if (!emailDialog.email.trim()) { toast.error("Email requis"); return; }
+                  setSendingEmail(true);
+                  envoyerEmailMutation.mutate({
+                    id: emailDialog.facture.id,
+                    emailDestinataire: emailDialog.email.trim(),
+                    messagePersonnalise: emailDialog.message.trim() || undefined,
+                  });
+                }}
+                disabled={sendingEmail}
+                className="flex-1 py-2.5 text-sm font-semibold rounded-xl text-white transition-colors flex items-center justify-center gap-2"
+                style={{ backgroundColor: "var(--brand-navy)" }}
+              >
+                {sendingEmail ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                {sendingEmail ? "Envoi..." : "Envoyer"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

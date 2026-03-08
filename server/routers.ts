@@ -1156,6 +1156,53 @@ export const appRouter = router({
         await updateFacturePdfUrl(input.id, url);
         return { url };
       }),
+
+    envoyerParEmail: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        emailDestinataire: z.string().email(),
+        messagePersonnalise: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const facture = await getFactureById(input.id);
+        if (!facture) throw new Error("Facture/devis introuvable");
+        const organisme = await getOrganismeSettings();
+        // Générer le PDF
+        const pdfBuffer = await generateFacturePdf(facture, organisme);
+        const docLabel = facture.type === "devis" ? "Devis" : "Facture";
+        const nomOrganisme = organisme?.nom ?? "Institut Taxi";
+        const messageDefaut = facture.type === "devis"
+          ? `Bonjour,\n\nVeuillez trouver ci-joint votre devis ${facture.numero} d'un montant de ${facture.totalTTC} €.\n\nCe devis est valable 30 jours. N'hésitez pas à nous contacter pour toute question.\n\nCordialement,\n${nomOrganisme}`
+          : `Bonjour,\n\nVeuillez trouver ci-joint votre facture ${facture.numero} d'un montant de ${facture.totalTTC} €.\n\nCordialement,\n${nomOrganisme}`;
+        const messageHtml = (input.messagePersonnalise ?? messageDefaut)
+          .replace(/\n/g, "<br>");
+        await sendEmail({
+          to: input.emailDestinataire,
+          subject: `${docLabel} ${facture.numero} – ${nomOrganisme}`,
+          html: `
+            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+              <div style="background:#1e3a5f;padding:20px;border-radius:8px 8px 0 0;">
+                <h2 style="color:#fff;margin:0;">${nomOrganisme}</h2>
+                <p style="color:#d4af37;margin:4px 0 0;">${docLabel} N° ${facture.numero}</p>
+              </div>
+              <div style="padding:24px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 8px 8px;">
+                <p style="color:#374151;line-height:1.6;">${messageHtml}</p>
+                <div style="background:#f3f4f6;padding:16px;border-radius:6px;margin:20px 0;">
+                  <p style="margin:0;color:#6b7280;font-size:14px;">Montant total : <strong style="color:#1e3a5f;font-size:18px;">${facture.totalTTC} €</strong></p>
+                  <p style="margin:4px 0 0;color:#6b7280;font-size:13px;">Date d'émission : ${facture.dateEmission}</p>
+                  ${facture.dateEcheance ? `<p style="margin:4px 0 0;color:#6b7280;font-size:13px;">Date d'échéance : ${facture.dateEcheance}</p>` : ""}
+                </div>
+                <p style="color:#9ca3af;font-size:12px;margin-top:24px;">Le document PDF est joint à cet email.</p>
+              </div>
+            </div>`,
+          attachments: [{
+            filename: `${docLabel.toLowerCase()}-${facture.numero}.pdf`,
+            content: pdfBuffer,
+            contentType: "application/pdf",
+          }],
+        });
+        return { success: true };
+      }),
   }),
 
   organisme: router({
