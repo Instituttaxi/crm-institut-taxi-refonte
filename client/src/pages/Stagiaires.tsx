@@ -337,7 +337,7 @@ export default function Stagiaires() {
             <table className="w-full">
               <thead>
                 <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                  {["Stagiaire", "Contact", "Financement", "CMA", "Paiement", "Inscrit le", ""].map(h => (
+                  {["Stagiaire", "Contact", "Formule", "Financement", "CMA", "Paiement", "Inscrit le", ""].map(h => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -371,6 +371,15 @@ export default function Stagiaires() {
                       <td className="px-4 py-3">
                         <div className="text-sm text-foreground">{s.phone}</div>
                         <div className="text-xs text-muted-foreground truncate max-w-32">{s.email || "—"}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        {(s as any).formule ? (
+                          <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: "oklch(0.93 0.03 250)", color: "oklch(0.35 0.12 250)" }}>
+                            {(s as any).formule}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"

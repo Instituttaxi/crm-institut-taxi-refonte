@@ -250,12 +250,16 @@ export async function generateConventionFormation(
 
     // Article 2 - Durée
     y = drawSectionTitle(doc, y, "ARTICLE 2 — DURÉE ET DATES");
-    y = drawInfoBox(doc, y, [
+    const { duree: convDuree, formuleNom: convFormule } = resolveDureeFormation(stagiaire, session.dureeHeures);
+    const convRows: { label: string; value: string }[] = [
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
       { label: "Lieu", value: session.lieu || "—" },
       { label: "Modalités", value: "Formation en présentiel" },
-    ]);
+    ];
+    if (convDuree) convRows.unshift({ label: "Durée totale", value: `${convDuree} heures` });
+    if (convFormule) convRows.splice(convDuree ? 1 : 0, 0, { label: "Formule", value: convFormule });
+    y = drawInfoBox(doc, y, convRows);
 
     // Article 3 - Moyens
     y = drawSectionTitle(doc, y, "ARTICLE 3 — MOYENS PÉDAGOGIQUES ET TECHNIQUES");
@@ -500,6 +504,7 @@ export async function generateConvocation(
       { label: "Type", value: session.typeFormation },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+      { label: "Durée totale", value: (() => { const { duree } = resolveDureeFormation(stagiaire, session.dureeHeures); return duree ? `${duree} heures` : "—"; })() },
       { label: "Lieu", value: session.lieu || "À confirmer" },
       { label: "Formateur", value: session.formateur || "À confirmer" },
     ]);
@@ -666,10 +671,12 @@ export async function generateLivretAccueil(
     y += 35;
 
     y = drawSectionTitle(doc, y, "VOTRE FORMATION");
+    const attDuree = session.dureeHeures || null;
     y = drawInfoBox(doc, y, [
       { label: "Formation", value: session.titre },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+      ...(attDuree ? [{ label: "Durée totale", value: `${attDuree} heures` }] : []),
       { label: "Lieu", value: session.lieu || "—" },
     ]);
 

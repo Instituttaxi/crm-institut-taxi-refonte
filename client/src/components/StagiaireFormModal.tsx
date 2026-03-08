@@ -76,6 +76,8 @@ export default function StagiaireFormModal({
     codePostal: "",
     ville: "",
     formation: "",
+    formule: "",
+    dureePersonnalisee: "",
     financement: "—",
     statutCMA: "Non initié",
     numeroCMA: "",
@@ -146,6 +148,8 @@ export default function StagiaireFormModal({
         codePostal: form.codePostal.trim() || undefined,
         ville: form.ville.trim() || undefined,
         formation: form.formation || undefined,
+        formule: form.formule || undefined,
+        dureePersonnalisee: form.dureePersonnalisee ? parseInt(form.dureePersonnalisee, 10) : undefined,
         financement: form.financement,
         montantTotal,
         statutCMA: form.statutCMA,
@@ -176,7 +180,7 @@ export default function StagiaireFormModal({
       toast.success(`✓ Stagiaire ${fullName} ajouté avec succès !`);
 
       // Reset
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", formule: "", dureePersonnalisee: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
       setSelectedTypeSession("");
       setSelectedSessionId("");
       setSelectedCreneau("");
@@ -466,6 +470,36 @@ export default function StagiaireFormModal({
                 <option value="">Non définie</option>
                 {formations.map(f => <option key={f} value={f}>{f}</option>)}
               </select>
+
+              {/* Formule */}
+              <div className="mt-3">
+                <label className="block text-xs font-medium text-foreground mb-1">Formule</label>
+                <select
+                  value={form.formule}
+                  onChange={e => set("formule", e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <option value="">Non définie</option>
+                  {["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Durée personnalisée */}
+              <div className="mt-3">
+                <label className="block text-xs font-medium text-foreground mb-1">Durée personnalisée (heures) <span className="text-muted-foreground">(optionnel)</span></label>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.dureePersonnalisee}
+                  onChange={e => set("dureePersonnalisee", e.target.value)}
+                  placeholder="Ex: 45"
+                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                  style={{ borderColor: "var(--border)" }}
+                />
+              </div>
             </section>
 
             {/* ── Financement ── */}

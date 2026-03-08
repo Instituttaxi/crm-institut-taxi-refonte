@@ -81,6 +81,8 @@ const stagiaireCreateSchema = z.object({
   codePostal: z.string().optional(),
   ville: z.string().optional(),
   formation: z.string().optional(),
+  formule: z.string().optional(),
+  dureePersonnalisee: z.number().int().positive().optional(),
   financement: z.string().default("—"),
   montantTotal: z.number().min(0).default(0),
   statutCMA: z.string().default("Non initié"),

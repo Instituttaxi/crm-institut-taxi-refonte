@@ -74,6 +74,9 @@ export const stagiaires = mysqlTable("stagiaires", {
   dateValidationCMA: varchar("dateValidationCMA", { length: 32 }),
   // Examen théorique
   statutExamenTheorique: mysqlEnum("statutExamenTheorique", ["en_attente", "reussi", "echoue"]).default("en_attente").notNull(),
+  // Formule et durée personnalisée
+  formule: varchar("formule", { length: 64 }),
+  dureePersonnalisee: int("dureePersonnalisee"),
   // Divers
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
