@@ -143,7 +143,8 @@ export async function generateBulletinInscription(
 
     y = drawSectionTitle(doc, y, "FORMATION CHOISIE");
     y = drawInfoBox(doc, y, [
-      { label: "Intitulé", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || "—" },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type de formation", value: session.typeFormation },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
@@ -204,7 +205,8 @@ export async function generateConventionFormation(
       .text(`La présente convention a pour objet la réalisation de l'action de formation suivante, conformément aux dispositions de l'article L.6353-1 du Code du travail :`, 50, y, { width: 495, lineBreak: false });
     y += 30;
     y = drawInfoBox(doc, y, [
-      { label: "Intitulé", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || "—" },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type", value: session.typeFormation },
       { label: "Objectifs", value: "Acquisition des compétences nécessaires à l'exercice de la profession" },
       { label: "Contenu", value: "Programme conforme à la réglementation en vigueur" },
@@ -300,7 +302,8 @@ export async function generateContratFormation(
     // Objet
     y = drawSectionTitle(doc, y, "OBJET DU CONTRAT");
     y = drawInfoBox(doc, y, [
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || "—" },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type", value: session.typeFormation },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Lieu", value: session.lieu || "—" },
@@ -366,7 +369,8 @@ export async function generateConvocation(
     y += 20;
 
     y = drawInfoBox(doc, y, [
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || "—" },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type", value: session.typeFormation },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
@@ -479,7 +483,8 @@ export async function generateProgrammeFormation(
 
     let y = 125;
     y = drawInfoBox(doc, y, [
-      { label: "Intitulé", value: session.titre },
+      { label: "Formation", value: "—" },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type", value: session.typeFormation },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Durée", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
@@ -587,7 +592,7 @@ export async function generateEvaluationIntermediaire(
     let y = 125;
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || session.titre },
       { label: "Date de l'évaluation", value: today() },
     ]);
 
@@ -673,7 +678,8 @@ export async function generateAttestationAssiduite(
 
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || "—" },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type", value: session.typeFormation },
       { label: "Période", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
@@ -728,7 +734,7 @@ export async function generateAttestationFinFormation(
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
       { label: "Né(e) le", value: "_______________" },
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || session.titre },
       { label: "Nature de l'action", value: `Action de formation (Art. L.6313-1 du Code du travail)` },
       { label: "Type", value: session.typeFormation },
       { label: "Période", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
@@ -783,7 +789,7 @@ export async function generateAttestationCompetences(
 
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || session.titre },
       { label: "Période", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
     ]);
 
@@ -855,7 +861,7 @@ export async function generateCertificatRealisation(
 
     y = drawSectionTitle(doc, y, "ACTION DE FORMATION");
     y = drawInfoBox(doc, y, [
-      { label: "Intitulé", value: session.titre },
+      { label: "Intitulé", value: stagiaire.formation || session.titre },
       { label: "Nature de l'action", value: "Action de formation (Art. L.6313-1)" },
       { label: "Type", value: session.typeFormation },
       { label: "Modalité", value: "Présentiel" },
@@ -897,7 +903,7 @@ export async function generateQuestionnaireSatisfaction(
     let y = 125;
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
-      { label: "Formation", value: session.titre },
+      { label: "Formation", value: stagiaire.formation || session.titre },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
     ]);
 
@@ -976,6 +982,7 @@ export async function generateBilanPedagogique(
     y = drawSectionTitle(doc, y, "INFORMATIONS GÉNÉRALES");
     y = drawInfoBox(doc, y, [
       { label: "Formation", value: session.titre },
+      { label: "Intitulé de la session", value: session.titre },
       { label: "Type", value: session.typeFormation },
       { label: "Période", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Lieu", value: session.lieu || "—" },
