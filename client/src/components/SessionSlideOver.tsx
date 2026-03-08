@@ -926,7 +926,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     {/* Payé + statut paiement */}
                                     <td className="px-3 py-2 whitespace-nowrap">
                                       <div className="flex flex-col gap-0.5">
-                                        <span className="text-xs font-semibold text-foreground">{montantPaye.toFixed(0)} €</span>
+                                        <span className="text-xs font-semibold text-foreground">
+                                          {montantPaye.toFixed(0)} €{montantTotal > 0 ? ` / ${montantTotal.toFixed(0)} €` : ""}
+                                        </span>
+                                        {montantTotal > 0 && (
+                                          <div className="h-1 w-16 rounded-full bg-muted overflow-hidden">
+                                            <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.round((montantPaye / montantTotal) * 100))}%`, backgroundColor: montantPaye >= montantTotal ? "var(--color-success)" : "var(--brand-gold)" }} />
+                                          </div>
+                                        )}
                                         <span className="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold" style={{ backgroundColor: paiCfg.bg, color: paiCfg.color }}>{statutPaiement}</span>
                                       </div>
                                     </td>

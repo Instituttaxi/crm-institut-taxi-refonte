@@ -94,6 +94,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [paiements, setPaiements] = useState<{ id?: number; date: string; montant: number; mode: string; ref: string }[]>(stagiaire?.paiements || []);
   const [situationPdfUrl, setSituationPdfUrl] = useState<string | null>(null);
   const [situationLoading, setSituationLoading] = useState<number | null>(null);
+  const [prixFormation, setPrixFormation] = useState<number>(stagiaire?.montantTotal ?? 0);
+  const [prixFormationInput, setPrixFormationInput] = useState<string>(String(stagiaire?.montantTotal ?? 0));
 
   // ── RDV Stagiaires
   const { data: rdvList, refetch: refetchRdv } = trpc.stagiaires.listRdv.useQuery(
@@ -123,6 +125,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     setCustomFields(stagiaire.customFields || []);
     // Resync paiements depuis les données fraîches du serveur (après addPaiement ou invalidation)
     setPaiements(stagiaire.paiements || []);
+    setPrixFormation(stagiaire.montantTotal ?? 0);
+    setPrixFormationInput(String(stagiaire.montantTotal ?? 0));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stagiaire?.id, stagiaire?.paiements]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
@@ -190,6 +194,10 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     });
   }
 
+  const updateMontantTotalMutation = trpc.stagiaires.updateMontantTotal.useMutation({
+    onSuccess: () => toast.success("Prix mis à jour"),
+    onError: () => toast.error("Erreur lors de la mise à jour du prix"),
+  });
   const updatePaiementMutation = trpc.stagiaires.updatePaiement.useMutation({
     onSuccess: () => {
       utils.stagiaires.getPaiements.invalidate({ stagiaireId: stagiaire?.id ?? 0 });
@@ -235,9 +243,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     onError: () => toast.error("Erreur lors de l'inscription"),
   });
 
-  if (!stagiaire) return null;
-
-  const montantTotal = stagiaire.montantTotal ?? 0;
+   if (!stagiaire) return null;
+  const montantTotal = prixFormation;
   const montantPaye = paiements.reduce((sum, p) => sum + p.montant, 0);
   const montantReste = montantTotal > 0 ? Math.max(0, montantTotal - montantPaye) : 0;
   const progressionPct = montantTotal > 0 ? Math.min(100, Math.round((montantPaye / montantTotal) * 100)) : 0;
@@ -517,6 +524,34 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         {/* ── FINANCEMENT ── */}
         {activeTab === "financement" && (
           <>
+            {/* Prix de la formation */}
+            <div className="bg-muted/40 rounded-xl px-4 py-3">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Prix de la formation</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  step="10"
+                  value={prixFormationInput}
+                  onChange={e => setPrixFormationInput(e.target.value)}
+                  onBlur={() => {
+                    const val = Math.max(0, Number(prixFormationInput) || 0);
+                    setPrixFormation(val);
+                    setPrixFormationInput(String(val));
+                    updateMontantTotalMutation.mutate({ id: stagiaire.id, montantTotal: val });
+                  }}
+                  placeholder="0"
+                  className="flex-1 px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none font-semibold"
+                  style={{ borderColor: "var(--border)" }}
+                />
+                <span className="text-sm text-muted-foreground font-medium">€</span>
+              </div>
+              {prixFormation === 0 && (
+                <p className="text-[11px] text-amber-600 mt-1.5">Saisissez le prix pour calculer la progression</p>
+              )}
+            </div>
             {/* Statut paiement calculé */}
             <div className="flex items-center justify-between bg-muted/40 rounded-xl px-4 py-3">
               <span className="text-xs text-muted-foreground font-medium">Statut paiement</span>
