@@ -94,6 +94,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [paiements, setPaiements] = useState<{ id?: number; date: string; montant: number; mode: string; ref: string }[]>(stagiaire?.paiements || []);
   const [situationPdfUrl, setSituationPdfUrl] = useState<string | null>(null);
   const [situationLoading, setSituationLoading] = useState<number | null>(null);
+  const [editingPaiementId, setEditingPaiementId] = useState<number | null>(null);
+  const [editingPaiementData, setEditingPaiementData] = useState<{ montant: string; date: string; mode: string; ref: string }>({ montant: "", date: "", mode: "Virement", ref: "" });
   const [prixFormation, setPrixFormation] = useState<number>(stagiaire?.montantTotal ?? 0);
   const [prixFormationInput, setPrixFormationInput] = useState<string>(String(stagiaire?.montantTotal ?? 0));
 
@@ -605,62 +607,118 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 {paiements.map((p, i) => {
                   const sessionId = sessionsDuStagiaire?.[0]?.session?.id;
                   const isLoading = situationLoading === (p.id ?? i);
+                  const isEditing = editingPaiementId === (p.id ?? i);
                   return (
-                    <div key={p.id ?? i} className="flex items-center justify-between bg-card rounded-lg px-3 py-2 gap-2">
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold text-foreground">{p.montant.toLocaleString("fr-FR")} €</div>
-                        <div className="text-xs text-muted-foreground">{p.date} · {p.mode} · {p.ref || "—"}</div>
-                      </div>
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        {sessionId && (
-                          <>
+                    <div key={p.id ?? i} className="bg-card rounded-lg px-3 py-2 gap-2">
+                      {isEditing ? (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="text-[10px] text-muted-foreground">Montant (€)</label>
+                              <input type="number" min="0" step="1" value={editingPaiementData.montant} onChange={e => setEditingPaiementData(d => ({ ...d, montant: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none font-semibold" style={{ borderColor: "var(--border)" }} />
+                            </div>
+                            <div>
+                              <label className="text-[10px] text-muted-foreground">Date</label>
+                              <input type="date" value={editingPaiementData.date} onChange={e => setEditingPaiementData(d => ({ ...d, date: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="text-[10px] text-muted-foreground">Mode</label>
+                              <select value={editingPaiementData.mode} onChange={e => setEditingPaiementData(d => ({ ...d, mode: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+                                {["Virement", "Chèque", "Espèces", "CB", "CPF", "Pôle Emploi"].map(m => <option key={m}>{m}</option>)}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="text-[10px] text-muted-foreground">Référence</label>
+                              <input type="text" placeholder="Référence" value={editingPaiementData.ref} onChange={e => setEditingPaiementData(d => ({ ...d, ref: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                            </div>
+                          </div>
+                          <div className="flex gap-2 pt-1">
                             <button
-                              title="Prévisualiser la situation financière"
-                              disabled={isLoading}
-                              onClick={async () => {
-                                setSituationLoading(p.id ?? i);
-                                try {
-                                  const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
-                                  setSituationPdfUrl(res.url);
-                                } finally { setSituationLoading(null); }
+                              onClick={() => {
+                                if (!p.id) return;
+                                const montant = Number(editingPaiementData.montant);
+                                if (!montant || !editingPaiementData.date) { toast.error("Montant et date requis"); return; }
+                                if (!confirm(`Modifier ce paiement : ${p.montant.toLocaleString("fr-FR")} € → ${montant.toLocaleString("fr-FR")} € ?`)) return;
+                                updatePaiementMutation.mutate({ id: p.id, montant, date: editingPaiementData.date, mode: editingPaiementData.mode, ref: editingPaiementData.ref });
+                                setEditingPaiementId(null);
                               }}
-                              className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-                              style={{ color: "var(--brand-navy)" }}
+                              className="flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-1"
+                              style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
                             >
-                              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
+                              <Check className="w-3 h-3" /> Confirmer
                             </button>
-                            <a
-                              title="Télécharger la situation financière"
-                              href="#"
-                              onClick={async (e) => {
-                                e.preventDefault();
-                                setSituationLoading(p.id ?? i);
-                                try {
-                                  const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
-                                  const a = document.createElement("a"); a.href = res.url; a.download = `situation_financiere.pdf`; a.click();
-                                } finally { setSituationLoading(null); }
-                              }}
-                              className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-                              style={{ color: "oklch(0.40 0.15 145)" }}
+                            <button
+                              onClick={() => setEditingPaiementId(null)}
+                              className="flex-1 py-1.5 text-xs font-semibold rounded-lg border"
+                              style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
                             >
-                              <Download className="w-3.5 h-3.5" />
-                            </a>
-                          </>
-                        )}
-                        {p.id && (
-                          <button
-                            title="Supprimer ce paiement"
-                            onClick={() => {
-                              if (!confirm(`Supprimer le paiement de ${p.montant.toLocaleString("fr-FR")} € du ${p.date} ?`)) return;
-                              deletePaiementMutation.mutate({ id: p.id! });
-                            }}
-                            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-                            style={{ color: "var(--color-danger)" }}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+                              Annuler
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-semibold text-foreground">{p.montant.toLocaleString("fr-FR")} €</div>
+                            <div className="text-xs text-muted-foreground">{p.date} · {p.mode} · {p.ref || "—"}</div>
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {sessionId && (
+                              <>
+                                <button title="Prévisualiser la situation financière" disabled={isLoading}
+                                  onClick={async () => {
+                                    setSituationLoading(p.id ?? i);
+                                    try {
+                                      const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
+                                      setSituationPdfUrl(res.url);
+                                    } finally { setSituationLoading(null); }
+                                  }}
+                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "var(--brand-navy)" }}
+                                >
+                                  {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
+                                </button>
+                                <a title="Télécharger la situation financière" href="#"
+                                  onClick={async (e) => {
+                                    e.preventDefault();
+                                    setSituationLoading(p.id ?? i);
+                                    try {
+                                      const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
+                                      const a = document.createElement("a"); a.href = res.url; a.download = "situation_financiere.pdf"; a.click();
+                                    } finally { setSituationLoading(null); }
+                                  }}
+                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "oklch(0.40 0.15 145)" }}
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                </a>
+                              </>
+                            )}
+                            {p.id && (
+                              <>
+                                <button title="Modifier ce paiement"
+                                  onClick={() => {
+                                    setEditingPaiementId(p.id ?? i);
+                                    setEditingPaiementData({ montant: String(p.montant), date: p.date, mode: p.mode, ref: p.ref || "" });
+                                  }}
+                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "var(--brand-gold)" }}
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button title="Supprimer ce paiement"
+                                  onClick={() => {
+                                    if (!confirm(`Supprimer le paiement de ${p.montant.toLocaleString("fr-FR")} € du ${p.date} ?`)) return;
+                                    deletePaiementMutation.mutate({ id: p.id! });
+                                  }}
+                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "var(--color-danger)" }}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
