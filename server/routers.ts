@@ -2336,6 +2336,8 @@ export const appRouter = router({
             financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
             dateInscription: (stagiaire as any).dateInscription || undefined,
+            dureePersonnalisee: (stagiaire as any).dureePersonnalisee ?? null,
+            formule: (stagiaire as any).formule ?? null,
           };
         }
 

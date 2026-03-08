@@ -61,6 +61,37 @@ export interface StagiaireData {
   financement: string | null;
   montantTotal: string | null;
   dateInscription?: string;
+  dureePersonnalisee?: number | null;
+  formule?: string | null;
+}
+
+// Durées standard par formule
+export const FORMULES_DUREES: Record<string, number> = {
+  "Initiale Jour": 90,
+  "Initiale Soir": 60,
+  "Initiale Week-end": 60,
+  "Passerelle": 30,
+  "Mobilité": 35,
+  "Formation Continue": 14,
+};
+
+export function resolveDureeFormation(
+  stagiaire: StagiaireData,
+  sessionDureeHeures?: number | null
+): { duree: number | null; formuleNom: string | null } {
+  // Priorité 1 : durée personnalisée du stagiaire
+  if (stagiaire.dureePersonnalisee && stagiaire.dureePersonnalisee > 0) {
+    return { duree: stagiaire.dureePersonnalisee, formuleNom: stagiaire.formule ?? null };
+  }
+  // Priorité 2 : durée de la formule
+  if (stagiaire.formule && FORMULES_DUREES[stagiaire.formule]) {
+    return { duree: FORMULES_DUREES[stagiaire.formule], formuleNom: stagiaire.formule };
+  }
+  // Priorité 3 : durée de la session
+  if (sessionDureeHeures && sessionDureeHeures > 0) {
+    return { duree: sessionDureeHeures, formuleNom: null };
+  }
+  return { duree: null, formuleNom: null };
 }
 
 export interface SessionData {
@@ -327,11 +358,15 @@ export async function generateContratFormation(
   // SECTION 3 — DURÉE ET ORGANISATION
   y = checkPageBreak(doc, y, 80);
   y = drawSectionTitle(doc, y, "SECTION 3 — DURÉE ET ORGANISATION");
-  y = drawInfoBox(doc, y, [
-    { label: "Durée totale", value: session.dureeHeures ? `${session.dureeHeures} heures` : "—" },
+  const { duree: dureeResolue, formuleNom } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  const dureeLabel = dureeResolue ? `${dureeResolue} heures` : "—";
+  const section3Rows: { label: string; value: string }[] = [
+    { label: "Durée totale", value: dureeLabel },
     { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
     { label: "Lieu", value: session.lieu || [org.adresse, org.codePostal, org.ville].filter(Boolean).join(", ") || "—" },
-  ], colors);
+  ];
+  if (formuleNom) section3Rows.splice(1, 0, { label: "Formule", value: formuleNom });
+  y = drawInfoBox(doc, y, section3Rows, colors);
 
   // SECTION 4 — DÉLAI D'ACCÈS
   y = checkPageBreak(doc, y, 60);
