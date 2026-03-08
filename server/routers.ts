@@ -1093,6 +1093,7 @@ export const appRouter = router({
         stagiaireId: z.number().optional(),
         nomClient: z.string().min(1),
         emailClient: z.string().optional(),
+        telephoneClient: z.string().optional(),
         adresseClient: z.string().optional(),
         lignes: z.array(z.object({
           description: z.string(),
@@ -1104,6 +1105,8 @@ export const appRouter = router({
         dateEmission: z.string(),
         dateEcheance: z.string().optional(),
         notes: z.string().optional(),
+        conditionsPaiement: z.string().optional(),
+        ajouterProspect: z.boolean().optional(),
       }))
       .mutation(async ({ input }) => {
         const numero = await getNextNumeroFacture(input.type);
@@ -1126,8 +1129,43 @@ export const appRouter = router({
           dateEmission: input.dateEmission,
           dateEcheance: input.dateEcheance ?? null,
           notes: input.notes ?? null,
+          conditionsPaiement: input.conditionsPaiement ?? null,
         });
-        return { id, numero };
+        // Création automatique de prospect si demandé (devis uniquement)
+        let prospectId: number | undefined;
+        if (input.ajouterProspect && input.type === "devis") {
+          const { getDb } = await import('./db');
+          const { prospects: prospectsTable } = await import('../drizzle/schema');
+          const { eq } = await import('drizzle-orm');
+          const db2 = await getDb();
+          let existingId: number | undefined;
+          if (input.emailClient && db2) {
+            const existing = await db2.select({ id: prospectsTable.id })
+              .from(prospectsTable)
+              .where(eq(prospectsTable.email, input.emailClient))
+              .limit(1);
+            if (existing.length > 0) existingId = existing[0]!.id;
+          }
+          if (!existingId) {
+            const parts = input.nomClient.trim().split(" ");
+            const prenom = parts.length > 1 ? parts[0] : undefined;
+            const nom = parts.length > 1 ? parts.slice(1).join(" ") : parts[0] ?? input.nomClient;
+            const newProspect = await createProspect({
+              nom,
+              prenom: prenom ?? null,
+              phone: input.telephoneClient ?? "—",
+              email: input.emailClient ?? null,
+              adresse: input.adresseClient ?? null,
+              source: "devis",
+              statut: "Nouveau",
+              priorite: "moyenne",
+            });
+            prospectId = newProspect.id;
+          } else {
+            prospectId = existingId;
+          }
+        }
+        return { id, numero, prospectId };
       }),
 
     updateStatut: protectedProcedure

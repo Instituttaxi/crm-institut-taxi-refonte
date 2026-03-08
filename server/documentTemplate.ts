@@ -303,9 +303,9 @@ export function drawDocumentFooter(
       .text(siretNda.join("  |  "), margin, footerY + 24, { width: contentWidth, align: "center", lineBreak: false });
   }
 
-  // Ligne 3 : Date de génération
+  // Ligne 3 : Site web
   doc.fillColor(colors.gold).fontSize(PDF_FONTS.tiny).font("Helvetica")
-    .text(`Généré le ${todayFr()}`, margin, footerY + 38, { width: contentWidth, align: "center", lineBreak: false });
+    .text("www.institut-taxi.fr", margin, footerY + 38, { width: contentWidth, align: "center", lineBreak: false });
 
   // Restaurer l'état graphique — le curseur PDFKit revient à sa position d'avant
   doc.restore();

@@ -53,6 +53,9 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
   const [dateEcheance, setDateEcheance] = useState("");
   const [remise, setRemise] = useState(0);
   const [notes, setNotes] = useState("");
+  const [conditionsPaiement, setConditionsPaiement] = useState("");
+  const [telephoneClient, setTelephoneClient] = useState("");
+  const [ajouterProspect, setAjouterProspect] = useState(false);
   const [lignes, setLignes] = useState<LigneFacture[]>([
     { description: "Formation Taxi/VTC", quantite: 1, prixUnitaire: 1350, tva: 0 },
   ]);
@@ -92,9 +95,15 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
     if (!nomClient.trim()) { toast.error("Le nom du client est requis"); return; }
     if (lignes.length === 0) { toast.error("Ajoutez au moins une ligne"); return; }
     createMutation.mutate({
-      type, stagiaireId, nomClient, emailClient: emailClient || undefined,
-      adresseClient: [adresseClient, codePostalClient, villeClient].filter(Boolean).join(", ") || undefined, lignes, remise,
-      dateEmission, dateEcheance: dateEcheance || undefined, notes: notes || undefined,
+      type, stagiaireId, nomClient,
+      emailClient: emailClient || undefined,
+      telephoneClient: telephoneClient || undefined,
+      adresseClient: [adresseClient, codePostalClient, villeClient].filter(Boolean).join(", ") || undefined,
+      lignes, remise,
+      dateEmission, dateEcheance: dateEcheance || undefined,
+      notes: notes || undefined,
+      conditionsPaiement: conditionsPaiement || undefined,
+      ajouterProspect: type === "devis" ? ajouterProspect : undefined,
     });
   };
 
@@ -156,6 +165,12 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
               <input
                 type="email" placeholder="Email" value={emailClient}
                 onChange={e => setEmailClient(e.target.value)}
+                className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                style={{ borderColor: "var(--border)" }}
+              />
+              <input
+                type="tel" placeholder="Téléphone" value={telephoneClient}
+                onChange={e => setTelephoneClient(e.target.value)}
                 className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                 style={{ borderColor: "var(--border)" }}
               />
@@ -278,14 +293,44 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
             </div>
           </div>
 
+          {/* Conditions de paiement */}
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">Conditions de paiement</label>
+            <input
+              type="text"
+              value={conditionsPaiement}
+              onChange={e => setConditionsPaiement(e.target.value)}
+              placeholder="Ex : Paiement comptant, Paiement à 30 jours..."
+              className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </div>
+
           {/* Notes */}
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">Notes</label>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
-              placeholder="Conditions de paiement, mentions légales..."
+              placeholder="Informations complémentaires..."
               className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none resize-none"
               style={{ borderColor: "var(--border)" }} />
           </div>
+
+          {/* Option prospect (devis uniquement) */}
+          {type === "devis" && (
+            <div className="flex items-center gap-3 p-3 rounded-xl border" style={{ borderColor: "var(--border)", backgroundColor: "oklch(0.97 0.02 240)" }}>
+              <input
+                type="checkbox"
+                id="ajouterProspect"
+                checked={ajouterProspect}
+                onChange={e => setAjouterProspect(e.target.checked)}
+                className="w-4 h-4 rounded cursor-pointer"
+                style={{ accentColor: "var(--brand-navy)" }}
+              />
+              <label htmlFor="ajouterProspect" className="text-sm font-medium cursor-pointer" style={{ color: "var(--brand-navy)" }}>
+                Ajouter ce contact dans les prospects
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

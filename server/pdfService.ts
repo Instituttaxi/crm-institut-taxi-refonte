@@ -148,62 +148,50 @@ export async function generateFacturePdf(
       .text(facture.dateEmission, 165, infoY, { lineBreak: false });
     if (facture.dateEcheance) {
       doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold")
-        .text("Date d'échéance :", 50, infoY + 13, { width: 110, lineBreak: false });
+        .text("Date d'\u00e9ch\u00e9ance :", 50, infoY + 13, { width: 110, lineBreak: false });
       doc.fillColor(colors.dark).fontSize(8).font("Helvetica")
         .text(facture.dateEcheance, 165, infoY + 13, { lineBreak: false });
     }
-    // Statut badge (droite)
-    const statutColors: Record<string, string> = {
-      Brouillon: "#6b7280",
-      Envoyé: "#2563eb",
-      Payé: "#16a34a",
-      Annulé: "#dc2626",
-    };
-    const statutColor = statutColors[facture.statut] || colors.gray;
-    doc.roundedRect(400, infoY - 2, 145, 20, 4).fill(statutColor);
-    doc.fillColor(colors.white).fontSize(9).font("Helvetica-Bold")
-      .text(facture.statut, 400, infoY + 4, { align: "center", width: 145, lineBreak: false });
+    // Statut badge (droite) — affich\u00e9 uniquement si diff\u00e9rent de Brouillon
+    if (facture.statut && facture.statut !== "Brouillon") {
+      const statutColors: Record<string, string> = {
+        Envoy\u00e9: "#2563eb",
+        Pay\u00e9: "#16a34a",
+        Annul\u00e9: "#dc2626",
+      };
+      const statutColor = statutColors[facture.statut] || colors.gray;
+      doc.roundedRect(400, infoY - 2, 145, 20, 4).fill(statutColor);
+      doc.fillColor(colors.white).fontSize(9).font("Helvetica-Bold")
+        .text(facture.statut, 400, infoY + 4, { align: "center", width: 145, lineBreak: false });
+    }
 
     // ── Client ───────────────────────────────────────────────────────────────
     const clientY = 150;
     const clientBoxH = facture.adresseClient ? 90 : 76;
-    doc.rect(50, clientY, 240, clientBoxH).fill(colors.light);
-    doc.rect(50, clientY, 240, clientBoxH).stroke(colors.border);
-    doc.rect(50, clientY, 4, clientBoxH).fill(colors.navy); // barre latérale
+    doc.rect(50, clientY, 495, clientBoxH).fill(colors.light);
+    doc.rect(50, clientY, 495, clientBoxH).stroke(colors.border);
+    doc.rect(50, clientY, 4, clientBoxH).fill(colors.navy); // barre lat\u00e9rale
     doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold")
       .text("DESTINATAIRE", 62, clientY + 8, { lineBreak: false });
     doc.fillColor(colors.dark).fontSize(10).font("Helvetica-Bold")
       .text(facture.nomClient, 62, clientY + 22, { lineBreak: false });
     doc.fillColor(colors.gray).fontSize(8).font("Helvetica");
     if (facture.emailClient) doc.text(facture.emailClient, 62, clientY + 38, { lineBreak: false });
-    if (facture.adresseClient) doc.text(facture.adresseClient, 62, clientY + 52, { width: 220, lineBreak: false });
-    // Bloc IBAN/BIC (droite)
-    if (organisme?.iban || organisme?.bic) {
-      doc.rect(310, clientY, 235, clientBoxH).fill(colors.lightBlue);
-      doc.rect(310, clientY, 235, clientBoxH).stroke(colors.border);
-      doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold")
-        .text("COORDONNÉES BANCAIRES", 320, clientY + 8, { lineBreak: false });
-      if (organisme.iban) {
-        doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold").text("IBAN :", 320, clientY + 22, { lineBreak: false });
-        doc.fillColor(colors.dark).fontSize(7).font("Helvetica").text(organisme.iban, 355, clientY + 22, { lineBreak: false });
-      }
-      if (organisme.bic) {
-        doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold").text("BIC :", 320, clientY + 36, { lineBreak: false });
-        doc.fillColor(colors.dark).fontSize(7).font("Helvetica").text(organisme.bic, 355, clientY + 36, { lineBreak: false });
-      }
-    }
+    if (facture.adresseClient) doc.text(facture.adresseClient, 62, clientY + 52, { width: 460, lineBreak: false });
 
     // ── Tableau des lignes ───────────────────────────────────────────────────
     const tableY = 242;
-    const colWidths = [240, 60, 80, 50, 65];
-    const colX = [50, 290, 350, 430, 480];
-    const headers = ["Description", "Qté", "Prix unitaire HT", "TVA", "Total HT"];
+    // Colonnes : Description | Qt\u00e9 | Prix HT | TVA | Total
+    const colWidths = [245, 45, 80, 50, 75];
+    const colX     = [50,  295, 340, 420, 470];
+    const headers  = ["Description", "Qt\u00e9", "Prix HT", "TVA", "Total"];
 
-    // En-tête tableau
+    // En-t\u00eate tableau
     doc.rect(50, tableY, 495, 20).fill(colors.navy);
     doc.fillColor(colors.white).fontSize(8).font("Helvetica-Bold");
     headers.forEach((h, i) => {
-      doc.text(h, colX[i]!, tableY + 5, { width: colWidths[i], align: i === 0 ? "left" : "right", lineBreak: false });
+      const align = i === 0 ? "left" : i === 1 ? "center" : "right";
+      doc.text(h, colX[i]!, tableY + 5, { width: colWidths[i], align, lineBreak: false });
     });
 
     // Lignes
@@ -214,11 +202,11 @@ export async function generateFacturePdf(
 
       const ligneHT = ligne.quantite * ligne.prixUnitaire;
       doc.fillColor(colors.dark).fontSize(8).font("Helvetica");
-      doc.text(ligne.description, colX[0]!, rowY + 5, { width: colWidths[0], align: "left", lineBreak: false });
-      doc.text(String(ligne.quantite), colX[1]!, rowY + 5, { width: colWidths[1], align: "right", lineBreak: false });
-      doc.text(`${ligne.prixUnitaire.toFixed(2)} €`, colX[2]!, rowY + 5, { width: colWidths[2], align: "right", lineBreak: false });
-      doc.text(`${ligne.tva}%`, colX[3]!, rowY + 5, { width: colWidths[3], align: "right", lineBreak: false });
-      doc.text(`${ligneHT.toFixed(2)} €`, colX[4]!, rowY + 5, { width: colWidths[4], align: "right", lineBreak: false });
+      doc.text(ligne.description, colX[0]!, rowY + 5, { width: colWidths[0], align: "left",   lineBreak: false });
+      doc.text(String(ligne.quantite), colX[1]!, rowY + 5, { width: colWidths[1], align: "center", lineBreak: false });
+      doc.text(`${ligne.prixUnitaire.toFixed(2)} \u20ac`, colX[2]!, rowY + 5, { width: colWidths[2], align: "right",  lineBreak: false });
+      doc.text(`${ligne.tva}%`, colX[3]!, rowY + 5, { width: colWidths[3], align: "right",  lineBreak: false });
+      doc.text(`${ligneHT.toFixed(2)} \u20ac`, colX[4]!, rowY + 5, { width: colWidths[4], align: "right",  lineBreak: false });
 
       rowY += 20;
     });
@@ -252,22 +240,52 @@ export async function generateFacturePdf(
     doc.fillColor(colors.gold).fontSize(12).font("Helvetica-Bold")
       .text(`${totalTTC.toFixed(2)} €`, totauxX + 120, totauxY + 2, { width: 75, align: "right", lineBreak: false });
 
-    // ── Mention TVA obligatoire ──────────────────────────────────────────────
-    const mentionTvaY = totauxY + 28;
-    doc.rect(50, mentionTvaY, 495, 1).fill(colors.border);
+    // ── Mention TVA + IBAN/BIC + Conditions de paiement ────────────────────
+    let infoBlockY = totauxY + 28;
+    doc.rect(50, infoBlockY, 495, 1).fill(colors.border);
+    infoBlockY += 6;
     doc.fillColor(colors.gray).fontSize(7).font("Helvetica-Oblique")
-      .text("TVA non applicable – article 261-4-4° du CGI. Organisme de formation exonéré de TVA.",
-        50, mentionTvaY + 6, { width: 495, lineBreak: false });
+      .text("TVA non applicable \u2013 article 261-4-4\u00b0 du CGI. Organisme de formation exon\u00e9r\u00e9 de TVA.",
+        50, infoBlockY, { width: 495, lineBreak: false });
+    infoBlockY += 14;
+
+    // Coordonn\u00e9es bancaires sous les totaux
+    if (organisme?.iban || organisme?.bic) {
+      doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold")
+        .text("COORDONN\u00c9ES BANCAIRES", 50, infoBlockY, { lineBreak: false });
+      infoBlockY += 11;
+      if (organisme.iban) {
+        doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold").text("IBAN :", 50, infoBlockY, { lineBreak: false });
+        doc.fillColor(colors.dark).fontSize(7).font("Helvetica").text(organisme.iban, 85, infoBlockY, { lineBreak: false });
+        infoBlockY += 11;
+      }
+      if (organisme.bic) {
+        doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold").text("BIC :", 50, infoBlockY, { lineBreak: false });
+        doc.fillColor(colors.dark).fontSize(7).font("Helvetica").text(organisme.bic, 85, infoBlockY, { lineBreak: false });
+        infoBlockY += 11;
+      }
+    }
+
+    // Conditions de paiement
+    const conditionsPaiement = (facture as any).conditionsPaiement as string | null | undefined;
+    if (conditionsPaiement) {
+      doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold")
+        .text("Conditions de paiement :", 50, infoBlockY, { lineBreak: false });
+      doc.fillColor(colors.dark).fontSize(7).font("Helvetica")
+        .text(conditionsPaiement, 175, infoBlockY, { lineBreak: false });
+      infoBlockY += 11;
+    }
 
     // ── Notes ────────────────────────────────────────────────────────────────
     if (facture.notes) {
-      const notesY = mentionTvaY + 22;
+      const notesY = infoBlockY + 6;
       doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text("Notes :", 50, notesY, { lineBreak: false });
       doc.fillColor(colors.gray).fontSize(8).font("Helvetica").text(facture.notes, 50, notesY + 13, { width: 495, lineBreak: false });
+      infoBlockY = notesY + 26;
     }
 
     // ── Cachet / Signature organisme ─────────────────────────────────────────
-    const cachetY = totauxY + (facture.notes ? 75 : 45);
+    const cachetY = infoBlockY + 10;
     if (cachetBuffer) {
       doc.fillColor(colors.navy).fontSize(7).font("Helvetica-Bold")
         .text("Cachet et signature de l'organisme", 50, cachetY, { lineBreak: false });

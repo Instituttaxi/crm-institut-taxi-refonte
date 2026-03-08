@@ -173,6 +173,7 @@ export const factures = mysqlTable("factures", {
   dateEmission: varchar("dateEmission", { length: 32 }).notNull(),
   dateEcheance: varchar("dateEcheance", { length: 32 }),
   notes: text("notes"),
+  conditionsPaiement: varchar("conditionsPaiement", { length: 256 }),
   pdfUrl: text("pdfUrl"),
   archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

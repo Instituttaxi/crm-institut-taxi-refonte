@@ -1,0 +1,1 @@
+ALTER TABLE `factures` ADD `conditionsPaiement` varchar(256);
