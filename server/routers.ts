@@ -561,10 +561,45 @@ export const appRouter = router({
         montant: z.number().min(0.01),
         mode: z.string(),
         ref: z.string().optional(),
+        sendRecu: z.boolean().optional().default(true),
       }))
       .mutation(async ({ input }) => {
-        const { montant, ...rest } = input;
-        return createPaiement({ ...rest, montant: String(montant) });
+        const { montant, sendRecu, ...rest } = input;
+        const paiement = await createPaiement({ ...rest, montant: String(montant) });
+        if (sendRecu !== false) {
+          try {
+            const [stagiaire, organisme, tousPaiements] = await Promise.all([
+              getStagiaireById(input.stagiaireId),
+              getOrganismeSettings(),
+              listPaiementsByStagiaire(input.stagiaireId),
+            ]);
+            if (stagiaire?.email) {
+              const orgNom = organisme?.nom ?? process.env.VITE_APP_TITLE ?? "Institut Taxi";
+              const montantTotal = Number(stagiaire.montantTotal ?? 0);
+              const totalPaye = tousPaiements.reduce((s, p) => s + Number(p.montant), 0);
+              const reste = montantTotal > 0 ? Math.max(0, montantTotal - totalPaye) : 0;
+              const dateFormatted = new Date(input.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+              const lignesPaiements = tousPaiements.map(p =>
+                `<tr><td style="padding:6px 12px;border-bottom:1px solid #f0f0f0">${new Date(p.date).toLocaleDateString("fr-FR")}</td><td style="padding:6px 12px;border-bottom:1px solid #f0f0f0">${Number(p.montant).toLocaleString("fr-FR")} \u20ac</td><td style="padding:6px 12px;border-bottom:1px solid #f0f0f0">${p.mode}</td><td style="padding:6px 12px;border-bottom:1px solid #f0f0f0">${p.ref ?? "\u2014"}</td></tr>`
+              ).join("");
+              const soldeLine = reste > 0
+                ? `<div style="display:flex;justify-content:space-between;margin-top:6px"><span style="font-size:14px;color:#e53e3e">Reste \u00e0 payer</span><strong style="color:#e53e3e">${reste.toLocaleString("fr-FR")} \u20ac</strong></div>`
+                : `<div style="color:#38a169;font-weight:bold;margin-top:8px">\u2713 Formation enti\u00e8rement r\u00e9gl\u00e9e</div>`;
+              const totalBlock = montantTotal > 0
+                ? `<table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#f5f5f5"><th style="padding:8px 12px;text-align:left;font-size:12px;color:#888">Date</th><th style="padding:8px 12px;text-align:left;font-size:12px;color:#888">Montant</th><th style="padding:8px 12px;text-align:left;font-size:12px;color:#888">Mode</th><th style="padding:8px 12px;text-align:left;font-size:12px;color:#888">R\u00e9f\u00e9rence</th></tr></thead><tbody>${lignesPaiements}</tbody></table><div style="border-top:2px solid #1a2744;padding-top:12px;display:flex;justify-content:space-between"><span style="font-size:14px;color:#333">Total pay\u00e9</span><strong style="color:#1a2744">${totalPaye.toLocaleString("fr-FR")} \u20ac / ${montantTotal.toLocaleString("fr-FR")} \u20ac</strong></div>${soldeLine}`
+                : "";
+              const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;background:#f9f9f9;margin:0;padding:0"><div style="max-width:600px;margin:32px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08)"><div style="background:#1a2744;padding:28px 32px"><h1 style="color:#fff;margin:0;font-size:22px">${orgNom}</h1><p style="color:#c9a227;margin:6px 0 0;font-size:13px">Re\u00e7u de paiement</p></div><div style="padding:28px 32px"><p style="color:#333;font-size:15px">Bonjour <strong>${stagiaire.prenom ?? ""} ${stagiaire.nom}</strong>,</p><p style="color:#555;font-size:14px">Nous avons bien enregistr\u00e9 votre paiement du <strong>${dateFormatted}</strong>.</p><div style="background:#f0f4ff;border-radius:8px;padding:16px 20px;margin:20px 0"><div style="font-size:28px;font-weight:bold;color:#1a2744">${Number(montant).toLocaleString("fr-FR")} \u20ac</div><div style="color:#666;font-size:13px;margin-top:4px">Mode : ${input.mode}${input.ref ? " \u00b7 R\u00e9f. " + input.ref : ""}</div></div>${totalBlock}<p style="color:#888;font-size:12px;margin-top:28px">Ce re\u00e7u est g\u00e9n\u00e9r\u00e9 automatiquement par ${orgNom}.<br>Pour toute question : ${organisme?.email ?? ""}.</p></div></div></body></html>`;
+              await sendEmail({
+                to: stagiaire.email,
+                subject: `Re\u00e7u de paiement \u2014 ${Number(montant).toLocaleString("fr-FR")} \u20ac \u2014 ${orgNom}`,
+                html,
+              });
+            }
+          } catch (e) {
+            console.error("[addPaiement] Erreur envoi re\u00e7u email:", e);
+          }
+        }
+        return paiement;
       }),
 
     getPaiements: protectedProcedure
