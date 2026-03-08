@@ -20,6 +20,8 @@ import {
   todayFr,
   OrganismeTemplate,
   createPdfDocument,
+  PDF_LAYOUT,
+  checkPageBreak,
 } from "./documentTemplate";
 
 
@@ -110,8 +112,8 @@ function drawSectionTitle(doc: PDFKit.PDFDocument, y: number, title: string): nu
 }
 
 // drawInfoBox délègue au template universel
-function drawInfoBox(doc: PDFKit.PDFDocument, y: number, lines: { label: string; value: string }[]): number {
-  return drawInfoBoxTemplate(doc, y, lines);
+function drawInfoBox(doc: PDFKit.PDFDocument, y: number, lines: { label: string; value: string }[], colors?: any): number {
+  return drawInfoBoxTemplate(doc, y, lines, colors);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -277,62 +279,143 @@ export async function generateContratFormation(
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  const { margin, contentWidth, blockGap } = PDF_LAYOUT;
 
-    const { doc, getBuffer } = createPdfDocument();
+  // En-tête
+  drawHeader(doc, org, "CONTRAT DE\nFORMATION PROFESSIONNELLE", logoBuffer);
+  let y = PDF_LAYOUT.contentStartY;
 
-    const colors = buildPdfColors(org as OrganismeTemplate);
+  // Sous-titre
+  doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
+    .text(`Préparation à l'examen : ${stagiaire.formation || session.titre}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
+  y += 18;
+  doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+    .text("(Articles L.6353-3 à L.6353-7 du Code du travail — Financement personnel)", margin, y, { width: contentWidth, align: "center", lineBreak: false });
+  y += 16;
 
-    drawHeader(doc, org, "CONTRAT DE\nFORMATION", logoBuffer);
+  // SECTION 1 — IDENTIFICATION DU STAGIAIRE
+  y = drawSectionTitle(doc, y, "SECTION 1 — IDENTIFICATION DU STAGIAIRE");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: fullName(stagiaire) },
+    { label: "Téléphone", value: stagiaire.phone || "—" },
+    { label: "Email", value: stagiaire.email || "—" },
+    { label: "Adresse", value: stagiaire.ville || "—" },
+    { label: "Mode de financement", value: stagiaire.financement || "—" },
+  ], colors);
 
-    let y = 125;
-    doc.fillColor(colors.navy).fontSize(8).font("Helvetica")
-      .text("(Article L.6353-3 à L.6353-7 du Code du travail — Financement personnel)", 50, y);
-    y += 20;
-
-    // Entre les soussignés
-    y = drawSectionTitle(doc, y, "ENTRE LES SOUSSIGNÉS");
-    y = drawInfoBox(doc, y, [
-      { label: "L'organisme", value: `${org.nom}, SIRET ${org.siret}, NDA ${org.nda}` },
-      { label: "Adresse", value: [org.adresse, org.codePostal, org.ville].filter(Boolean).join(", ") },
-      { label: "Et le stagiaire", value: fullName(stagiaire) },
-      { label: "Téléphone", value: stagiaire.phone },
-      { label: "Email", value: stagiaire.email || "—" },
-    ]);
-
-    // Objet
-    y = drawSectionTitle(doc, y, "OBJET DU CONTRAT");
-    y = drawInfoBox(doc, y, [
-      { label: "Formation", value: stagiaire.formation || "—" },
-      { label: "Intitulé de la session", value: session.titre },
-      { label: "Type", value: session.typeFormation },
-      { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
-      { label: "Lieu", value: session.lieu || "—" },
-    ]);
-
-    // Prix
-    y = drawSectionTitle(doc, y, "CONDITIONS FINANCIÈRES");
-    y = drawInfoBox(doc, y, [
-      { label: "Montant total TTC", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} €` : "Selon devis" },
-      { label: "Modalités de paiement", value: "Selon échéancier convenu" },
-    ]);
-
-    // Rétractation
-    y = drawSectionTitle(doc, y, "DROIT DE RÉTRACTATION");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Le stagiaire dispose d'un délai de rétractation de 10 jours à compter de la signature du présent contrat. Aucune somme ne peut être exigée avant l'expiration de ce délai.", 50, y, { width: 495, lineBreak: false });
-    y += 40;
-
-    // Bloc signatures
-    drawSignatureBlock(doc, y,
-      { title: "Le stagiaire", name: fullName(stagiaire), mention: "(« Lu et approuvé »)" },
-      { title: "L'organisme de formation", name: org.nom },
-      colors, cachetBuffer
+  // SECTION 2 — OBJET DU CONTRAT
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "SECTION 2 — OBJET DU CONTRAT");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      `Le présent contrat a pour objet la participation du stagiaire à la formation : ${stagiaire.formation || session.titre}.\n` +
+      `Objectif : préparer le stagiaire à l'examen d'accès à la profession conformément à la réglementation en vigueur.`,
+      margin, y, { width: contentWidth, lineGap: 3 }
     );
+  y = doc.y + blockGap;
 
-    drawFooter(doc, org, "Contrat de formation — Art. L.6353-3 Code du travail — Conforme Qualiopi");
-    const bufferPromise = getBuffer();
-    doc.end();
-    return bufferPromise;
+  // SECTION 3 — DURÉE ET ORGANISATION
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "SECTION 3 — DURÉE ET ORGANISATION");
+  y = drawInfoBox(doc, y, [
+    { label: "Durée totale", value: `${(session as any).dureeHeures ?? "—"} heures` },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Lieu", value: session.lieu || [org.adresse, org.codePostal, org.ville].filter(Boolean).join(", ") || "—" },
+  ], colors);
+
+  // SECTION 4 — DÉLAI D'ACCÈS
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 4 — DÉLAI D'ACCÈS");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      `L'entrée en formation intervient le ${formatDateFr(session.dateDebut)}, ` +
+      `sous réserve de validation du dossier administratif et de la disponibilité des places.`,
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 5 — PROGRAMME
+  y = checkPageBreak(doc, y, 50);
+  y = drawSectionTitle(doc, y, "SECTION 5 — PROGRAMME");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text("Le programme détaillé de la formation est remis au stagiaire avant l'entrée en formation.", margin, y, { width: contentWidth, lineGap: 3 });
+  y = doc.y + blockGap;
+
+  // SECTION 6 — MOYENS PÉDAGOGIQUES
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "SECTION 6 — MOYENS PÉDAGOGIQUES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "La formation est dispensée par des formateurs qualifiés. Les moyens pédagogiques comprennent :\n" +
+      "• Supports pédagogiques  • QCM  • Examens blancs  • Salles équipées  • Vidéoprojecteur",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 7 — MODALITÉS DE SUIVI
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "SECTION 7 — MODALITÉS DE SUIVI");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Le suivi est assuré par : feuilles d'émargement, évaluations pédagogiques, examens blancs.\n" +
+      "Une attestation de fin de formation est remise au stagiaire.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 8 — PRIX DE LA FORMATION
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 8 — PRIX DE LA FORMATION");
+  y = drawInfoBox(doc, y, [
+    { label: "Montant total", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} €` : "Selon devis" },
+  ], colors);
+
+  // SECTION 9 — MODALITÉS DE PAIEMENT
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 9 — MODALITÉS DE PAIEMENT");
+  y = drawInfoBox(doc, y, [
+    { label: "Modalité", value: stagiaire.financement || "—" },
+  ], colors);
+
+  // SECTION 10 — DÉLAI DE RÉTRACTATION
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 10 — DÉLAI DE RÉTRACTATION");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Le stagiaire dispose d'un délai de 14 jours à compter de la signature du présent contrat " +
+      "pour exercer son droit de rétractation, conformément à l'article L.6353-5 du Code du travail.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 11 — ABANDON OU RÉSILIATION
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 11 — ABANDON OU RÉSILIATION");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "En cas d'abandon de la formation par le stagiaire, seules les prestations effectivement " +
+      "dispensées sont dues au prorata temporis.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SIGNATURES
+  y = checkPageBreak(doc, y, 130);
+  doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+    .text(`Fait à ${org.ville || "—"}, le ${today()}`, margin, y, { width: contentWidth, lineBreak: false });
+  y += 16;
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(précédée de la mention \"Lu et approuvé\")" },
+    { title: "Cachet et signature de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+
+  drawFooter(doc, org, "Contrat de formation professionnelle — Art. L.6353-3 Code du travail — Conforme Qualiopi & DREETS");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
 }
 
 // 4. Convocation à la formation
