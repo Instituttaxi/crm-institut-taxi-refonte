@@ -278,7 +278,7 @@ export async function generateConventionFormation(
 
 // 3. Contrat de formation professionnelle (autofinancement)
 export async function generateContratFormation(
-  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData, contratNumeroParam?: string
 ): Promise<Buffer> {
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
@@ -294,9 +294,9 @@ export async function generateContratFormation(
   doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
     .text(`Préparation à l'examen : ${stagiaire.formation || session.titre}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
   y += 16;
-  const contratNumero = `CONT-${new Date().getFullYear()}-${String(stagiaire.id).padStart(3, "0")}-${String(session.id).padStart(3, "0")}`;
+  const resolvedContratNumero = contratNumeroParam || `CONT-${new Date().getFullYear()}-${String(stagiaire.id).padStart(3, "0")}-${String(session.id).padStart(3, "0")}`;
   doc.fillColor(colors.gold).fontSize(9).font("Helvetica-Bold")
-    .text(`N° ${contratNumero}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
+    .text(`N° ${resolvedContratNumero}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
   y += 14;
   doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
     .text("(Articles L.6353-3 à L.6353-7 du Code du travail — Financement personnel)", margin, y, { width: contentWidth, align: "center", lineBreak: false });

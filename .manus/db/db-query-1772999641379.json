@@ -1,0 +1,9 @@
+{
+  "query": "\nALTER TABLE sessions ADD COLUMN IF NOT EXISTS dureeHeures INT DEFAULT NULL;\nALTER TABLE documents ADD COLUMN IF NOT EXISTS contratNumero VARCHAR(32) DEFAULT NULL;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nALTER TABLE sessions ADD COLUMN IF NOT EXISTS dureeHeures INT DEFAULT NULL;\nALTER TABLE documents ADD COLUMN IF NOT EXISTS contratNumero VARCHAR(32) DEFAULT NULL;\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1143
+}

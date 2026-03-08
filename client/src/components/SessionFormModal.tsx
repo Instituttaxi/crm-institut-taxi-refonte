@@ -29,6 +29,7 @@ interface SessionFormModalProps {
     lieu?: string | null;
     formateur?: string | null;
     capaciteMax: number;
+    dureeHeures?: number | null;
     statut: string;
     notes?: string | null;
   };
@@ -51,6 +52,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     heureFin: session?.heureFin ?? "17:00",
     lieu: session?.lieu ?? "10 rue de la Sablière 92230 Gennevilliers",
     formateur: session?.formateur ?? "",
+    dureeHeures: session?.dureeHeures ? String(session.dureeHeures) : "",
     statut: session?.statut ?? "Planifiée",
     notes: session?.notes ?? "",
   });
@@ -114,6 +116,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
       heureFin: form.heureFin || undefined,
       lieu: form.lieu.trim() || undefined,
       formateur: form.formateur.trim() || undefined,
+      dureeHeures: form.dureeHeures ? parseInt(form.dureeHeures, 10) : undefined,
       capaciteMax: 30,
       statut: form.statut,
       notes: form.notes.trim() || undefined,
@@ -260,6 +263,22 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
                 style={{ borderColor: "var(--border)" }}
               />
             </div>
+          </div>
+
+          {/* Durée */}
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" /> Durée (heures)
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={form.dureeHeures}
+              onChange={e => set("dureeHeures", e.target.value)}
+              placeholder="Ex: 35"
+              className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
+              style={{ borderColor: "var(--border)" }}
+            />
           </div>
 
           {/* Lieu + Formateur */}

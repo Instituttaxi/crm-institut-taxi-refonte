@@ -119,6 +119,7 @@ export const sessions = mysqlTable("sessions", {
   // Logistique
   lieu: varchar("lieu", { length: 256 }),
   formateur: varchar("formateur", { length: 128 }),
+  dureeHeures: int("dureeHeures"),
   capaciteMax: int("capaciteMax").default(12).notNull(),
   // Statut
   statut: varchar("statut", { length: 64 }).default("Planifiée").notNull(),
@@ -253,6 +254,7 @@ export const documents = mysqlTable("documents", {
   sessionId: int("sessionId").references(() => sessions.id, { onDelete: "set null" }),
   titre: varchar("titre", { length: 255 }).notNull(),
   pdfUrl: text("pdfUrl"),
+  contratNumero: varchar("contratNumero", { length: 32 }),
   statut: mysqlEnum("statut", ["brouillon", "genere", "signe", "archive"]).default("brouillon").notNull(),
   archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

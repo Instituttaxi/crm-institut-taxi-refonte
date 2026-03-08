@@ -607,6 +607,22 @@ export async function getNextNumeroFacture(type: "facture" | "devis"): Promise<s
   return `${prefix}-${year}-${String(lastNum + 1).padStart(3, "0")}`;
 }
 
+export async function getNextNumeroContrat(): Promise<string> {
+  const db = await getDb();
+  const year = new Date().getFullYear();
+  if (!db) return `CONT-${year}-001`;
+  const rows = await db.select({ contratNumero: documents.contratNumero })
+    .from(documents)
+    .where(eq(documents.type, "contrat"))
+    .orderBy(desc(documents.createdAt))
+    .limit(1);
+  if (rows.length === 0 || !rows[0].contratNumero) return `CONT-${year}-001`;
+  const last = rows[0].contratNumero;
+  const parts = last.split("-");
+  const lastNum = parseInt(parts[parts.length - 1] || "0", 10);
+  return `CONT-${year}-${String(lastNum + 1).padStart(3, "0")}`;
+}
+
 export async function getFactureStats() {
   const db = await getDb();
   if (!db) return { totalFacture: 0, totalEncaisse: 0, totalEnAttente: 0, totalEnRetard: 0 };

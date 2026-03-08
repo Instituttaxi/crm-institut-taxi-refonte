@@ -12,7 +12,7 @@ import {
   listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
   getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
-  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl,
+  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl, getNextNumeroContrat,
   getOrganismeSettings, upsertOrganismeSettings,
   getDocuments, createDocument, updateDocumentStatut,
   getProgrammesBySession, createProgramme, updateProgramme, deleteProgramme,
@@ -2354,6 +2354,7 @@ export const appRouter = router({
         const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
 
         // Sauvegarder en base
+        const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
         const docId = await createGeneratedDocument({
           type: docType as any,
           stagiaireId: input.stagiaireId ?? null,
@@ -2362,6 +2363,7 @@ export const appRouter = router({
           pdfUrl: url,
           statut: "genere",
           bloc: info.bloc,
+          ...(contratNumeroGenere ? { contratNumero: contratNumeroGenere } : {}),
         } as any);
 
         return { id: docId, url, titre: info.label };
@@ -2533,6 +2535,7 @@ export const appRouter = router({
           const fileKey = `qualiopi/${session.id}/${docType}_${stagiaire.nom.replace(/\s/g, "_")}_${Date.now()}.pdf`;
           const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
 
+          const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
           const docId = await createGeneratedDocument({
             type: docType as any,
             stagiaireId: stagiaire.id,
@@ -2541,6 +2544,7 @@ export const appRouter = router({
             pdfUrl: url,
             statut: "genere",
             bloc: info.bloc,
+            ...(contratNumeroGenere ? { contratNumero: contratNumeroGenere } : {}),
           } as any);
 
           results.push({ id: docId, url, titre: info.label, stagiaireNom: `${stagiaire.prenom || ""} ${stagiaire.nom}`.trim() });
