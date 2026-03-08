@@ -36,6 +36,7 @@ const statutConfig: Record<string, { label: string; color: string; bg: string }>
   Envoyé:    { label: "Envoyé",    color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
   Payé:      { label: "Payé",      color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
   Annulé:    { label: "Annulé",    color: "oklch(0.45 0.20 25)",  bg: "oklch(0.97 0.04 25)" },
+  Refusé:    { label: "Refusé",    color: "#b91c1c",              bg: "#fee2e2" },
 };
 
 const fmt = (v: string | number | null | undefined) =>
@@ -553,6 +554,9 @@ export default function Facturation() {
                           <div>
                             <div className="text-sm font-bold text-foreground">{facture.numero}</div>
                             <div className="text-xs text-muted-foreground capitalize">{facture.type}</div>
+                            {(facture as any).sourceDevisNumero && (
+                              <div className="text-xs" style={{ color: "oklch(0.40 0.18 290)" }}>Issu du devis {(facture as any).sourceDevisNumero}</div>
+                            )}
                           </div>
                         </div>
                       </td>

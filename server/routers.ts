@@ -1182,6 +1182,12 @@ export const appRouter = router({
         if (!devis) throw new TRPCError({ code: "NOT_FOUND", message: "Devis introuvable" });
         if (devis.type !== "devis") throw new TRPCError({ code: "BAD_REQUEST", message: "Ce document n'est pas un devis" });
         const numero = await getNextNumeroFacture("facture");
+        // Date émission = aujourd'hui, échéance = +30 jours
+        const today = new Date();
+        const echeance = new Date(today);
+        echeance.setDate(echeance.getDate() + 30);
+        const dateEmission = today.toISOString().split("T")[0]!;
+        const dateEcheance = echeance.toISOString().split("T")[0]!;
         const { id } = await createFacture({
           numero,
           type: "facture",
@@ -1195,10 +1201,12 @@ export const appRouter = router({
           totalHT: devis.totalHT,
           totalTVA: devis.totalTVA,
           totalTTC: devis.totalTTC,
-          dateEmission: new Date().toISOString().split("T")[0]!,
-          dateEcheance: null,
+          dateEmission,
+          dateEcheance,
           notes: devis.notes ?? null,
           conditionsPaiement: (devis as any).conditionsPaiement ?? null,
+          sourceDevisId: devis.id,
+          sourceDevisNumero: devis.numero,
         });
         // Marquer le devis comme accepté
         await updateFactureStatut(input.id, "Accepté");
