@@ -7,7 +7,7 @@ import { z } from "zod";
 import {
   listProspects, createProspect, updateProspect, deleteProspect, getProspectById,
   listStagiaires, createStagiaire, updateStagiaire, deleteStagiaire, getStagiaireById,
-  listPaiementsByStagiaire, createPaiement, sumPaiementsByStagiaire,
+  listPaiementsByStagiaire, createPaiement, updatePaiement, deletePaiement, sumPaiementsByStagiaire,
   listSessions, createSession, updateSession, deleteSession, getSessionById,
   listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
   getSessionsByStagiaire, listSessionsDisponibles,
@@ -38,7 +38,7 @@ import {
   listRdvByStagiaire, createRdvStagiaire, updateRdvStagiaire, deleteRdvStagiaire, listRdvStagiairesWeek,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
-import { generateQualiopiDocument, DOC_TYPE_INFO, type QualiopiDocType, type OrganismeData, type StagiaireData, type SessionData } from "./qualiopiDocService";
+import { generateQualiopiDocument, generateSituationFinanciere, DOC_TYPE_INFO, type QualiopiDocType, type OrganismeData, type StagiaireData, type SessionData, type PaiementData } from "./qualiopiDocService";
 import { iaChat, getIaSuggestions } from "./iaAssistant";
 import { storagePut } from "./storage";
 import { sendEmail, buildPartenairesEmailHtml } from "./emailService";
@@ -573,6 +573,32 @@ export const appRouter = router({
         return listPaiementsByStagiaire(input.stagiaireId);
       }),
 
+    updatePaiement: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        montant: z.number().min(0.01).optional(),
+        date: z.string().optional(),
+        mode: z.string().optional(),
+        ref: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, montant, ...rest } = input;
+        return updatePaiement(id, { ...rest, ...(montant !== undefined ? { montant: String(montant) } : {}) });
+      }),
+
+    deletePaiement: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        return deletePaiement(input.id);
+      }),
+
+    updateMontantTotal: protectedProcedure
+      .input(z.object({ id: z.number(), montantTotal: z.number().min(0) }))
+      .mutation(async ({ input }) => {
+        await updateStagiaire(input.id, { montantTotal: String(input.montantTotal) });
+        return { success: true };
+      }),
+
     getSessions: protectedProcedure
       .input(z.object({ stagiaireId: z.number() }))
       .query(async ({ input }) => {
@@ -607,6 +633,7 @@ export const appRouter = router({
         return {
           ...s,
           paiements: paiements.map(p => ({
+            id: p.id,
             date: p.date,
             montant: Number(p.montant),
             mode: p.mode,
@@ -615,6 +642,76 @@ export const appRouter = router({
           montantPaye: paiements.reduce((sum, p) => sum + Number(p.montant), 0),
           prospectNom,
         };
+      }),
+    situationFinanciere: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number(),
+        sessionId: z.number(),
+        paiementJusquAuId: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const [stagiaire, session, orgSettings, allPaiements] = await Promise.all([
+          getStagiaireById(input.stagiaireId),
+          getSessionById(input.sessionId),
+          getOrganismeSettings(),
+          listPaiementsByStagiaire(input.stagiaireId),
+        ]);
+        if (!stagiaire || !session || !orgSettings) throw new TRPCError({ code: "NOT_FOUND" });
+        // Filtrer les paiements jusqu'au paiement sélectionné
+        let paiementsFiltered = allPaiements;
+        if (input.paiementJusquAuId) {
+          const idx = allPaiements.findIndex(p => p.id === input.paiementJusquAuId);
+          if (idx >= 0) paiementsFiltered = allPaiements.slice(0, idx + 1);
+        }
+        const paiementsData: PaiementData[] = paiementsFiltered.map(p => ({
+          id: p.id,
+          date: p.date,
+          montant: Number(p.montant),
+          mode: p.mode,
+          ref: p.ref ?? null,
+        }));
+        const montantTotal = Number(stagiaire.montantTotal ?? 0);
+        const org: OrganismeData = {
+          nom: orgSettings.nom || "Institut Taxi",
+          siret: orgSettings.siret || "",
+          nda: orgSettings.nda || "",
+          adresse: orgSettings.adresse || "",
+          codePostal: orgSettings.codePostal || "",
+          ville: orgSettings.ville || "",
+          telephone: orgSettings.telephone || "",
+          email: orgSettings.email || "",
+          siteWeb: orgSettings.siteWeb || "",
+          logoUrl: orgSettings.logoUrl || "",
+          couleurPrincipale: orgSettings.couleurPrincipale || "",
+          cachetUrl: orgSettings.cachetUrl || null,
+        };
+        const stagData: StagiaireData = {
+          id: stagiaire.id,
+          nom: stagiaire.nom,
+          prenom: stagiaire.prenom ?? null,
+          phone: stagiaire.phone,
+          email: stagiaire.email ?? null,
+          ville: stagiaire.ville ?? null,
+          formation: stagiaire.formation ?? null,
+          financement: stagiaire.financement ?? null,
+          montantTotal: stagiaire.montantTotal ?? null,
+        };
+        const sessData: SessionData = {
+          id: session.id,
+          titre: session.titre,
+          typeFormation: session.typeFormation || "",
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          heureDebut: session.heureDebut ?? null,
+          heureFin: session.heureFin ?? null,
+          lieu: session.lieu ?? null,
+          formateur: session.formateur ?? null,
+          capaciteMax: session.capaciteMax || 0,
+        };
+        const pdfBuffer = await generateSituationFinanciere(stagData, sessData, org, paiementsData, montantTotal);
+        const fileName = `situation_financiere_${stagiaire.nom}_${Date.now()}.pdf`;
+        const { url } = await storagePut(`situations/${fileName}`, pdfBuffer, "application/pdf");
+        return { url };
       }),
     // ─── RDV Stagiaires
     listRdv: protectedProcedure

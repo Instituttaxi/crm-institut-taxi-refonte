@@ -197,6 +197,18 @@ export async function createPaiement(data: InsertPaiementStagiaire): Promise<{ i
   return { id: Number(result[0].insertId) };
 }
 
+export async function updatePaiement(id: number, data: { montant?: string; date?: string; mode?: string; ref?: string | null }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(paiementsStagiaires).set(data).where(eq(paiementsStagiaires.id, id));
+  return { success: true };
+}
+export async function deletePaiement(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(paiementsStagiaires).where(eq(paiementsStagiaires.id, id));
+  return { success: true };
+}
 export async function sumPaiementsByStagiaire(stagiaireId: number): Promise<number> {
   const db = await getDb();
   if (!db) return 0;

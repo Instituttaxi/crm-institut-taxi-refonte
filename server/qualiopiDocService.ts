@@ -1110,3 +1110,78 @@ export async function generateQualiopiDocument(
       throw new Error(`Type de document inconnu : ${type}`);
   }
 }
+
+// ─── SITUATION FINANCIÈRE STAGIAIRE ──────────────────────────────────────────
+export interface PaiementData {
+  id: number;
+  date: string;
+  montant: number;
+  mode: string;
+  ref?: string | null;
+}
+
+export async function generateSituationFinanciere(
+  stagiaire: StagiaireData,
+  session: SessionData,
+  org: OrganismeData,
+  paiements: PaiementData[],
+  montantTotal: number,
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "SITUATION\nFINANCIÈRE", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "STAGIAIRE");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: stagiaire.nom },
+    { label: "Prénom", value: stagiaire.prenom || "—" },
+    { label: "Formation", value: stagiaire.formation || "—" },
+    { label: "Session", value: session.titre },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Prix total formation", value: montantTotal > 0 ? `${montantTotal.toLocaleString("fr-FR")} €` : "—" },
+  ]);
+  y = drawSectionTitle(doc, y, "HISTORIQUE DES PAIEMENTS");
+  // En-tête tableau
+  const rowH = 20;
+  doc.rect(50, y, 495, rowH).fill(colors.navy);
+  doc.fillColor(colors.white).fontSize(9).font("Helvetica-Bold")
+    .text("Date", 55, y + 5, { width: 140, lineBreak: false })
+    .text("Montant", 205, y + 5, { width: 100, lineBreak: false })
+    .text("Mode", 315, y + 5, { width: 80, lineBreak: false })
+    .text("Référence", 405, y + 5, { width: 90, lineBreak: false });
+  y += rowH;
+  let totalPaye = 0;
+  paiements.forEach((p, i) => {
+    const bg = i % 2 === 0 ? colors.light : colors.white;
+    doc.rect(50, y, 495, rowH).fill(bg).stroke(colors.border);
+    doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+      .text(p.date, 55, y + 5, { width: 140, lineBreak: false })
+      .text(`${Number(p.montant).toLocaleString("fr-FR")} €`, 205, y + 5, { width: 100, lineBreak: false })
+      .text(p.mode || "—", 315, y + 5, { width: 80, lineBreak: false })
+      .text(p.ref || "—", 405, y + 5, { width: 90, lineBreak: false });
+    totalPaye += Number(p.montant);
+    y += rowH;
+  });
+  if (paiements.length === 0) {
+    doc.rect(50, y, 495, rowH).fill(colors.light).stroke(colors.border);
+    doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+      .text("Aucun paiement enregistré", 55, y + 5, { width: 485, lineBreak: false });
+    y += rowH;
+  }
+  y += 10;
+  const resteAPayer = Math.max(0, montantTotal - totalPaye);
+  y = drawSectionTitle(doc, y, "RÉCAPITULATIF");
+  y = drawInfoBox(doc, y, [
+    { label: "Total formation", value: montantTotal > 0 ? `${montantTotal.toLocaleString("fr-FR")} €` : "—" },
+    { label: "Total payé", value: `${totalPaye.toLocaleString("fr-FR")} €` },
+    { label: "Reste à payer", value: `${resteAPayer.toLocaleString("fr-FR")} €` },
+    { label: "Date de génération", value: today() },
+  ]);
+  if (y > 660) y = 660;
+  (doc as any)._y = y;
+  drawFooter(doc, org, "Situation financière stagiaire — Document interne");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}

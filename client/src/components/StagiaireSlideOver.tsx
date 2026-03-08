@@ -91,7 +91,9 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [customFields, setCustomFields] = useState<{ key: string; label: string; value: string }[]>(
     stagiaire?.customFields || []
   );
-  const [paiements, setPaiements] = useState(stagiaire?.paiements || []);
+  const [paiements, setPaiements] = useState<{ id?: number; date: string; montant: number; mode: string; ref: string }[]>(stagiaire?.paiements || []);
+  const [situationPdfUrl, setSituationPdfUrl] = useState<string | null>(null);
+  const [situationLoading, setSituationLoading] = useState<number | null>(null);
 
   // ── RDV Stagiaires
   const { data: rdvList, refetch: refetchRdv } = trpc.stagiaires.listRdv.useQuery(
@@ -135,6 +137,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   useEffect(() => {
     if (!paiementsFromServer) return;
     const mapped = paiementsFromServer.map(p => ({
+      id: (p as { id?: number }).id,
       date: p.date,
       montant: Number(p.montant),
       mode: p.mode,
@@ -187,6 +190,24 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     });
   }
 
+  const updatePaiementMutation = trpc.stagiaires.updatePaiement.useMutation({
+    onSuccess: () => {
+      utils.stagiaires.getPaiements.invalidate({ stagiaireId: stagiaire?.id ?? 0 });
+      toast.success("Paiement modifié");
+    },
+    onError: () => toast.error("Erreur lors de la modification"),
+  });
+  const deletePaiementMutation = trpc.stagiaires.deletePaiement.useMutation({
+    onSuccess: () => {
+      utils.stagiaires.getPaiements.invalidate({ stagiaireId: stagiaire?.id ?? 0 });
+      utils.stagiaires.list.invalidate();
+      toast.success("Paiement supprimé");
+    },
+    onError: () => toast.error("Erreur lors de la suppression"),
+  });
+  const situationFinanciereMutation = trpc.stagiaires.situationFinanciere.useMutation({
+    onError: () => { setSituationLoading(null); toast.error("Erreur lors de la génération"); },
+  });
   const addPaiementMutation = trpc.stagiaires.addPaiement.useMutation({
     onSuccess: () => {
       utils.stagiaires.list.invalidate();
@@ -218,7 +239,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
   const montantTotal = stagiaire.montantTotal ?? 0;
   const montantPaye = paiements.reduce((sum, p) => sum + p.montant, 0);
-  const montantReste = montantTotal - montantPaye;
+  const montantReste = montantTotal > 0 ? Math.max(0, montantTotal - montantPaye) : 0;
+  const progressionPct = montantTotal > 0 ? Math.min(100, Math.round((montantPaye / montantTotal) * 100)) : 0;
   const statutPaiement = calcStatutPaiement(montantTotal, montantPaye);
   const paiementCfg = STATUT_PAIEMENT_CFG[statutPaiement];
   const cmaStatutCfg = cmaStatuts.find(s => s.value === statutCMA) || cmaStatuts[4];
@@ -522,14 +544,14 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-muted-foreground">Progression du paiement</span>
                 <span className="font-semibold" style={{ color: montantReste === 0 ? "var(--color-success)" : "var(--color-warning)" }}>
-                  {Math.round((montantPaye / montantTotal) * 100)}%
+                  {progressionPct}%
                 </span>
               </div>
               <div className="h-2 rounded-full bg-muted overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{
-                    width: `${Math.min(100, Math.round((montantPaye / montantTotal) * 100))}%`,
+                    width: `${progressionPct}%`,
                     backgroundColor: montantReste === 0 ? "var(--color-success)" : "var(--brand-gold)",
                   }}
                 />
@@ -545,15 +567,68 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 </button>
               </div>
               <div className="space-y-2">
-                {paiements.map((p, i) => (
-                  <div key={i} className="flex items-center justify-between bg-card rounded-lg px-3 py-2">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">{p.montant.toLocaleString("fr-FR")} €</div>
-                      <div className="text-xs text-muted-foreground">{p.date} · {p.mode} · {p.ref || "—"}</div>
+                {paiements.map((p, i) => {
+                  const sessionId = sessionsDuStagiaire?.[0]?.session?.id;
+                  const isLoading = situationLoading === (p.id ?? i);
+                  return (
+                    <div key={p.id ?? i} className="flex items-center justify-between bg-card rounded-lg px-3 py-2 gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-foreground">{p.montant.toLocaleString("fr-FR")} €</div>
+                        <div className="text-xs text-muted-foreground">{p.date} · {p.mode} · {p.ref || "—"}</div>
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        {sessionId && (
+                          <>
+                            <button
+                              title="Prévisualiser la situation financière"
+                              disabled={isLoading}
+                              onClick={async () => {
+                                setSituationLoading(p.id ?? i);
+                                try {
+                                  const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
+                                  setSituationPdfUrl(res.url);
+                                } finally { setSituationLoading(null); }
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                              style={{ color: "var(--brand-navy)" }}
+                            >
+                              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                            <a
+                              title="Télécharger la situation financière"
+                              href="#"
+                              onClick={async (e) => {
+                                e.preventDefault();
+                                setSituationLoading(p.id ?? i);
+                                try {
+                                  const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
+                                  const a = document.createElement("a"); a.href = res.url; a.download = `situation_financiere.pdf`; a.click();
+                                } finally { setSituationLoading(null); }
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                              style={{ color: "oklch(0.40 0.15 145)" }}
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </a>
+                          </>
+                        )}
+                        {p.id && (
+                          <button
+                            title="Supprimer ce paiement"
+                            onClick={() => {
+                              if (!confirm(`Supprimer le paiement de ${p.montant.toLocaleString("fr-FR")} € du ${p.date} ?`)) return;
+                              deletePaiementMutation.mutate({ id: p.id! });
+                            }}
+                            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                            style={{ color: "var(--color-danger)" }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <Check className="w-4 h-4" style={{ color: "var(--color-success)" }} />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {showAddPaiement && (
@@ -576,6 +651,14 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               )}
             </div>
           </>
+        )}
+        {/* ── MODALE SITUATION FINANCIÈRE ── */}
+        {situationPdfUrl && (
+          <PdfPreviewModal
+            url={situationPdfUrl}
+            title="Situation financière stagiaire"
+            onClose={() => setSituationPdfUrl(null)}
+          />
         )}
         {/* ── SESSIONS ── */}
         {activeTab === "sessions" && (
