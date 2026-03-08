@@ -2,10 +2,11 @@ import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import {
   FileText, Plus, Download, Trash2, ChevronDown, Search,
-  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro
+  TrendingUp, Clock, CheckCircle2, AlertCircle, Loader2, X, Euro, Eye
 } from "lucide-react";
 import { toast } from "sonner";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
+import PdfPreviewModal from "@/components/PdfPreviewModal";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -315,6 +316,8 @@ export default function Facturation() {
   const [filterType, setFilterType] = useState<"tous" | "facture" | "devis">("tous");
   const [filterStatut, setFilterStatut] = useState("tous");
   const [generatingPdf, setGeneratingPdf] = useState<number | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState<string>("");
 
   const { data: factures, isLoading, refetch } = trpc.factures.list.useQuery();
   const { data: stats } = trpc.factures.stats.useQuery();
@@ -350,6 +353,23 @@ export default function Facturation() {
     } else {
       setGeneratingPdf(facture.id);
       generatePdfMutation.mutate({ id: facture.id });
+    }
+  };
+
+  const handlePreview = (facture: Facture) => {
+    if (facture.pdfUrl) {
+      setPreviewTitle(`${facture.type === "facture" ? "Facture" : "Devis"} ${facture.numero} — ${facture.nomClient}`);
+      setPreviewUrl(facture.pdfUrl);
+    } else {
+      setGeneratingPdf(facture.id);
+      generatePdfMutation.mutate({ id: facture.id }, {
+        onSuccess: ({ url }) => {
+          setGeneratingPdf(null);
+          setPreviewTitle(`${facture.type === "facture" ? "Facture" : "Devis"} ${facture.numero} — ${facture.nomClient}`);
+          setPreviewUrl(url);
+          refetch();
+        },
+      });
     }
   };
 
@@ -508,6 +528,16 @@ export default function Facturation() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-2">
                           <button
+                            onClick={() => handlePreview(facture as Facture)}
+                            disabled={isGenerating}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors"
+                            style={{ backgroundColor: "oklch(0.96 0.04 145)", color: "oklch(0.40 0.15 145)" }}
+                            title="Prévisualiser PDF"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Voir
+                          </button>
+                          <button
                             onClick={() => handleDownload(facture as Facture)}
                             disabled={isGenerating}
                             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors"
@@ -536,6 +566,13 @@ export default function Facturation() {
 
       {showForm && (
         <FactureFormModal onClose={() => setShowForm(false)} onSuccess={() => refetch()} />
+      )}
+      {previewUrl && (
+        <PdfPreviewModal
+          url={previewUrl}
+          title={previewTitle}
+          onClose={() => setPreviewUrl(null)}
+        />
       )}
     </div>
   );
