@@ -250,13 +250,13 @@ export async function generateConventionFormation(
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
       .text("À l'issue de la formation, une attestation de fin de formation sera remise au stagiaire, mentionnant les objectifs, la nature et la durée de l'action ainsi que les résultats de l'évaluation des acquis.", 50, y, { width: 495, lineBreak: false });
     y += 40;
-
-    // Signatures
+    // Signatures — plafonner y pour éviter les pages supplémentaires
+    if (y > 660) y = 660;
+    (doc as any)._y = y;
     y += 10;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
       .text("Fait en deux exemplaires originaux.", 50, y, { lineBreak: false, width: 495 });
     y += 16;
-
     drawSignatureBlock(doc, y,
       { title: "Le stagiaire", name: fullName(stagiaire), mention: "(précédée de « Lu et approuvé »)" },
       { title: "Pour l'organisme de formation", name: org.nom },
