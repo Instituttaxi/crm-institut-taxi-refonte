@@ -251,7 +251,7 @@ export type InsertDocumentTemplate = typeof documentTemplates.$inferInsert;
 export const documents = mysqlTable("documents", {
   id: int("id").autoincrement().primaryKey(),
   templateId: int("templateId").references(() => documentTemplates.id, { onDelete: "set null" }),
-  type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "bulletin_inscription", "convocation", "reglement_interieur", "programme", "livret_accueil", "evaluation", "attestation_assiduite", "attestation_competences", "certificat_realisation", "questionnaire_satisfaction", "bilan_pedagogique", "autre"]).notNull(),
+  type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "bulletin_inscription", "convocation", "reglement_interieur", "programme", "livret_accueil", "evaluation", "attestation_assiduite", "attestation_competences", "certificat_realisation", "questionnaire_satisfaction", "bilan_pedagogique", "autre", "attestation_entree"]).notNull(),
   bloc: mysqlEnum("bloc", ["inscription", "intermediaire", "final"]).default("inscription").notNull(),
   stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
   sessionId: int("sessionId").references(() => sessions.id, { onDelete: "set null" }),

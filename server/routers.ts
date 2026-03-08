@@ -2318,6 +2318,8 @@ export const appRouter = router({
           lieu: session.lieu,
           formateur: session.formateur,
           capaciteMax: session.capaciteMax || 30,
+          dureeHeures: session.dureeHeures ?? undefined,
+          modalite: (session as any).modalite ?? undefined,
         };
 
         let stagiaireData: StagiaireData | null = null;
@@ -2337,9 +2339,10 @@ export const appRouter = router({
             formation: stagiaire.formation,
             financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
+            numeroCMA: stagiaire.numeroCMA ?? undefined,
             dateInscription: (stagiaire as any).dateInscription || undefined,
-            dureePersonnalisee: (stagiaire as any).dureePersonnalisee ?? null,
-            formule: (stagiaire as any).formule ?? null,
+            dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
+            formule: stagiaire.formule ?? null,
           };
         }
 
@@ -2416,6 +2419,8 @@ export const appRouter = router({
           lieu: session.lieu,
           formateur: session.formateur,
           capaciteMax: session.capaciteMax || 30,
+          dureeHeures: session.dureeHeures ?? undefined,
+          modalite: (session as any).modalite ?? undefined,
         };
 
         let stagiaireData: StagiaireData | null = null;
@@ -2435,6 +2440,9 @@ export const appRouter = router({
             formation: stagiaire.formation,
             financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
+            numeroCMA: stagiaire.numeroCMA ?? undefined,
+            dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
+            formule: stagiaire.formule ?? null,
           };
         }
 
@@ -2492,6 +2500,8 @@ export const appRouter = router({
           lieu: session.lieu,
           formateur: session.formateur,
           capaciteMax: session.capaciteMax || 30,
+          dureeHeures: session.dureeHeures ?? undefined,
+          modalite: (session as any).modalite ?? undefined,
         };
 
         if (!info.needsStagiaire) {
@@ -2535,6 +2545,9 @@ export const appRouter = router({
             formation: stagiaire.formation,
             financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
+            numeroCMA: stagiaire.numeroCMA ?? undefined,
+            dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
+            formule: stagiaire.formule ?? null,
           };
 
           const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;

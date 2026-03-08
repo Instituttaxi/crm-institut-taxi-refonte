@@ -63,6 +63,7 @@ export interface StagiaireData {
   dateInscription?: string;
   dureePersonnalisee?: number | null;
   formule?: string | null;
+  numeroCMA?: string | null; // utilisé comme numéro dossier CPF si financement === "CPF"
 }
 
 // Durées standard par formule
@@ -106,6 +107,7 @@ export interface SessionData {
   formateur: string | null;
   capaciteMax: number;
   dureeHeures?: number | null;
+  modalite?: string | null;
 }
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
@@ -174,7 +176,8 @@ export async function generateBulletinInscription(
       { label: "Prénom", value: stagiaire.prenom || "—" },
       { label: "Téléphone", value: stagiaire.phone },
       { label: "Email", value: stagiaire.email || "—" },
-      { label: "Ville", value: stagiaire.ville || "—" },
+      ...(stagiaire.adresse ? [{ label: "Adresse", value: stagiaire.adresse }] : []),
+      ...((stagiaire.codePostal || stagiaire.ville) ? [{ label: "Code postal / Ville", value: `${stagiaire.codePostal || ""} ${stagiaire.ville || ""}`.trim() }] : []),
     ]);
 
     y = drawSectionTitle(doc, y, "FORMATION CHOISIE");
@@ -185,9 +188,8 @@ export async function generateBulletinInscription(
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
       { label: "Lieu", value: session.lieu || "—" },
-      { label: "Formateur", value: session.formateur || "—" },
+       ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
     ]);
-
     y = drawSectionTitle(doc, y, "MODE DE FINANCEMENT");
     y = drawInfoBox(doc, y, [
       { label: "Financement", value: stagiaire.financement || "—" },
@@ -231,8 +233,10 @@ export async function generateConventionFormation(
     drawHeader(doc, org, "CONVENTION\nDE FORMATION", logoBuffer);
 
     let y = 125;
+    const convYear = new Date().getFullYear();
+    const convNumero = `CONV-${convYear}-${String(session.id).padStart(3, "0")}-${String(stagiaire.id).padStart(3, "0")}`;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica")
-      .text(`Convention n° : CONV-${session.id}-${stagiaire.id}`, 50, y);
+      .text(`Convention n° : ${convNumero}`, 50, y);
     y += 20;
 
     // Article 1 - Objet
@@ -246,19 +250,22 @@ export async function generateConventionFormation(
       { label: "Type", value: session.typeFormation },
       { label: "Objectifs", value: "Acquisition des compétences nécessaires à l'exercice de la profession" },
       { label: "Contenu", value: "Programme conforme à la réglementation en vigueur" },
+      { label: "Nature de l'action", value: "Action de formation (Art. L.6313-1 du Code du travail)" },
     ]);
 
     // Article 2 - Durée
     y = drawSectionTitle(doc, y, "ARTICLE 2 — DURÉE ET DATES");
     const { duree: convDuree, formuleNom: convFormule } = resolveDureeFormation(stagiaire, session.dureeHeures);
+    const modaliteLabel = session.modalite === "distanciel" ? "Distanciel" : session.modalite === "hybride" ? "Mixte" : "Présentiel";
     const convRows: { label: string; value: string }[] = [
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
       { label: "Lieu", value: session.lieu || "—" },
-      { label: "Modalités", value: "Formation en présentiel" },
+      { label: "Modalité", value: modaliteLabel },
     ];
     if (convDuree) convRows.unshift({ label: "Durée totale", value: `${convDuree} heures` });
     if (convFormule) convRows.splice(convDuree ? 1 : 0, 0, { label: "Formule", value: convFormule });
+    if (session.formateur) convRows.push({ label: "Formateur", value: session.formateur });
     y = drawInfoBox(doc, y, convRows);
 
     // Article 3 - Moyens
@@ -276,11 +283,11 @@ export async function generateConventionFormation(
     // Article 5 - Prix
     y = drawSectionTitle(doc, y, "ARTICLE 5 — PRIX ET MODALITÉS DE RÈGLEMENT");
     y = drawInfoBox(doc, y, [
-      { label: "Montant total", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} € TTC` : "Selon devis" },
+       { label: "Montant total", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} € TTC` : "Selon devis" },
       { label: "Financement", value: stagiaire.financement || "—" },
+      ...(stagiaire.financement === "CPF" && stagiaire.numeroCMA ? [{ label: "N° dossier CPF", value: stagiaire.numeroCMA }] : []),
       { label: "Modalités", value: "Selon conditions générales de vente" },
     ]);
-
     // Article 6 - Rétractation
     y = drawSectionTitle(doc, y, "ARTICLE 6 — CONDITIONS DE RÉTRACTATION");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
@@ -506,7 +513,7 @@ export async function generateConvocation(
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
       { label: "Durée totale", value: (() => { const { duree } = resolveDureeFormation(stagiaire, session.dureeHeures); return duree ? `${duree} heures` : "—"; })() },
       { label: "Lieu", value: session.lieu || "À confirmer" },
-      { label: "Formateur", value: session.formateur || "À confirmer" },
+      ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
     ]);
 
     y += 5;
@@ -727,9 +734,9 @@ export async function generateEvaluationIntermediaire(
       { label: "Stagiaire", value: fullName(stagiaire) },
       { label: "Formation", value: stagiaire.formation || session.titre },
       { label: "Date de l'évaluation", value: today() },
+      ...(session.formateur ? [{ label: "Nom du formateur", value: session.formateur }] : []),
     ]);
-
-    y = drawSectionTitle(doc, y, "ÉVALUATION DES ACQUIS EN COURS DE FORMATION");
+    y = drawSectionTitle(doc, y, "ÉVALUATION DES ACQUIS EN COURS DE FORMATION");;
 
     // Grille d'évaluation
     const competences = [
@@ -798,25 +805,37 @@ export async function generateAttestationAssiduite(
 
     const colors = buildPdfColors(org as OrganismeTemplate);
 
-    drawHeader(doc, org, "ATTESTATION\nD'ASSIDUITÉ", logoBuffer);
+    drawHeader(doc, org, "ATTESTATION\nD'ASSIDUÏTÉ", logoBuffer);
 
-    let y = 140;
+    let y = 125;
+    const assidYear = new Date().getFullYear();
+    const assidNumero = `ASSID-${assidYear}-${String(session.id).padStart(3, "0")}-${String(stagiaire.id).padStart(3, "0")}`;
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+      .text(`Réf. : ${assidNumero}`, 50, y, { width: 495, align: "right", lineBreak: false });
+    y += 20;
     doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
-      .text("ATTESTATION D'ASSIDUITÉ", 50, y, { width: 495, align: "center", lineBreak: false });
+      .text("ATTESTATION D'ASSIDUÏTÉ", 50, y, { width: 495, align: "center", lineBreak: false });
     y += 30;
 
     doc.fillColor("#111827").fontSize(10).font("Helvetica")
       .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation déclaré sous le numéro ${org.nda}, certifie que :`, 50, y, { width: 495, lineBreak: false });
     y += 35;
 
+    const { duree: assidDuree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+    const assidModalite = session.modalite === "distanciel" ? "Distanciel" : session.modalite === "hybride" ? "Mixte" : "Présentiel";
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
       { label: "Formation", value: stagiaire.formation || "—" },
       { label: "Intitulé de la session", value: session.titre },
+      { label: "Nature de l'action", value: "Action de formation (Art. L.6313-1 du Code du travail)" },
       { label: "Type", value: session.typeFormation },
+      { label: "Modalité", value: assidModalite },
+      ...(assidDuree ? [{ label: "Durée totale", value: `${assidDuree} heures` }] : []),
       { label: "Période", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
       { label: "Lieu", value: session.lieu || "—" },
+      ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+      ...(stagiaire.financement === "CPF" && stagiaire.numeroCMA ? [{ label: "N° dossier CPF", value: stagiaire.numeroCMA }] : []),
     ]);
 
     y += 10;
@@ -855,7 +874,12 @@ export async function generateAttestationFinFormation(
 
     drawHeader(doc, org, "ATTESTATION DE\nFIN DE FORMATION", logoBuffer);
 
-    let y = 140;
+    let y = 125;
+    const attfinYear = new Date().getFullYear();
+    const attfinNumero = `ATTFIN-${attfinYear}-${String(session.id).padStart(3, "0")}-${String(stagiaire.id).padStart(3, "0")}`;
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+      .text(`Réf. : ${attfinNumero}`, 50, y, { width: 495, align: "right", lineBreak: false });
+    y += 20;
     doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
       .text("ATTESTATION DE FIN DE FORMATION", 50, y, { width: 495, align: "center", lineBreak: false });
     y += 30;
@@ -864,15 +888,19 @@ export async function generateAttestationFinFormation(
       .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation enregistré sous le numéro de déclaration d'activité ${org.nda}, certifie que :`, 50, y, { width: 495, lineBreak: false });
     y += 40;
 
+    const { duree: attfinDuree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+    const attfinModalite = session.modalite === "distanciel" ? "Distanciel" : session.modalite === "hybride" ? "Mixte" : "Présentiel";
     y = drawInfoBox(doc, y, [
       { label: "Stagiaire", value: fullName(stagiaire) },
-      { label: "Né(e) le", value: "_______________" },
       { label: "Formation", value: stagiaire.formation || session.titre },
-      { label: "Nature de l'action", value: `Action de formation (Art. L.6313-1 du Code du travail)` },
+      { label: "Nature de l'action", value: "Action de formation (Art. L.6313-1 du Code du travail)" },
       { label: "Type", value: session.typeFormation },
+      { label: "Modalité", value: attfinModalite },
+      ...(attfinDuree ? [{ label: "Durée totale", value: `${attfinDuree} heures` }] : []),
       { label: "Période", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
-      { label: "Durée", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
       { label: "Lieu", value: session.lieu || "—" },
+      ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+      ...(stagiaire.financement === "CPF" && stagiaire.numeroCMA ? [{ label: "N° dossier CPF", value: stagiaire.numeroCMA }] : []),
     ]);
 
     y = drawSectionTitle(doc, y, "OBJECTIFS DE LA FORMATION");
@@ -990,17 +1018,28 @@ export async function generateCertificatRealisation(
     y = drawSectionTitle(doc, y, "STAGIAIRE");
     y = drawInfoBox(doc, y, [
       { label: "Nom et prénom", value: fullName(stagiaire) },
+      ...(stagiaire.adresse ? [{ label: "Adresse", value: stagiaire.adresse }] : []),
+      ...((stagiaire.codePostal || stagiaire.ville) ? [{ label: "Code postal / Ville", value: `${stagiaire.codePostal || ""} ${stagiaire.ville || ""}`.trim() }] : []),
+      ...(stagiaire.financement === "CPF" && stagiaire.numeroCMA ? [{ label: "N° dossier CPF", value: stagiaire.numeroCMA }] : []),
     ]);
 
+    const { duree: certDuree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+    const certModalite = session.modalite === "distanciel" ? "Distanciel" : session.modalite === "hybride" ? "Mixte" : "Présentiel";
+    const certYear = new Date().getFullYear();
+    const certNumero = `CERT-${certYear}-${String(session.id).padStart(3, "0")}-${String(stagiaire.id).padStart(3, "0")}`;
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+      .text(`Réf. : ${certNumero}`, 50, y, { width: 495, align: "right", lineBreak: false });
+    y += 12;
     y = drawSectionTitle(doc, y, "ACTION DE FORMATION");
     y = drawInfoBox(doc, y, [
       { label: "Intitulé", value: stagiaire.formation || session.titre },
       { label: "Nature de l'action", value: "Action de formation (Art. L.6313-1)" },
       { label: "Type", value: session.typeFormation },
-      { label: "Modalité", value: "Présentiel" },
+      { label: "Modalité", value: certModalite },
       { label: "Date de début", value: formatDateFr(session.dateDebut) },
       { label: "Date de fin", value: formatDateFr(session.dateFin) },
-      { label: "Durée effective", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+      ...(certDuree ? [{ label: "Durée effective", value: `${certDuree} heures` }] : []),
+      ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
     ]);
 
     y += 10;
@@ -1167,6 +1206,73 @@ export async function generateBilanPedagogique(
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// ATTESTATION D'ENTRÉE EN FORMATION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export async function generateAttestationEntreeFormation(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+
+  drawHeader(doc, org, "ATTESTATION\nD'ENTRÉE EN FORMATION", logoBuffer);
+
+  let y = 125;
+  const entreeYear = new Date().getFullYear();
+  const entreeNumero = `ATTENT-${entreeYear}-${String(session.id).padStart(3, "0")}-${String(stagiaire.id).padStart(3, "0")}`;
+  doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+    .text(`Réf. : ${entreeNumero}`, 50, y, { width: 495, align: "right", lineBreak: false });
+  y += 20;
+
+  doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
+    .text("ATTESTATION D'ENTRÉE EN FORMATION", 50, y, { width: 495, align: "center", lineBreak: false });
+  y += 30;
+
+  doc.fillColor("#111827").fontSize(10).font("Helvetica")
+    .text(`Je soussigné(e), représentant(e) de ${org.nom}, organisme de formation déclaré sous le numéro ${org.nda}, atteste que :`, 50, y, { width: 495, lineBreak: false });
+  y += 35;
+
+  const { duree: entreeDuree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  const entreeModalite = session.modalite === "distanciel" ? "Distanciel" : session.modalite === "hybride" ? "Mixte" : "Présentiel";
+  y = drawInfoBox(doc, y, [
+    { label: "Stagiaire", value: fullName(stagiaire) },
+    ...(stagiaire.adresse ? [{ label: "Adresse", value: stagiaire.adresse }] : []),
+    ...((stagiaire.codePostal || stagiaire.ville) ? [{ label: "Code postal / Ville", value: `${stagiaire.codePostal || ""} ${stagiaire.ville || ""}`.trim() }] : []),
+    { label: "Formation", value: stagiaire.formation || session.titre },
+    { label: "Nature de l'action", value: "Action de formation (Art. L.6313-1 du Code du travail)" },
+    { label: "Type", value: session.typeFormation },
+    { label: "Modalité", value: entreeModalite },
+    ...(entreeDuree ? [{ label: "Durée totale", value: `${entreeDuree} heures` }] : []),
+    { label: "Date de début", value: formatDateFr(session.dateDebut) },
+    { label: "Date de fin prévue", value: formatDateFr(session.dateFin) },
+    { label: "Lieu", value: session.lieu || "—" },
+    ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+    ...(stagiaire.financement ? [{ label: "Financement", value: stagiaire.financement }] : []),
+    ...(stagiaire.financement === "CPF" && stagiaire.numeroCMA ? [{ label: "N° dossier CPF", value: stagiaire.numeroCMA }] : []),
+  ]);
+
+  y += 10;
+  doc.fillColor("#111827").fontSize(10).font("Helvetica")
+    .text("est bien entré(e) en formation à la date indiquée ci-dessus.", 50, y, { width: 495, lineBreak: false });
+  y += 25;
+  doc.text("Cette attestation est délivrée pour servir et valoir ce que de droit, notamment pour les organismes financeurs.", 50, y, { width: 495, lineBreak: false });
+  y += 40;
+
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(précédée de la mention \"Lu et approuvé\")" },
+    { title: `Pour ${org.nom}`, name: "Le Directeur / Responsable pédagogique" },
+    colors, cachetBuffer
+  );
+
+  drawFooter(doc, org, "Attestation d'entrée en formation — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // MAPPING TYPE → FONCTION DE GÉNÉRATION
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -1184,7 +1290,8 @@ export type QualiopiDocType =
   | "attestation_competences"
   | "certificat_realisation"
   | "questionnaire_satisfaction"
-  | "bilan_pedagogique";
+  | "bilan_pedagogique"
+  | "attestation_entree"; // attestation d'entrée en formation
 
 export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "inscription" | "intermediaire" | "final"; needsStagiaire: boolean }> = {
   bulletin_inscription:       { label: "Bulletin d'inscription",           bloc: "inscription",    needsStagiaire: true },
@@ -1201,6 +1308,7 @@ export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "insc
   certificat_realisation:     { label: "Certificat de réalisation",        bloc: "final",          needsStagiaire: true },
   questionnaire_satisfaction: { label: "Questionnaire de satisfaction",    bloc: "final",          needsStagiaire: true },
   bilan_pedagogique:          { label: "Bilan pédagogique",                bloc: "final",          needsStagiaire: false },
+  attestation_entree:          { label: "Attestation d'entrée en formation", bloc: "inscription",     needsStagiaire: true },
 };
 
 export async function generateQualiopiDocument(
@@ -1240,6 +1348,8 @@ export async function generateQualiopiDocument(
       return generateQuestionnaireSatisfaction(stagiaire!, session, org);
     case "bilan_pedagogique":
       return generateBilanPedagogique(session, org, nbStagiaires ?? 0);
+    case "attestation_entree":
+      return generateAttestationEntreeFormation(stagiaire!, session, org);
     default:
       throw new Error(`Type de document inconnu : ${type}`);
   }

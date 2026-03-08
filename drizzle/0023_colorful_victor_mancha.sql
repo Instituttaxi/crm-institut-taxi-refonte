@@ -1,0 +1,1 @@
+ALTER TABLE `documents` MODIFY COLUMN `type` enum('convention','emargement','attestation','contrat','bulletin_inscription','convocation','reglement_interieur','programme','livret_accueil','evaluation','attestation_assiduite','attestation_competences','certificat_realisation','questionnaire_satisfaction','bilan_pedagogique','autre','attestation_entree') NOT NULL;
