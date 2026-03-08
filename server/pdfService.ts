@@ -21,6 +21,7 @@ import {
   drawDocumentHeader,
   drawDocumentFooter,
   loadOrganismeLogo,
+  createPdfDocument,
   OrganismeTemplate,
 } from "./documentTemplate";
 
@@ -120,13 +121,8 @@ export async function generateFacturePdf(
   // Charger le logo en amont (opération async, avant création du document)
   const logoBuffer = await loadOrganismeLogo(organisme);
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const chunks: Buffer[] = [];
-
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+  const { doc, getBuffer } = createPdfDocument();
+  const bufferPromise = getBuffer();
 
     const colors = buildPdfColors(organisme);
     const lignes = (facture.lignes as { description: string; quantite: number; prixUnitaire: number; tva: number }[]) || [];
@@ -142,10 +138,10 @@ export async function generateFacturePdf(
     // ── Infos document ───────────────────────────────────────────────────────
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica");
 
-    const infoY = 140;
-    doc.text(`Date d'émission : ${facture.dateEmission}`, 50, infoY);
+    const infoY = 115;
+    doc.text(`Date d'émission : ${facture.dateEmission}`, 50, infoY, { lineBreak: false });
     if (facture.dateEcheance) {
-      doc.text(`Date d'échéance : ${facture.dateEcheance}`, 50, infoY + 14);
+      doc.text(`Date d'échéance : ${facture.dateEcheance}`, 50, infoY + 12, { lineBreak: false });
     }
 
     // Statut badge
@@ -156,49 +152,49 @@ export async function generateFacturePdf(
       Annulé: "#dc2626",
     };
     const statutColor = statutColors[facture.statut] || colors.gray;
-    doc.roundedRect(400, infoY - 4, 145, 22, 4).fill(statutColor);
-    doc.fillColor(colors.white).fontSize(10).font("Helvetica-Bold")
-      .text(facture.statut, 400, infoY + 2, { align: "center", width: 145 });
+    doc.roundedRect(400, infoY - 4, 145, 20, 4).fill(statutColor);
+    doc.fillColor(colors.white).fontSize(9).font("Helvetica-Bold")
+      .text(facture.statut, 400, infoY + 2, { align: "center", width: 145, lineBreak: false });
 
     // ── Client ───────────────────────────────────────────────────────────────
-    const clientY = 200;
-    doc.rect(50, clientY, 240, 90).fill(colors.light);
-    doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
-      .text("DESTINATAIRE", 60, clientY + 10);
-    doc.fillColor(colors.dark).fontSize(11).font("Helvetica-Bold")
-      .text(facture.nomClient, 60, clientY + 26);
-    doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    if (facture.emailClient) doc.text(facture.emailClient, 60, clientY + 44);
-    if (facture.adresseClient) doc.text(facture.adresseClient, 60, clientY + 58, { width: 220 });
+    const clientY = 150;
+    doc.rect(50, clientY, 240, 76).fill(colors.light);
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold")
+      .text("DESTINATAIRE", 60, clientY + 8, { lineBreak: false });
+    doc.fillColor(colors.dark).fontSize(10).font("Helvetica-Bold")
+      .text(facture.nomClient, 60, clientY + 22, { lineBreak: false });
+    doc.fillColor(colors.gray).fontSize(8).font("Helvetica");
+    if (facture.emailClient) doc.text(facture.emailClient, 60, clientY + 38, { lineBreak: false });
+    if (facture.adresseClient) doc.text(facture.adresseClient, 60, clientY + 52, { width: 220, lineBreak: false });
 
     // ── Tableau des lignes ───────────────────────────────────────────────────
-    const tableY = 315;
+    const tableY = 242;
     const colWidths = [240, 60, 80, 50, 65];
     const colX = [50, 290, 350, 430, 480];
     const headers = ["Description", "Qté", "Prix unitaire HT", "TVA", "Total HT"];
 
     // En-tête tableau
-    doc.rect(50, tableY, 495, 22).fill(colors.navy);
-    doc.fillColor(colors.white).fontSize(9).font("Helvetica-Bold");
+    doc.rect(50, tableY, 495, 20).fill(colors.navy);
+    doc.fillColor(colors.white).fontSize(8).font("Helvetica-Bold");
     headers.forEach((h, i) => {
-      doc.text(h, colX[i]!, tableY + 6, { width: colWidths[i], align: i === 0 ? "left" : "right" });
+      doc.text(h, colX[i]!, tableY + 5, { width: colWidths[i], align: i === 0 ? "left" : "right", lineBreak: false });
     });
 
     // Lignes
-    let rowY = tableY + 22;
+    let rowY = tableY + 20;
     lignes.forEach((ligne, idx) => {
       const bg = idx % 2 === 0 ? colors.white : colors.light;
-      doc.rect(50, rowY, 495, 22).fill(bg);
+      doc.rect(50, rowY, 495, 20).fill(bg);
 
       const ligneHT = ligne.quantite * ligne.prixUnitaire;
-      doc.fillColor(colors.dark).fontSize(9).font("Helvetica");
-      doc.text(ligne.description, colX[0]!, rowY + 6, { width: colWidths[0], align: "left" });
-      doc.text(String(ligne.quantite), colX[1]!, rowY + 6, { width: colWidths[1], align: "right" });
-      doc.text(`${ligne.prixUnitaire.toFixed(2)} €`, colX[2]!, rowY + 6, { width: colWidths[2], align: "right" });
-      doc.text(`${ligne.tva}%`, colX[3]!, rowY + 6, { width: colWidths[3], align: "right" });
-      doc.text(`${ligneHT.toFixed(2)} €`, colX[4]!, rowY + 6, { width: colWidths[4], align: "right" });
+      doc.fillColor(colors.dark).fontSize(8).font("Helvetica");
+      doc.text(ligne.description, colX[0]!, rowY + 5, { width: colWidths[0], align: "left", lineBreak: false });
+      doc.text(String(ligne.quantite), colX[1]!, rowY + 5, { width: colWidths[1], align: "right", lineBreak: false });
+      doc.text(`${ligne.prixUnitaire.toFixed(2)} €`, colX[2]!, rowY + 5, { width: colWidths[2], align: "right", lineBreak: false });
+      doc.text(`${ligne.tva}%`, colX[3]!, rowY + 5, { width: colWidths[3], align: "right", lineBreak: false });
+      doc.text(`${ligneHT.toFixed(2)} €`, colX[4]!, rowY + 5, { width: colWidths[4], align: "right", lineBreak: false });
 
-      rowY += 22;
+      rowY += 20;
     });
 
     // Bordure tableau
@@ -206,13 +202,13 @@ export async function generateFacturePdf(
 
     // ── Totaux ───────────────────────────────────────────────────────────────
     const totauxX = 350;
-    let totauxY = rowY + 20;
+    let totauxY = rowY + 14;
 
     const addTotalLine = (label: string, value: string, bold = false, color = colors.dark) => {
-      doc.fillColor(colors.gray).fontSize(9).font("Helvetica").text(label, totauxX, totauxY, { width: 120 });
-      doc.fillColor(color).fontSize(9).font(bold ? "Helvetica-Bold" : "Helvetica")
-        .text(value, totauxX + 120, totauxY, { width: 75, align: "right" });
-      totauxY += 16;
+      doc.fillColor(colors.gray).fontSize(8).font("Helvetica").text(label, totauxX, totauxY, { width: 120, lineBreak: false });
+      doc.fillColor(color).fontSize(8).font(bold ? "Helvetica-Bold" : "Helvetica")
+        .text(value, totauxX + 120, totauxY, { width: 75, align: "right", lineBreak: false });
+      totauxY += 14;
     };
 
     addTotalLine("Sous-total HT", `${totalHT.toFixed(2)} €`);
@@ -221,28 +217,28 @@ export async function generateFacturePdf(
 
     // Ligne séparatrice
     doc.moveTo(totauxX, totauxY).lineTo(totauxX + 195, totauxY).stroke(colors.navy);
-    totauxY += 8;
+    totauxY += 6;
 
     // Total TTC
-    doc.rect(totauxX - 5, totauxY - 4, 200, 26).fill(colors.navy);
-    doc.fillColor(colors.white).fontSize(11).font("Helvetica-Bold")
-      .text("TOTAL TTC", totauxX, totauxY + 3, { width: 120 });
-    doc.fillColor(colors.gold).fontSize(13).font("Helvetica-Bold")
-      .text(`${totalTTC.toFixed(2)} €`, totauxX + 120, totauxY + 1, { width: 75, align: "right" });
+    doc.rect(totauxX - 5, totauxY - 3, 200, 24).fill(colors.navy);
+    doc.fillColor(colors.white).fontSize(10).font("Helvetica-Bold")
+      .text("TOTAL TTC", totauxX, totauxY + 3, { width: 120, lineBreak: false });
+    doc.fillColor(colors.gold).fontSize(12).font("Helvetica-Bold")
+      .text(`${totalTTC.toFixed(2)} €`, totauxX + 120, totauxY + 2, { width: 75, align: "right", lineBreak: false });
 
     // ── Notes ────────────────────────────────────────────────────────────────
     if (facture.notes) {
-      const notesY = totauxY + 60;
+      const notesY = totauxY + 40;
       doc.rect(50, notesY, 495, 1).fill(colors.border);
-      doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold").text("Notes :", 50, notesY + 10);
-      doc.fillColor(colors.gray).fontSize(9).font("Helvetica").text(facture.notes, 50, notesY + 24, { width: 495 });
+      doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text("Notes :", 50, notesY + 8, { lineBreak: false });
+      doc.fillColor(colors.gray).fontSize(8).font("Helvetica").text(facture.notes, 50, notesY + 20, { width: 495, lineBreak: false });
     }
 
     // ── Pied de page universel ────────────────────────────────────────────────
     drawDocumentFooter(doc, organisme ?? {}, "Merci de votre confiance");
 
     doc.end();
-  });
+    return bufferPromise;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
