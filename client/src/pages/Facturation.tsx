@@ -31,6 +31,7 @@ type Facture = {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const statutConfig: Record<string, { label: string; color: string; bg: string }> = {
+  Accepté: { label: "Accepté", color: "#7c3aed", bg: "#ede9fe" },
   Brouillon: { label: "Brouillon", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
   Envoyé:    { label: "Envoyé",    color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
   Payé:      { label: "Payé",      color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
@@ -379,6 +380,10 @@ export default function Facturation() {
   const deleteMutation = trpc.factures.delete.useMutation({
     onSuccess: () => { toast.success("Document supprimé"); refetch(); },
   });
+  const convertirMutation = trpc.factures.convertirEnFacture.useMutation({
+    onSuccess: ({ numero }) => { toast.success(`Facture ${numero} créée avec succès !`); refetch(); },
+    onError: (err) => toast.error("Erreur : " + err.message),
+  });
   const generatePdfMutation = trpc.factures.generatePdf.useMutation({
     onSuccess: ({ url }) => {
       window.open(url, "_blank");
@@ -607,6 +612,18 @@ export default function Facturation() {
                             <Mail className="w-3.5 h-3.5" />
                             Email
                           </button>
+                          {facture.type === "devis" && facture.statut !== "Accepté" && (
+                            <button
+                              onClick={() => { if (confirm(`Convertir le devis ${facture.numero} en facture ?`)) convertirMutation.mutate({ id: facture.id }); }}
+                              disabled={convertirMutation.isPending}
+                              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors"
+                              style={{ backgroundColor: "oklch(0.96 0.04 290)", color: "oklch(0.40 0.18 290)" }}
+                              title="Convertir en facture"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              Facturer
+                            </button>
+                          )}
                           <button
                             onClick={() => { if (confirm("Supprimer ce document ?")) deleteMutation.mutate({ id: facture.id }); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"

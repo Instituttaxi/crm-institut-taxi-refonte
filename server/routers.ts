@@ -1175,6 +1175,36 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    convertirEnFacture: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const devis = await getFactureById(input.id);
+        if (!devis) throw new TRPCError({ code: "NOT_FOUND", message: "Devis introuvable" });
+        if (devis.type !== "devis") throw new TRPCError({ code: "BAD_REQUEST", message: "Ce document n'est pas un devis" });
+        const numero = await getNextNumeroFacture("facture");
+        const { id } = await createFacture({
+          numero,
+          type: "facture",
+          statut: "Brouillon",
+          stagiaireId: devis.stagiaireId ?? null,
+          nomClient: devis.nomClient,
+          emailClient: devis.emailClient ?? null,
+          adresseClient: devis.adresseClient ?? null,
+          lignes: devis.lignes as { description: string; quantite: number; prixUnitaire: number; tva: number }[],
+          remise: devis.remise ?? "0",
+          totalHT: devis.totalHT,
+          totalTVA: devis.totalTVA,
+          totalTTC: devis.totalTTC,
+          dateEmission: new Date().toISOString().split("T")[0]!,
+          dateEcheance: null,
+          notes: devis.notes ?? null,
+          conditionsPaiement: (devis as any).conditionsPaiement ?? null,
+        });
+        // Marquer le devis comme accepté
+        await updateFactureStatut(input.id, "Accepté");
+        return { id, numero };
+      }),
+
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
