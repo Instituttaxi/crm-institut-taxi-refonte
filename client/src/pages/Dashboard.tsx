@@ -445,15 +445,24 @@ export default function Dashboard() {
 
           {alertes && alertes.length > 0 && (
             <div className="mt-auto pt-3 border-t" style={{ borderColor: "var(--border)" }}>
-              <div className="flex items-center gap-1.5 mb-2">
-                <AlertTriangle className="w-3.5 h-3.5" style={{ color: "oklch(0.50 0.17 70)" }} />
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Relances du jour</span>
+              <div className="flex items-center justify-between gap-1.5 mb-2">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5" style={{ color: "oklch(0.50 0.17 70)" }} />
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Relances du jour</span>
+                </div>
+                <button
+                  onClick={() => navigate("/prospects?relances=today")}
+                  className="text-[10px] font-semibold underline underline-offset-2 transition-opacity hover:opacity-70"
+                  style={{ color: "oklch(0.50 0.17 70)" }}
+                >
+                  Voir les relances
+                </button>
               </div>
               {alertes.slice(0, 3).map((a, i) => (
                 <div key={i}
                   className="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer mb-1"
                   style={{ backgroundColor: "oklch(0.97 0.04 70)" }}
-                  onClick={() => navigate("/prospects")}
+                  onClick={() => navigate("/prospects?relances=today")}
                 >
                   <Phone className="w-3 h-3 flex-shrink-0" style={{ color: "oklch(0.50 0.17 70)" }} />
                   <span className="text-[10px] font-medium text-foreground truncate">{a.name}</span>

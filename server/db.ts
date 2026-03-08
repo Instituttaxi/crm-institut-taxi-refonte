@@ -592,18 +592,21 @@ export async function deleteFacture(id: number): Promise<void> {
 
 export async function getNextNumeroFacture(type: "facture" | "devis"): Promise<string> {
   const db = await getDb();
-  if (!db) return `${type === "facture" ? "FAC" : "DEV"}-2026-001`;
   const prefix = type === "facture" ? "FAC" : "DEV";
   const year = new Date().getFullYear();
+  if (!db) return `${prefix}-${year}-001`;
+  // Compteurs indépendants : on filtre par type ET par préfixe pour garantir la séparation
   const rows = await db.select({ numero: factures.numero })
     .from(factures)
     .where(eq(factures.type, type))
-    .orderBy(desc(factures.createdAt))
-    .limit(1);
-  if (rows.length === 0) return `${prefix}-${year}-001`;
-  const last = rows[0].numero;
-  const parts = last.split("-");
-  const lastNum = parseInt(parts[parts.length - 1] || "0", 10);
+    .orderBy(desc(factures.numero));
+  // Filtrer uniquement les numéros correspondant au préfixe et à l'année courante
+  const matching = rows
+    .map(r => r.numero)
+    .filter(n => n.startsWith(`${prefix}-${year}-`))
+    .map(n => parseInt(n.split("-")[2] || "0", 10))
+    .filter(n => !isNaN(n));
+  const lastNum = matching.length > 0 ? Math.max(...matching) : 0;
   return `${prefix}-${year}-${String(lastNum + 1).padStart(3, "0")}`;
 }
 

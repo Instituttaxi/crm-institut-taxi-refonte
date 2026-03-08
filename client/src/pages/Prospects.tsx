@@ -117,9 +117,17 @@ export default function Prospects() {
 
   const prospects = rawProspects.map(toUIProspect);
 
+  // Filtre relances=today depuis le Dashboard
+  const [filterRelances, setFilterRelances] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(searchStr);
+    setFilterRelances(params.get("relances") === "today");
+  }, [searchStr]);
+
   const filtered = prospects.filter(p => {
     const matchStatus = filterStatus === "Tous" || p.status === filterStatus;
-    return matchStatus;
+    const matchRelances = !filterRelances || p.relance === "Aujourd'hui";
+    return matchStatus && matchRelances;
   });
 
   const handleAddProspect = async (data: Omit<UIProspect, "id">) => {
@@ -215,6 +223,18 @@ export default function Prospects() {
         >
           {statuts.map(s => <option key={s}>{s}</option>)}
         </select>
+        {filterRelances && (
+          <div
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+            style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.50 0.17 70)" }}
+            onClick={() => setFilterRelances(false)}
+            title="Cliquer pour retirer le filtre"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            Relances du jour
+            <span className="ml-1 opacity-60">✕</span>
+          </div>
+        )}
         <div className="flex rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
           {(["list", "kanban"] as const).map(v => (
             <button

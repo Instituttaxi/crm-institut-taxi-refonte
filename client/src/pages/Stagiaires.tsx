@@ -342,6 +342,19 @@ export default function Stagiaires() {
                       {montantTotal > 0 && (
                         <span className="text-[10px] text-muted-foreground">{pct}% payé</span>
                       )}
+                      {s.formule && (
+                        <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                          style={{ backgroundColor: "oklch(0.95 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                          {s.formule}
+                        </span>
+                      )}
+                      {s.statutCMA === "Validé CMA" && montantTotal > 0 && pct >= 100 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                          style={{ backgroundColor: "oklch(0.94 0.06 145)", color: "oklch(0.38 0.15 145)" }}
+                          title="CMA validé et paiement complet">
+                          ✓ Dossier complet
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -420,10 +433,18 @@ export default function Stagiaires() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
-                          style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
-                          {s.statutCMA}
-                        </span>
+                        <div className="flex flex-col gap-1">
+                          <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
+                            style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
+                            {s.statutCMA}
+                          </span>
+                          {s.statutCMA === "Validé CMA" && montantTotal > 0 && pct >= 100 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                              style={{ backgroundColor: "oklch(0.94 0.06 145)", color: "oklch(0.38 0.15 145)" }}>
+                              ✓ Dossier complet
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         {montantTotal > 0 ? (
