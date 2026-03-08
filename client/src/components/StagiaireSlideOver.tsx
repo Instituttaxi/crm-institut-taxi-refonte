@@ -42,6 +42,9 @@ export interface Stagiaire {
   // Traçabilité prospect
   prospectId?: number | null;
   prospectNom?: string | null;
+  // Formule et durée
+  formule?: string | null;
+  dureePersonnalisee?: number | null;
 }
 
 const cmaStatuts = [
@@ -316,6 +319,11 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           {stagiaire.financement !== "—" && (
             <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
               {stagiaire.financement}
+            </span>
+          )}
+          {stagiaire.formule && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: "oklch(0.93 0.03 250)", color: "oklch(0.35 0.12 250)" }}>
+              {stagiaire.formule}
             </span>
           )}
           <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: paiementCfg.bg, color: paiementCfg.color }}>

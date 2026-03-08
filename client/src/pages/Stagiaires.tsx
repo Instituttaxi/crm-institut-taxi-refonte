@@ -53,6 +53,10 @@ function toUIStagiaire(s: any): UIStagiaire {
     paiements: s.paiements ?? [],
     notes: s.notes ?? "",
     customFields: (s.customFields as any) ?? [],
+    formule: s.formule ?? null,
+    dureePersonnalisee: s.dureePersonnalisee ?? null,
+    prospectId: s.prospectId ?? null,
+    prospectNom: s.prospectNom ?? null,
   };
 }
 
@@ -60,6 +64,7 @@ export default function Stagiaires() {
   const [search, setSearch] = useState("");
   const [filterFinancement, setFilterFinancement] = useState("Tous");
   const [filterCMA, setFilterCMA] = useState("Tous");
+  const [filterFormule, setFilterFormule] = useState("Tous");
   const [selectedStagiaireId, setSelectedStagiaireId] = useState<number | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
 
@@ -83,7 +88,8 @@ export default function Stagiaires() {
   const filtered = stagiaires.filter(s => {
     const matchFinancement = filterFinancement === "Tous" || s.financement === filterFinancement;
     const matchCMA = filterCMA === "Tous" || s.statutCMA === filterCMA;
-    return matchFinancement && matchCMA;
+    const matchFormule = filterFormule === "Tous" || (s as any).formule === filterFormule;
+    return matchFinancement && matchCMA && matchFormule;
   });
 
   const handleAddStagiaire = async (data: Omit<UIStagiaire, "id">) => {
@@ -187,6 +193,15 @@ export default function Stagiaires() {
             <option>Tous</option>
             {["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => <option key={s}>{s}</option>)}
           </select>
+          <select
+            value={filterFormule}
+            onChange={e => setFilterFormule(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <option value="Tous">Formule</option>
+            {["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => <option key={f}>{f}</option>)}
+          </select>
         </div>
 
         {/* Mobile chips (< 768px) */}
@@ -222,6 +237,23 @@ export default function Stagiaires() {
                 }}
               >
                 {s}
+              </button>
+            ))}
+          </div>
+          {/* Formule chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {["Tous", "Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => (
+              <button
+                key={f}
+                onClick={() => setFilterFormule(f)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{
+                  borderRadius: "20px",
+                  backgroundColor: filterFormule === f ? "oklch(0.35 0.12 250)" : "oklch(0.93 0 0)",
+                  color: filterFormule === f ? "white" : "oklch(0.44 0 0)",
+                }}
+              >
+                {f === "Tous" ? "Formule" : f}
               </button>
             ))}
           </div>

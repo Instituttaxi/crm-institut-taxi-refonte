@@ -312,6 +312,15 @@ export default function StagiaireFormModal({
                         onClick={() => {
                           setSelectedCreneau(c);
                           if (errors.creneau) setErrors(er => { const n = { ...er }; delete n.creneau; return n; });
+                          // Pré-sélection automatique de la formule selon le créneau (modifiable)
+                          if (!form.formule) {
+                            const formuleMap: Record<string, string> = {
+                              jour: "Initiale Jour",
+                              soir: "Initiale Soir",
+                              weekend: "Initiale Week-end",
+                            };
+                            if (formuleMap[c]) set("formule", formuleMap[c]);
+                          }
                         }}
                         className="py-2.5 rounded-xl text-sm font-semibold border-2 transition-all"
                         style={{
