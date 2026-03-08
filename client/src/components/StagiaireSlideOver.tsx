@@ -1225,6 +1225,7 @@ const DOC_TYPES_STAGIAIRE = [
   { type: "convention", label: "Convention de formation", bloc: "inscription" },
   { type: "contrat", label: "Contrat de formation", bloc: "inscription" },
   { type: "convocation", label: "Convocation", bloc: "inscription" },
+  { type: "attestation_entree", label: "Attestation d'entrée en formation", bloc: "inscription" },
   { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
   { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
   { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
@@ -1319,6 +1320,50 @@ function DocumentsTab({
 
   const blocs = ["inscription", "intermediaire", "final"] as const;
 
+  const [generatingBloc, setGeneratingBloc] = useState<string | null>(null);
+  const [generatingBlocProgress, setGeneratingBlocProgress] = useState<{ current: number; total: number } | null>(null);
+
+  const handleGenerateBloc = async (bloc: string) => {
+    if (!selectedDocSession) {
+      toast.error("Veuillez sélectionner une session");
+      return;
+    }
+    const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+    setGeneratingBloc(bloc);
+    setGeneratingBlocProgress({ current: 0, total: typesBloc.length });
+    let generated = 0;
+    let skipped = 0;
+    for (let i = 0; i < typesBloc.length; i++) {
+      const doc = typesBloc[i];
+      // Vérifier si le document existe déjà
+      const alreadyExists = docs?.some(
+        d => d.type === doc.type && d.sessionId === selectedDocSession && d.stagiaireId === stagiaireId
+      );
+      if (alreadyExists) {
+        skipped++;
+        setGeneratingBlocProgress({ current: i + 1, total: typesBloc.length });
+        continue;
+      }
+      try {
+        await generateMutation.mutateAsync({ type: doc.type, stagiaireId, sessionId: selectedDocSession });
+        generated++;
+      } catch {
+        // ignore individual errors, continue
+      }
+      setGeneratingBlocProgress({ current: i + 1, total: typesBloc.length });
+    }
+    setGeneratingBloc(null);
+    setGeneratingBlocProgress(null);
+    refetchDocs();
+    if (skipped > 0 && generated === 0) {
+      toast.info(`Tous les documents sont déjà générés (${skipped} ignorés)`);
+    } else if (skipped > 0) {
+      toast.success(`${generated} document(s) généré(s), ${skipped} déjà existant(s) ignoré(s)`);
+    } else {
+      toast.success(`${generated} document(s) généré(s) avec succès`);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Modale de prévisualisation */}
@@ -1351,43 +1396,74 @@ function DocumentsTab({
           <div key={bloc}>
             <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{BLOC_LABELS[bloc]}</h5>
             <div className="space-y-1.5">
-              {typesBloc.map(doc => (
-                <div key={doc.type} className="flex items-center gap-1.5">
-                  {/* Bouton prévisualiser */}
-                  <button
-                    onClick={() => handlePreview(doc.type, doc.label)}
-                    disabled={!selectedDocSession || previewingDocType === doc.type || previewMutation.isPending}
-                    className="flex-shrink-0 w-8 h-9 rounded-xl border flex items-center justify-center transition-all hover:border-violet-300 hover:bg-violet-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                    style={{ borderColor: "var(--border)" }}
-                    title="Prévisualiser"
-                  >
-                    {previewingDocType === doc.type ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-500" />
-                    ) : (
-                      <ScanEye className="w-3.5 h-3.5 text-violet-500" />
-                    )}
-                  </button>
-                  {/* Bouton générer */}
-                  <button
-                    onClick={() => handleGenerate(doc.type)}
-                    disabled={!selectedDocSession || generatingDocType === doc.type}
-                    className="flex-1 flex items-center justify-between px-3 py-2 rounded-xl border text-sm transition-all hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ borderColor: "var(--border)" }}
-                    title="Générer et sauvegarder"
-                  >
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                      <span className="text-foreground font-medium">{doc.label}</span>
-                    </div>
-                    {generatingDocType === doc.type ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
-                    ) : (
-                      <Download className="w-3.5 h-3.5 text-muted-foreground" />
-                    )}
-                  </button>
-                </div>
-              ))}
+              {typesBloc.map(doc => {
+                const alreadyExists = docs?.some(
+                  d => d.type === doc.type && d.sessionId === selectedDocSession && d.stagiaireId === stagiaireId
+                );
+                return (
+                  <div key={doc.type} className="flex items-center gap-1.5">
+                    {/* Bouton prévisualiser */}
+                    <button
+                      onClick={() => handlePreview(doc.type, doc.label)}
+                      disabled={!selectedDocSession || previewingDocType === doc.type || previewMutation.isPending}
+                      className="flex-shrink-0 w-8 h-9 rounded-xl border flex items-center justify-center transition-all hover:border-violet-300 hover:bg-violet-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                      style={{ borderColor: "var(--border)" }}
+                      title="Prévisualiser"
+                    >
+                      {previewingDocType === doc.type ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-500" />
+                      ) : (
+                        <ScanEye className="w-3.5 h-3.5 text-violet-500" />
+                      )}
+                    </button>
+                    {/* Bouton générer */}
+                    <button
+                      onClick={() => handleGenerate(doc.type)}
+                      disabled={!selectedDocSession || generatingDocType === doc.type || generatingBloc === bloc}
+                      className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl border text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                        alreadyExists
+                          ? "border-green-200 bg-green-50 hover:bg-green-100"
+                          : "hover:border-blue-300 hover:bg-blue-50"
+                      }`}
+                      style={alreadyExists ? {} : { borderColor: "var(--border)" }}
+                      title={alreadyExists ? "Document déjà généré — cliquer pour régénérer" : "Générer et sauvegarder"}
+                    >
+                      <div className="flex items-center gap-2">
+                        <FileText className={`w-3.5 h-3.5 flex-shrink-0 ${alreadyExists ? "text-green-600" : "text-muted-foreground"}`} />
+                        <span className={`font-medium ${alreadyExists ? "text-green-700" : "text-foreground"}`}>{doc.label}</span>
+                        {alreadyExists && <span className="text-xs text-green-600 font-normal">(généré)</span>}
+                      </div>
+                      {generatingDocType === doc.type ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                      ) : (
+                        <Download className={`w-3.5 h-3.5 ${alreadyExists ? "text-green-600" : "text-muted-foreground"}`} />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
+            {/* Bouton Générer tous les documents du bloc */}
+            <button
+              onClick={() => handleGenerateBloc(bloc)}
+              disabled={!selectedDocSession || generatingBloc === bloc || !!generatingDocType}
+              className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all border-2 border-dashed hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ borderColor: generatingBloc === bloc ? "var(--brand-navy)" : "var(--border)" }}
+            >
+              {generatingBloc === bloc ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--brand-navy)" }} />
+                  <span style={{ color: "var(--brand-navy)" }}>
+                    {generatingBlocProgress ? `Génération ${generatingBlocProgress.current}/${generatingBlocProgress.total}...` : "Génération en cours..."}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="text-muted-foreground">Générer tous les documents</span>
+                </>
+              )}
+            </button>
           </div>
         );
       })}
