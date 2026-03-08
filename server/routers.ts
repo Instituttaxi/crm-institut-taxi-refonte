@@ -2345,8 +2345,11 @@ export const appRouter = router({
           nbStagiaires = await countInscriptionsBySession(input.sessionId);
         }
 
+        // Générer le numéro de contrat AVANT le PDF pour synchronisation
+        const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
+
         // Générer le PDF
-        const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org, nbStagiaires);
+        const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org, nbStagiaires, contratNumeroGenere);
 
         // Upload vers S3
         const stagName = stagiaireData ? `_${stagiaireData.nom.replace(/\s/g, "_")}` : "";
@@ -2354,7 +2357,6 @@ export const appRouter = router({
         const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
 
         // Sauvegarder en base
-        const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
         const docId = await createGeneratedDocument({
           type: docType as any,
           stagiaireId: input.stagiaireId ?? null,
@@ -2531,11 +2533,11 @@ export const appRouter = router({
             montantTotal: stagiaire.montantTotal,
           };
 
-          const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org);
+          const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
+          const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org, 0, contratNumeroGenere);
           const fileKey = `qualiopi/${session.id}/${docType}_${stagiaire.nom.replace(/\s/g, "_")}_${Date.now()}.pdf`;
           const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
 
-          const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
           const docId = await createGeneratedDocument({
             type: docType as any,
             stagiaireId: stagiaire.id,

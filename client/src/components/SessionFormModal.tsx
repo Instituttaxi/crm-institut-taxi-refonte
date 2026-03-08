@@ -99,6 +99,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (form.dateFin && form.dateDebut && form.dateFin < form.dateDebut)
       e.dateFin = "La date de fin doit être après la date de début";
     if (!typeSession) e.typeSession = "Sélectionnez un type de session";
+    if (!form.dureeHeures || parseInt(form.dureeHeures, 10) <= 0) e.dureeHeures = "La durée de la formation est obligatoire.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -277,8 +278,9 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
               onChange={e => set("dureeHeures", e.target.value)}
               placeholder="Ex: 35"
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-              style={{ borderColor: "var(--border)" }}
+              style={{ borderColor: errors.dureeHeures ? "var(--color-danger)" : "var(--border)" }}
             />
+            {errors.dureeHeures && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.dureeHeures}</p>}
           </div>
 
           {/* Lieu + Formateur */}

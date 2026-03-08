@@ -1167,6 +1167,7 @@ export async function generateQualiopiDocument(
   session: SessionData,
   org: OrganismeData,
   nbStagiaires?: number,
+  contratNumeroParam?: string,
 ): Promise<Buffer> {
   switch (type) {
     case "bulletin_inscription":
@@ -1174,7 +1175,7 @@ export async function generateQualiopiDocument(
     case "convention":
       return generateConventionFormation(stagiaire!, session, org);
     case "contrat":
-      return generateContratFormation(stagiaire!, session, org);
+      return generateContratFormation(stagiaire!, session, org, contratNumeroParam);
     case "convocation":
       return generateConvocation(stagiaire!, session, org);
     case "reglement_interieur":
