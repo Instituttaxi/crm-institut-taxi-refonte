@@ -54,6 +54,8 @@ export interface StagiaireData {
   prenom: string | null;
   phone: string;
   email: string | null;
+  adresse: string | null;
+  codePostal: string | null;
   ville: string | null;
   formation: string | null;
   financement: string | null;
@@ -72,6 +74,7 @@ export interface SessionData {
   lieu: string | null;
   formateur: string | null;
   capaciteMax: number;
+  dureeHeures?: number | null;
 }
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
@@ -287,21 +290,26 @@ export async function generateContratFormation(
   drawHeader(doc, org, "CONTRAT DE\nFORMATION PROFESSIONNELLE", logoBuffer);
   let y = PDF_LAYOUT.contentStartY;
 
-  // Sous-titre
+  // Sous-titre avec numéro de contrat
   doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
     .text(`Préparation à l'examen : ${stagiaire.formation || session.titre}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
-  y += 18;
+  y += 16;
+  const contratNumero = `CONT-${new Date().getFullYear()}-${String(stagiaire.id).padStart(3, "0")}-${String(session.id).padStart(3, "0")}`;
+  doc.fillColor(colors.gold).fontSize(9).font("Helvetica-Bold")
+    .text(`N° ${contratNumero}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
+  y += 14;
   doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
     .text("(Articles L.6353-3 à L.6353-7 du Code du travail — Financement personnel)", margin, y, { width: contentWidth, align: "center", lineBreak: false });
   y += 16;
 
   // SECTION 1 — IDENTIFICATION DU STAGIAIRE
   y = drawSectionTitle(doc, y, "SECTION 1 — IDENTIFICATION DU STAGIAIRE");
+  const adresseComplete = [stagiaire.adresse, [stagiaire.codePostal, stagiaire.ville].filter(Boolean).join(" ")].filter(Boolean).join(" — ") || "—";
   y = drawInfoBox(doc, y, [
     { label: "Nom", value: fullName(stagiaire) },
     { label: "Téléphone", value: stagiaire.phone || "—" },
     { label: "Email", value: stagiaire.email || "—" },
-    { label: "Adresse", value: stagiaire.ville || "—" },
+    { label: "Adresse", value: adresseComplete },
     { label: "Mode de financement", value: stagiaire.financement || "—" },
   ], colors);
 
@@ -320,7 +328,7 @@ export async function generateContratFormation(
   y = checkPageBreak(doc, y, 80);
   y = drawSectionTitle(doc, y, "SECTION 3 — DURÉE ET ORGANISATION");
   y = drawInfoBox(doc, y, [
-    { label: "Durée totale", value: `${(session as any).dureeHeures ?? "—"} heures` },
+    { label: "Durée totale", value: session.dureeHeures ? `${session.dureeHeures} heures` : "—" },
     { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
     { label: "Lieu", value: session.lieu || [org.adresse, org.codePostal, org.ville].filter(Boolean).join(", ") || "—" },
   ], colors);

@@ -726,6 +726,8 @@ export const appRouter = router({
           prenom: stagiaire.prenom ?? null,
           phone: stagiaire.phone,
           email: stagiaire.email ?? null,
+          adresse: stagiaire.adresse ?? null,
+          codePostal: stagiaire.codePostal ?? null,
           ville: stagiaire.ville ?? null,
           formation: stagiaire.formation ?? null,
           financement: stagiaire.financement ?? null,
@@ -742,6 +744,7 @@ export const appRouter = router({
           lieu: session.lieu ?? null,
           formateur: session.formateur ?? null,
           capaciteMax: session.capaciteMax || 0,
+          dureeHeures: (session as any).dureeHeures ?? null,
         };
         const pdfBuffer = await generateSituationFinanciere(stagData, sessData, org, paiementsData, montantTotal);
         const fileName = `situation_financiere_${stagiaire.nom}_${Date.now()}.pdf`;
@@ -2326,6 +2329,8 @@ export const appRouter = router({
             prenom: stagiaire.prenom,
             phone: stagiaire.phone || "",
             email: stagiaire.email,
+            adresse: stagiaire.adresse ?? null,
+            codePostal: stagiaire.codePostal ?? null,
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             financement: stagiaire.financement,
@@ -2416,6 +2421,8 @@ export const appRouter = router({
             prenom: stagiaire.prenom,
             phone: stagiaire.phone || "",
             email: stagiaire.email,
+            adresse: stagiaire.adresse ?? null,
+            codePostal: stagiaire.codePostal ?? null,
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             financement: stagiaire.financement,
@@ -2514,6 +2521,8 @@ export const appRouter = router({
             prenom: stagiaire.prenom,
             phone: stagiaire.phone || "",
             email: stagiaire.email,
+            adresse: stagiaire.adresse ?? null,
+            codePostal: stagiaire.codePostal ?? null,
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             financement: stagiaire.financement,
