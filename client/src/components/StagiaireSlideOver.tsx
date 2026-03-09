@@ -1529,6 +1529,10 @@ function DocumentsTab({
   setGeneratingDocType: (t: string | null) => void;
 }) {
   const utils = trpc.useUtils();
+  const FCO_TYPES_SET = ["attestation_entree_fco", "attestation_fin_fco", "convocation_fco", "emargement_fco"];
+  const selectedSessionItem = sessions.find(s => s.inscription.sessionId === selectedDocSession);
+  const isFCOSession = selectedSessionItem?.session.typeSession === "continue" || selectedSessionItem?.session.typeSession === "mobilite";
+  const filteredDocTypes = DOC_TYPES_STAGIAIRE.filter(d => isFCOSession ? FCO_TYPES_SET.includes(d.type) : !FCO_TYPES_SET.includes(d.type));
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>("");
   const [previewingDocType, setPreviewingDocType] = useState<string | null>(null);
@@ -1608,7 +1612,7 @@ function DocumentsTab({
 
   const handlePrintBloc = async (bloc: string) => {
     if (!selectedDocSession) { toast.error("Veuillez sélectionner une session"); return; }
-    const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+    const typesBloc = filteredDocTypes.filter(d => d.bloc === bloc);
     setPrintingBloc(bloc);
     const urls: string[] = [];
     for (const d of typesBloc) {
@@ -1641,7 +1645,7 @@ function DocumentsTab({
       toast.error("Veuillez sélectionner une session");
       return;
     }
-    const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+    const typesBloc = filteredDocTypes.filter(d => d.bloc === bloc);
     setGeneratingBloc(bloc);
     setGeneratingBlocProgress({ current: 0, total: typesBloc.length });
     let generated = 0;
@@ -1704,7 +1708,7 @@ function DocumentsTab({
 
       {/* Boutons de génération par bloc */}
       {blocs.map(bloc => {
-        const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+        const typesBloc = filteredDocTypes.filter(d => d.bloc === bloc);
         return (
           <div key={bloc}>
             <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{BLOC_LABELS[bloc]}</h5>
