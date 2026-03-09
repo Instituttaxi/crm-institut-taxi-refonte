@@ -53,6 +53,9 @@ export interface Stagiaire {
   // Formule et durée
   formule?: string | null;
   dureePersonnalisee?: number | null;
+  // FCO
+  typeFormationFCO?: string | null;
+  dateAttestationFCO?: string | null;
 }
 
 const cmaStatuts = [
@@ -123,6 +126,13 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [editCodePostalF, setEditCodePostalF] = useState(stagiaire?.codePostal ?? "");
   const [editVilleF, setEditVilleF] = useState(stagiaire?.ville ?? "");
   const [editNotes, setEditNotes] = useState(stagiaire?.notes ?? "");
+  // FCO / Mobilité
+  const [editDateNaissance, setEditDateNaissance] = useState((stagiaire as any)?.dateNaissance ?? "");
+  const [editLieuNaissance, setEditLieuNaissance] = useState((stagiaire as any)?.lieuNaissance ?? "");
+  const [editNumCarteProf, setEditNumCarteProf] = useState((stagiaire as any)?.numCarteProf ?? "");
+  const [editPrefectureDelivrance, setEditPrefectureDelivrance] = useState((stagiaire as any)?.prefectureDelivrance ?? "");
+  const [editTypeFormationFCO, setEditTypeFormationFCO] = useState((stagiaire as any)?.typeFormationFCO ?? "");
+  const [editDateAttestationFCO, setEditDateAttestationFCO] = useState((stagiaire as any)?.dateAttestationFCO ?? "");
 
   // ── RDV Stagiaires
   const { data: rdvList, refetch: refetchRdv } = trpc.stagiaires.listRdv.useQuery(
@@ -169,6 +179,12 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         codePostal: editCodePostalF || undefined,
         ville: editVilleF || undefined,
         notes: editNotes || undefined,
+        dateNaissance: editDateNaissance || undefined,
+        lieuNaissance: editLieuNaissance || undefined,
+        numCarteProf: editNumCarteProf || undefined,
+        prefectureDelivrance: editPrefectureDelivrance || undefined,
+        typeFormationFCO: editTypeFormationFCO || undefined,
+        dateAttestationFCO: editDateAttestationFCO || undefined,
       },
     });
   };
@@ -199,6 +215,12 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     setEditCodePostalF(stagiaire.codePostal ?? "");
     setEditVilleF(stagiaire.ville ?? "");
     setEditNotes(stagiaire.notes ?? "");
+    setEditDateNaissance((stagiaire as any).dateNaissance ?? "");
+    setEditLieuNaissance((stagiaire as any).lieuNaissance ?? "");
+    setEditNumCarteProf((stagiaire as any).numCarteProf ?? "");
+    setEditPrefectureDelivrance((stagiaire as any).prefectureDelivrance ?? "");
+    setEditTypeFormationFCO((stagiaire as any).typeFormationFCO ?? "");
+    setEditDateAttestationFCO((stagiaire as any).dateAttestationFCO ?? "");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stagiaire?.id, stagiaire?.paiements]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
@@ -1215,6 +1237,41 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 </div>
               </div>
 
+              {/* FCO / Mobilité */}
+              <div>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Informations FCO / Mobilité</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Date de naissance</label>
+                    <input type="text" value={editDateNaissance} onChange={e => setEditDateNaissance(e.target.value)} placeholder="JJ/MM/AAAA" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Lieu de naissance</label>
+                    <input type="text" value={editLieuNaissance} onChange={e => setEditLieuNaissance(e.target.value)} placeholder="Paris" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">N° carte professionnelle</label>
+                    <input type="text" value={editNumCarteProf} onChange={e => setEditNumCarteProf(e.target.value)} placeholder="VTC-2024-XXXXX" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Préfecture de délivrance</label>
+                    <input type="text" value={editPrefectureDelivrance} onChange={e => setEditPrefectureDelivrance(e.target.value)} placeholder="Paris" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Type formation FCO</label>
+                    <select value={editTypeFormationFCO} onChange={e => setEditTypeFormationFCO(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+                      <option value="">— Sélectionner —</option>
+                      <option value="taxi">Taxi</option>
+                      <option value="vtc">VTC</option>
+                      <option value="mobilite">Mobilité</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Date attestation FCO</label>
+                    <input type="text" value={editDateAttestationFCO} onChange={e => setEditDateAttestationFCO(e.target.value)} placeholder="JJ/MM/AAAA" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                </div>
+              </div>
               {/* Notes */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Notes</h4>

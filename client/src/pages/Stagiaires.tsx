@@ -60,6 +60,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     dureePersonnalisee: s.dureePersonnalisee ?? null,
     prospectId: s.prospectId ?? null,
     prospectNom: s.prospectNom ?? null,
+    typeFormationFCO: s.typeFormationFCO ?? null,
+    dateAttestationFCO: s.dateAttestationFCO ?? null,
   };
 }
 
@@ -68,6 +70,7 @@ export default function Stagiaires() {
   const [filterFinancement, setFilterFinancement] = useState("Tous");
   const [filterCMA, setFilterCMA] = useState("Tous");
   const [filterFormule, setFilterFormule] = useState("Tous");
+  const [filterFCO, setFilterFCO] = useState("Tous");
   const [selectedStagiaireId, setSelectedStagiaireId] = useState<number | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
 
@@ -92,7 +95,8 @@ export default function Stagiaires() {
     const matchFinancement = filterFinancement === "Tous" || s.financement === filterFinancement;
     const matchCMA = filterCMA === "Tous" || s.statutCMA === filterCMA;
     const matchFormule = filterFormule === "Tous" || (s as any).formule === filterFormule;
-    return matchFinancement && matchCMA && matchFormule;
+    const matchFCO = filterFCO === "Tous" || s.typeFormationFCO === filterFCO;
+    return matchFinancement && matchCMA && matchFormule && matchFCO;
   });
 
   const handleAddStagiaire = async (data: Omit<UIStagiaire, "id">) => {
@@ -205,6 +209,17 @@ export default function Stagiaires() {
             <option value="Tous">Formule</option>
             {["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => <option key={f}>{f}</option>)}
           </select>
+          <select
+            value={filterFCO}
+            onChange={e => setFilterFCO(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <option value="Tous">Type FCO</option>
+            <option value="taxi">Taxi</option>
+            <option value="vtc">VTC</option>
+            <option value="mobilite">Mobilité</option>
+          </select>
         </div>
 
         {/* Mobile chips (< 768px) */}
@@ -257,6 +272,23 @@ export default function Stagiaires() {
                 }}
               >
                 {f === "Tous" ? "Formule" : f}
+              </button>
+            ))}
+          </div>
+          {/* FCO chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {["Tous", "taxi", "vtc", "mobilite"].map(f => (
+              <button
+                key={f}
+                onClick={() => setFilterFCO(f)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{
+                  borderRadius: "20px",
+                  backgroundColor: filterFCO === f ? "oklch(0.40 0.15 25)" : "oklch(0.93 0 0)",
+                  color: filterFCO === f ? "white" : "oklch(0.44 0 0)",
+                }}
+              >
+                {f === "Tous" ? "Type FCO" : f === "taxi" ? "Taxi" : f === "vtc" ? "VTC" : "Mobilité"}
               </button>
             ))}
           </div>

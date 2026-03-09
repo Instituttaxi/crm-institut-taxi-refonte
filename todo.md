@@ -597,3 +597,9 @@
 - [x] Colonne passwordHash dans la table users (drizzle/schema.ts + migration)
 - [x] Procédure tRPC auth.loginEmail (vérif email + bcrypt + JWT cookie)
 - [x] Page Login : formulaire email/password en plus du bouton Manus Auth
+
+## Session 3 - Champs FCO dans modal et filtre Type FCO
+
+- [x] Ajouter champs FCO dans modal "Modifier la fiche" (StagiaireSlideOver) : dateNaissance, lieuNaissance, numCarteProf, prefectureDelivrance, typeFormationFCO, dateAttestationFCO
+- [x] Ajouter typeFormationFCO et dateAttestationFCO dans l'interface Stagiaire et toUIStagiaire
+- [x] Ajouter filtre "Type FCO" (Tous/Taxi/VTC/Mobilité) dans la page Stagiaires (desktop select + mobile chips)
