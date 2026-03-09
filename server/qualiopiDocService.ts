@@ -299,8 +299,11 @@ export async function generateConventionFormation(
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
       .text("À l'issue de la formation, une attestation de fin de formation sera remise au stagiaire, mentionnant les objectifs, la nature et la durée de l'action ainsi que les résultats de l'évaluation des acquis.", 50, y, { width: 495, lineBreak: false });
     y += 40;
-    // Signatures — plafonner y pour éviter les pages supplémentaires
-    if (y > 660) y = 660;
+    // Signatures — plafonner y pour que tout tienne sur la page 1
+    // drawSignatureBlock consomme ~170pt (gap20+date20+titres14+noms14+mention12+box80+10)
+    // + "Fait en deux exemplaires" = 16pt + 10pt avant = 196pt total
+    // maxContentY = 755, donc plafond = 755 - 196 = 559 → on prend 555
+    if (y > 555) y = 555;
     (doc as any)._y = y;
     y += 10;
     doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
@@ -627,6 +630,8 @@ export async function generateReglementInterieur(
   y += 30;
 
   // Bloc accusé de réception
+  // Ce bloc consomme ~128pt : plafonner y à 755-128=627 pour rester sur page 1
+  if (y > 620) y = 620;
   doc.rect(50, y, 495, 1).fill(colors.navy);
   y += 10;
   doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
