@@ -309,6 +309,8 @@ export function drawDocumentFooter(
 
   // Restaurer l'état graphique — le curseur PDFKit revient à sa position d'avant
   doc.restore();
+  // Note : la numérotation Page X / N est injectée en post-traitement par createPdfDocument
+  // après doc.end(), quand le nombre total de pages est connu.
 }
 
 // ─── TITRE DE SECTION ─────────────────────────────────────────────────────────
@@ -454,10 +456,44 @@ export function createPdfDocument(options?: {
 
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
 
+  /**
+   * Injecte la numérotation "Page X / N" dans le footer de chaque page.
+   * À appeler AVANT doc.end() — bufferPages:true permet de revenir sur les pages.
+   * La position Y est dans la bande du footer (footerY + 52) pour s'aligner
+   * avec les autres lignes du footer (nom+38, siret+24, site+38, numéro+52).
+   */
+  function injectPageNumbers(): void {
+    try {
+      const range = doc.bufferedPageRange();
+      const total = range.count;
+      if (total <= 0) return;
+      for (let i = 0; i < total; i++) {
+        doc.switchToPage(range.start + i);
+        const pageH = doc.page.height;
+        const footerY = pageH - PDF_LAYOUT.footerHeight; // 775 pour A4
+        doc.save();
+        doc.fillColor(PDF_COLORS.white)
+          .fontSize(PDF_FONTS.tiny)
+          .font("Helvetica")
+          .text(
+            `Page ${i + 1} / ${total}`,
+            PDF_LAYOUT.margin,
+            footerY + 52,
+            { width: PDF_LAYOUT.contentWidth, align: "center", lineBreak: false }
+          );
+        doc.restore();
+      }
+    } catch {
+      // Silencieux — ne jamais bloquer la génération
+    }
+  }
+
   const getBuffer = (): Promise<Buffer> =>
     new Promise((resolve, reject) => {
       doc.on("end", () => resolve(Buffer.concat(chunks)));
       doc.on("error", reject);
+      // Injecter la numérotation sur toutes les pages avant de finaliser
+      injectPageNumbers();
     });
 
   return { doc, getBuffer };
