@@ -169,6 +169,13 @@
       "when": 1773010620001,
       "tag": "0023_colorful_victor_mancha",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1773054585298,
+      "tag": "0024_worthless_genesis",
+      "breakpoints": true
     }
   ]
 }

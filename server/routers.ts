@@ -541,6 +541,16 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateReglementInterieur: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        statut: z.enum(["Non remis", "Remis", "Signé"]),
+      }))
+      .mutation(async ({ input }) => {
+        await updateStagiaire(input.id, { statutReglementInterieur: input.statut });
+        return { success: true };
+      }),
+
     updateCMA: protectedProcedure
       .input(z.object({
         id: z.number(),

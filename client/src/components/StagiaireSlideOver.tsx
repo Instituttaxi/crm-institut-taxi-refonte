@@ -483,6 +483,9 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 <p className="text-xs text-muted-foreground italic">Aucun champ personnalisé.</p>
               )}
             </div>
+            {/* Règlement intérieur */}
+            <ReglementInterieurSection stagiaireId={stagiaire.id} statut={(stagiaire as any).statutReglementInterieur ?? "Non remis"} onUpdated={() => { utils.stagiaires.list.invalidate(); utils.stagiaires.getById.invalidate({ id: stagiaire.id }); invalidateParentSession(); }} />
+
             {/* Documents du dossier */}
             <DocumentsDossierSection stagiaireId={stagiaire.id} documentsDossier={stagiaire.documentsDossier} onAfterMutation={invalidateParentSession} />
           </>
@@ -1933,6 +1936,84 @@ function StagiaireAdresseEdit({ stagiaire, onUpdated }: { stagiaire: Stagiaire; 
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Règlement intérieur ────────────────────────────────────────────────────────
+const REGLEMENT_PDF_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663391740015/PafkoL9eWKaEitRqEwqZBm/reglement_interieur_institut_taxi_b62e4f48.pdf";
+
+type StatutRI = "Non remis" | "Remis" | "Signé";
+
+const riStatuts: { value: StatutRI; label: string; bg: string; color: string }[] = [
+  { value: "Non remis", label: "Non remis", bg: "oklch(0.93 0.06 25)", color: "oklch(0.40 0.18 25)" },
+  { value: "Remis", label: "Remis", bg: "oklch(0.93 0.06 70)", color: "oklch(0.45 0.18 70)" },
+  { value: "Signé", label: "Signé", bg: "oklch(0.93 0.06 145)", color: "oklch(0.35 0.15 145)" },
+];
+
+function ReglementInterieurSection({ stagiaireId, statut, onUpdated }: {
+  stagiaireId: number;
+  statut: StatutRI;
+  onUpdated?: () => void;
+}) {
+  const [showDropdown, setShowDropdown] = useState(false);
+  const updateMutation = trpc.stagiaires.updateReglementInterieur.useMutation({
+    onSuccess: () => { toast.success("Statut règlement mis à jour"); onUpdated?.(); },
+    onError: () => toast.error("Erreur lors de la mise à jour"),
+  });
+
+  const cfg = riStatuts.find(s => s.value === statut) ?? riStatuts[0];
+
+  return (
+    <div className="bg-muted/40 rounded-xl p-4">
+      <div className="flex items-center justify-between mb-3">
+        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Règlement intérieur</h4>
+        <a
+          href={REGLEMENT_PDF_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          download="Reglement_Interieur_Institut_Taxi.pdf"
+          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors hover:opacity-80"
+          style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
+        >
+          <Download className="w-3 h-3" />
+          Télécharger
+        </a>
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs text-muted-foreground mb-1">Statut de remise</div>
+        <button
+          onClick={() => setShowDropdown(!showDropdown)}
+          className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+          style={{ backgroundColor: cfg.bg, color: cfg.color }}
+        >
+          {cfg.label}
+          <ChevronDown className="w-4 h-4" />
+        </button>
+        {showDropdown && (
+          <div className="mt-1 space-y-1">
+            {riStatuts.map(s => (
+              <button
+                key={s.value}
+                onClick={() => {
+                  updateMutation.mutate({ id: stagiaireId, statut: s.value });
+                  setShowDropdown(false);
+                }}
+                disabled={updateMutation.isPending}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:opacity-80"
+                style={{ backgroundColor: s.bg, color: s.color }}
+              >
+                {s.value === statut && <Check className="w-3.5 h-3.5" />}
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground mt-2">
+          Conformité Qualiopi — traçabilité de la remise du règlement intérieur (art. L.6352-3 CT).
+        </p>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE `stagiaires` ADD `statutReglementInterieur` enum('Non remis','Remis','Signé') DEFAULT 'Non remis' NOT NULL;
