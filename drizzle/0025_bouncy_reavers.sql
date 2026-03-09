@@ -1,0 +1,1 @@
+ALTER TABLE `stagiaires` ADD `livretAccueilSigne` boolean DEFAULT false NOT NULL;

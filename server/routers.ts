@@ -551,6 +551,16 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateLivretAccueil: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        signe: z.boolean(),
+      }))
+      .mutation(async ({ input }) => {
+        await updateStagiaire(input.id, { livretAccueilSigne: input.signe });
+        return { success: true };
+      }),
+
     updateCMA: protectedProcedure
       .input(z.object({
         id: z.number(),

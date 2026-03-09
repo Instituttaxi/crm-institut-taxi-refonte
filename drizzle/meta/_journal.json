@@ -176,6 +176,13 @@
       "when": 1773054585298,
       "tag": "0024_worthless_genesis",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1773055340195,
+      "tag": "0025_bouncy_reavers",
+      "breakpoints": true
     }
   ]
 }

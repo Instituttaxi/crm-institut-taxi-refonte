@@ -79,6 +79,7 @@ export const stagiaires = mysqlTable("stagiaires", {
   dureePersonnalisee: int("dureePersonnalisee"),
   // Divers
   statutReglementInterieur: mysqlEnum("statutReglementInterieur", ["Non remis", "Remis", "Signé"]).default("Non remis").notNull(),
+  livretAccueilSigne: boolean("livretAccueilSigne").default(false).notNull(),
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
   documentsDossier: json("documentsDossier").$type<Record<string, boolean>>(),

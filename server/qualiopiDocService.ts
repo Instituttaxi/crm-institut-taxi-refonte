@@ -683,13 +683,13 @@ export async function generateLivretAccueil(
       { label: "Formation", value: session.titre },
       { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
       { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
-      ...(attDuree ? [{ label: "Durée totale", value: `${attDuree} heures` }] : []),
+      { label: "Durée", value: attDuree ? `${attDuree} heures` : "—" },
       { label: "Lieu", value: session.lieu || "—" },
     ]);
 
     y = drawSectionTitle(doc, y, "INFORMATIONS PRATIQUES");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Accueil : Présentez-vous 15 minutes avant le début de la formation\n• Pause déjeuner : 12h00 — 13h00 (restauration à proximité)\n• Stationnement : Parking gratuit disponible\n• Wi-Fi : Réseau disponible dans les locaux\n• Matériel : Un support de cours vous sera remis", 60, y, { width: 485, lineBreak: false });
+      .text("• Accueil : Présentez-vous 15 minutes avant le début de la formation\n• Pause déjeuner : 12h30 — 13h30 (restauration à proximité)\n• Stationnement : Parking gratuit disponible\n• Wi-Fi : Réseau disponible dans les locaux\n• Matériel : Un support de cours vous sera remis", 60, y, { width: 485, lineBreak: false });
     y += 75;
 
     y = drawSectionTitle(doc, y, "VOS CONTACTS");

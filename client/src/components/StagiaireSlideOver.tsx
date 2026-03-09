@@ -483,6 +483,9 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 <p className="text-xs text-muted-foreground italic">Aucun champ personnalisé.</p>
               )}
             </div>
+            {/* Livret d'accueil */}
+            <LivretAccueilSection stagiaireId={stagiaire.id} signe={(stagiaire as any).livretAccueilSigne ?? false} onUpdated={() => { utils.stagiaires.list.invalidate(); utils.stagiaires.getById.invalidate({ id: stagiaire.id }); invalidateParentSession(); }} />
+
             {/* Règlement intérieur */}
             <ReglementInterieurSection stagiaireId={stagiaire.id} statut={(stagiaire as any).statutReglementInterieur ?? "Non remis"} onUpdated={() => { utils.stagiaires.list.invalidate(); utils.stagiaires.getById.invalidate({ id: stagiaire.id }); invalidateParentSession(); }} />
 
@@ -2014,6 +2017,46 @@ function ReglementInterieurSection({ stagiaireId, statut, onUpdated }: {
           Conformité Qualiopi — traçabilité de la remise du règlement intérieur (art. L.6352-3 CT).
         </p>
       </div>
+    </div>
+  );
+}
+
+// ── Livret d'accueil ──────────────────────────────────────────────────────────
+function LivretAccueilSection({ stagiaireId, signe, onUpdated }: {
+  stagiaireId: number;
+  signe: boolean;
+  onUpdated?: () => void;
+}) {
+  const updateMutation = trpc.stagiaires.updateLivretAccueil.useMutation({
+    onSuccess: () => { toast.success(signe ? "Livret d'accueil non signé" : "Livret d'accueil marqué signé"); onUpdated?.(); },
+    onError: () => toast.error("Erreur lors de la mise à jour"),
+  });
+
+  return (
+    <div className="bg-muted/40 rounded-xl p-4">
+      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Livret d'accueil</h4>
+      <button
+        onClick={() => updateMutation.mutate({ id: stagiaireId, signe: !signe })}
+        disabled={updateMutation.isPending}
+        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all text-left"
+        style={{
+          borderColor: signe ? "oklch(0.40 0.15 145)" : "var(--border)",
+          backgroundColor: signe ? "oklch(0.96 0.04 145)" : "transparent",
+        }}
+      >
+        <div
+          className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 transition-colors"
+          style={{
+            backgroundColor: signe ? "oklch(0.40 0.15 145)" : "transparent",
+            border: signe ? "none" : "1.5px solid var(--border)",
+          }}
+        >
+          {signe && <Check className="w-3 h-3 text-white" />}
+        </div>
+        <span className="text-sm font-medium" style={{ color: signe ? "oklch(0.35 0.15 145)" : "var(--foreground)" }}>
+          Livret d'accueil signé par le stagiaire
+        </span>
+      </button>
     </div>
   );
 }
