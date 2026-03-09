@@ -512,6 +512,46 @@ export function checkPageBreak(
 }
 
 /**
+ * Vérifie qu'il reste assez de place pour un bloc de signature complet (~196 pt).
+ * Si le curseur est trop proche du footer, ajoute une nouvelle page, redessine
+ * le header et le footer, et retourne le Y de départ du contenu sur la nouvelle page.
+ * Sinon, retourne y inchangé.
+ *
+ * UTILISATION : appeler AVANT chaque drawSignatureBlock (et avant le texte
+ * "Fait en deux exemplaires originaux." qui précède parfois le bloc).
+ *
+ * @param doc          - Document PDFKit en cours
+ * @param y            - Position Y courante
+ * @param org          - Informations organisme (pour header/footer)
+ * @param docTitle     - Titre du document (pour le header de la nouvelle page)
+ * @param footerMention - Mention du footer (ex: "Convention de formation — Art. L.6353-1")
+ * @param logoBuffer   - Buffer du logo (optionnel)
+ * @param cachetBuffer - Non utilisé ici, conservé pour compatibilité
+ * @param neededHeight - Hauteur nécessaire (défaut : 196 pt pour un bloc signature complet)
+ */
+export function ensureSignatureSpace(
+  doc: PDFKit.PDFDocument,
+  y: number,
+  org: OrganismeTemplate,
+  docTitle: string,
+  footerMention: string,
+  logoBuffer?: Buffer | null,
+  _cachetBuffer?: Buffer | null,
+  neededHeight = 196,
+): number {
+  if (y + neededHeight > PDF_LAYOUT.maxContentY) {
+    // Dessiner le footer sur la page courante avant de tourner la page
+    drawDocumentFooter(doc, org, footerMention);
+    doc.addPage();
+    // Redessiner header et footer sur la nouvelle page
+    drawDocumentHeader(doc, org, docTitle, undefined, logoBuffer);
+    drawDocumentFooter(doc, org, footerMention);
+    return PDF_LAYOUT.contentStartY;
+  }
+  return y;
+}
+
+/**
  * Charge le logo de l'organisme depuis son URL.
  */
 export async function loadOrganismeLogo(org: OrganismeTemplate | null | undefined): Promise<Buffer | null> {
