@@ -548,63 +548,110 @@ export async function generateReglementInterieur(
   const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
   const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
 
-    const { doc, getBuffer } = createPdfDocument();
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
 
-    const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "RÈGLEMENT\nINTÉRIEUR", logoBuffer);
 
-    drawHeader(doc, org, "RÈGLEMENT\nINTÉRIEUR", logoBuffer);
+  let y = 125;
 
-    let y = 125;
-    doc.fillColor(colors.navy).fontSize(8).font("Helvetica")
-      .text("(Articles L.6352-3 et L.6352-4 du Code du travail)", 50, y);
-    y += 20;
+  // Bandeau de référence légale
+  doc.rect(50, y, 495, 22).fill(colors.light);
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold")
+    .text("Référence légale : Articles L.6352-3 et L.6352-4 du Code du travail", 60, y + 7, { width: 475, lineBreak: false });
+  y += 30;
 
-    // Article 1
-    y = drawSectionTitle(doc, y, "ARTICLE 1 — OBJET ET CHAMP D'APPLICATION");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text(`Le présent règlement intérieur s'applique à l'ensemble des stagiaires inscrits aux formations dispensées par ${org.nom}. Il définit les règles relatives à l'hygiène, la sécurité, la discipline et les sanctions applicables.`, 50, y, { width: 495, lineBreak: false });
-    y += 45;
+  // Introduction
+  doc.fillColor("#374151").fontSize(9).font("Helvetica")
+    .text(`Le présent règlement intérieur s'applique à l'ensemble des stagiaires inscrits aux formations dispensées par ${org.nom} (ci-après dénommé « l'organisme »). Il définit les règles relatives à l'hygiène, la sécurité, la discipline et les sanctions applicables.`, 50, y, { width: 495 });
+  y += 35;
 
-    // Article 2
-    y = drawSectionTitle(doc, y, "ARTICLE 2 — HYGIÈNE ET SÉCURITÉ");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Les stagiaires doivent respecter les consignes de sécurité affichées dans les locaux.\n• Il est interdit de fumer dans les locaux de formation.\n• Les stagiaires doivent signaler immédiatement tout incident ou accident.\n• L'accès aux locaux est strictement réservé aux heures de formation.\n• Les stagiaires doivent respecter les règles d'hygiène élémentaires.", 60, y, { width: 485, lineBreak: false });
-    y += 70;
+  // Article 1
+  y = drawSectionTitle(doc, y, "ARTICLE 1 — OBJET ET CHAMP D'APPLICATION");
+  y = drawInfoBox(doc, y, [
+    { label: "Champ d'application", value: `Toute personne inscrite à une formation dispensée par ${org.nom}` },
+    { label: "Entrée en vigueur", value: "Dès la signature du bulletin d'inscription" },
+  ], colors);
 
-    // Article 3
-    y = drawSectionTitle(doc, y, "ARTICLE 3 — DISCIPLINE GÉNÉRALE");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("• Les stagiaires doivent respecter les horaires de formation.\n• Toute absence doit être justifiée et signalée au plus tôt.\n• L'utilisation du téléphone portable est interdite pendant les cours.\n• Les stagiaires doivent adopter un comportement respectueux envers les formateurs et les autres stagiaires.\n• Toute forme de harcèlement ou de discrimination est strictement interdite.", 60, y, { width: 485, lineBreak: false });
-    y += 70;
+  // Article 2
+  y = drawSectionTitle(doc, y, "ARTICLE 2 — HYGIÈNE ET SÉCURITÉ");
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text([
+      "• Respecter les consignes de sécurité affichées dans les locaux.",
+      "• Il est interdit de fumer dans les locaux de formation.",
+      "• Signaler immédiatement tout incident ou accident au responsable de formation.",
+      "• L'accès aux locaux est strictement réservé aux heures de formation.",
+      "• Respecter les règles d'hygiène élémentaires en toutes circonstances.",
+    ].join("\n"), 60, y, { width: 480 });
+  y += 72;
 
-    // Article 4
-    y = drawSectionTitle(doc, y, "ARTICLE 4 — SANCTIONS DISCIPLINAIRES");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("En cas de manquement au présent règlement, les sanctions suivantes peuvent être appliquées :\n• Avertissement oral\n• Avertissement écrit\n• Exclusion temporaire\n• Exclusion définitive de la formation\n\nToute sanction est notifiée par écrit au stagiaire, qui dispose d'un droit de réponse.", 50, y, { width: 495, lineBreak: false });
-    y += 90;
+  // Article 3
+  y = drawSectionTitle(doc, y, "ARTICLE 3 — DISCIPLINE GÉNÉRALE");
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text([
+      "• Respecter scrupuleusement les horaires de formation.",
+      "• Toute absence doit être justifiée et signalée au plus tôt à l'organisme.",
+      "• L'utilisation du téléphone portable est interdite pendant les cours.",
+      "• Adopter un comportement respectueux envers les formateurs et les autres stagiaires.",
+      "• Toute forme de harcèlement ou de discrimination est strictement interdite.",
+    ].join("\n"), 60, y, { width: 480 });
+  y += 72;
 
-    // Article 5
-    y = drawSectionTitle(doc, y, "ARTICLE 5 — REPRÉSENTATION DES STAGIAIRES");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Pour les formations d'une durée supérieure à 500 heures, les stagiaires élisent un délégué titulaire et un délégué suppléant. Les délégués sont les interlocuteurs des stagiaires auprès de l'organisme de formation.", 50, y, { width: 495, lineBreak: false });
-    y += 40;
+  // Article 4
+  y = drawSectionTitle(doc, y, "ARTICLE 4 — SANCTIONS DISCIPLINAIRES");
+  doc.fillColor("#374151").fontSize(9).font("Helvetica")
+    .text("En cas de manquement au présent règlement, les sanctions suivantes peuvent être appliquées, par ordre croissant de gravité :", 50, y, { width: 495 });
+  y += 16;
+  const sanctions = ["Avertissement oral", "Avertissement écrit", "Exclusion temporaire de la formation", "Exclusion définitive de la formation"];
+  sanctions.forEach((s, i) => {
+    doc.rect(50, y, 495, 18).fill(i % 2 === 0 ? colors.light : "white");
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text(`${i + 1}.`, 58, y + 5, { width: 20, lineBreak: false });
+    doc.fillColor("#111827").fontSize(8).font("Helvetica").text(s, 78, y + 5, { width: 460, lineBreak: false });
+    y += 18;
+  });
+  y += 6;
+  doc.fillColor("#374151").fontSize(8).font("Helvetica-Oblique")
+    .text("Toute sanction est notifiée par écrit au stagiaire, qui dispose d'un droit de réponse.", 50, y, { width: 495 });
+  y += 18;
 
-    // Article 6
-    y = drawSectionTitle(doc, y, "ARTICLE 6 — PUBLICITÉ DU RÈGLEMENT");
-    doc.fillColor("#111827").fontSize(9).font("Helvetica")
-      .text("Le présent règlement intérieur est remis à chaque stagiaire avant le début de la formation. Un exemplaire est affiché dans les locaux de formation.", 50, y, { width: 495, lineBreak: false });
-    y += 35;
+  // Article 5
+  y = drawSectionTitle(doc, y, "ARTICLE 5 — REPRÉSENTATION DES STAGIAIRES");
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Pour les formations d'une durée supérieure à 500 heures, les stagiaires élisent un délégué titulaire et un délégué suppléant. Les délégués sont les interlocuteurs des stagiaires auprès de l'organisme de formation.", 50, y, { width: 495 });
+  y += 35;
 
-    drawSignatureBlock(doc, y,
-      { title: "Lu et approuvé par le stagiaire" },
-      { title: `${org.nom} — Le Directeur` },
-      colors, cachetBuffer
-    );
+  // Article 6
+  y = drawSectionTitle(doc, y, "ARTICLE 6 — PUBLICITÉ DU RÈGLEMENT");
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Le présent règlement intérieur est remis à chaque stagiaire avant le début de la formation. Un exemplaire est affiché dans les locaux de formation.", 50, y, { width: 495 });
+  y += 30;
 
-    drawFooter(doc, org, "Règlement intérieur — Art. L.6352-3 Code du travail — Conforme Qualiopi");
-    const bufferPromise = getBuffer();
-    doc.end();
-    return bufferPromise;
+  // Bloc accusé de réception
+  doc.rect(50, y, 495, 1).fill(colors.navy);
+  y += 10;
+  doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
+    .text("ACCUSÉ DE RÉCEPTION — SIGNATURE DU STAGIAIRE", 50, y, { width: 495, align: "center" });
+  y += 18;
+  doc.fillColor("#374151").fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) ____________________________________________ reconnais avoir pris connaissance du présent règlement intérieur et m'engage à en respecter les dispositions.", 50, y, { width: 495 });
+  y += 24;
+  doc.fillColor("#374151").fontSize(9).font("Helvetica")
+    .text("Date : ___________________________", 50, y, { width: 240, lineBreak: false });
+  doc.fillColor("#374151").fontSize(9).font("Helvetica")
+    .text("Lieu : ___________________________", 310, y, { width: 235, lineBreak: false });
+  y += 20;
+  doc.rect(50, y, 220, 55).stroke(colors.navy);
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text("Signature du stagiaire :", 58, y + 6, { width: 200, lineBreak: false });
+  doc.rect(310, y, 235, 55).stroke(colors.navy);
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text(`${org.nom} — Cachet et signature :`, 318, y + 6, { width: 215, lineBreak: false });
+  if (cachetBuffer) {
+    try { doc.image(cachetBuffer, 360, y + 12, { width: 60, height: 35 }); } catch {}
+  }
+
+  drawFooter(doc, org, "Règlement intérieur — Art. L.6352-3 Code du travail — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
 }
 
 // 6. Programme de formation détaillé
@@ -703,6 +750,22 @@ export async function generateLivretAccueil(
     y = drawSectionTitle(doc, y, "ENGAGEMENT QUALITÉ");
     doc.fillColor("#111827").fontSize(9).font("Helvetica")
       .text(`${org.nom} est engagé dans une démarche qualité conforme au référentiel national Qualiopi. Votre satisfaction est notre priorité. N'hésitez pas à nous faire part de vos remarques.`, 50, y, { width: 495, lineBreak: false });
+    y += 30;
+
+    // Bloc signature stagiaire
+    doc.rect(50, y, 495, 1).fill(colors.navy);
+    y += 10;
+    doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
+      .text("SIGNATURE DU STAGIAIRE", 50, y, { width: 495, align: "center" });
+    y += 18;
+    doc.fillColor("#374151").fontSize(9).font("Helvetica")
+      .text("Je soussigné(e) ____________________________________________ atteste avoir reçu et pris connaissance du présent livret d'accueil.", 50, y, { width: 495 });
+    y += 20;
+    doc.fillColor("#374151").fontSize(9).font("Helvetica")
+      .text("Date : ___________________________", 50, y, { width: 240, lineBreak: false });
+    y += 20;
+    doc.rect(50, y, 220, 50).stroke(colors.navy);
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text("Signature stagiaire :", 58, y + 6, { width: 200, lineBreak: false });
 
     drawFooter(doc, org, "Livret d'accueil — Conforme Qualiopi");
     const bufferPromise = getBuffer();

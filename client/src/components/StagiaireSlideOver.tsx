@@ -2,7 +2,7 @@ import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
   Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
   CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt,
-  FileText, Download, Trash2, Eye, ScanEye
+  FileText, Download, Trash2, Eye, ScanEye, Printer
 } from "lucide-react";
 import PdfPreviewModal from "./PdfPreviewModal";
 import { useState, useEffect, useRef } from "react";
@@ -483,12 +483,6 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 <p className="text-xs text-muted-foreground italic">Aucun champ personnalisé.</p>
               )}
             </div>
-            {/* Livret d'accueil */}
-            <LivretAccueilSection stagiaireId={stagiaire.id} signe={(stagiaire as any).livretAccueilSigne ?? false} onUpdated={() => { utils.stagiaires.list.invalidate(); utils.stagiaires.getById.invalidate({ id: stagiaire.id }); invalidateParentSession(); }} />
-
-            {/* Règlement intérieur */}
-            <ReglementInterieurSection stagiaireId={stagiaire.id} statut={(stagiaire as any).statutReglementInterieur ?? "Non remis"} onUpdated={() => { utils.stagiaires.list.invalidate(); utils.stagiaires.getById.invalidate({ id: stagiaire.id }); invalidateParentSession(); }} />
-
             {/* Documents du dossier */}
             <DocumentsDossierSection stagiaireId={stagiaire.id} documentsDossier={stagiaire.documentsDossier} onAfterMutation={invalidateParentSession} />
           </>
@@ -1435,6 +1429,8 @@ const DOC_TYPES_STAGIAIRE = [
   { type: "contrat", label: "Contrat de formation", bloc: "inscription" },
   { type: "convocation", label: "Convocation", bloc: "inscription" },
   { type: "attestation_entree", label: "Attestation d'entrée en formation", bloc: "inscription" },
+  { type: "reglement_interieur", label: "Règlement intérieur", bloc: "inscription" },
+  { type: "livret_accueil", label: "Livret d'accueil", bloc: "inscription" },
   { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
   { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
   { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
@@ -1525,6 +1521,48 @@ function DocumentsTab({
     setPreviewingDocType(docType);
     setPreviewTitle(label);
     previewMutation.mutate({ type: docType, stagiaireId, sessionId: selectedDocSession });
+  };
+
+  const [printingDocType, setPrintingDocType] = useState<string | null>(null);
+  const [printingBloc, setPrintingBloc] = useState<string | null>(null);
+
+  const handlePrint = async (docType: string) => {
+    if (!selectedDocSession) { toast.error("Veuillez sélectionner une session"); return; }
+    setPrintingDocType(docType);
+    try {
+      const data = await previewMutation.mutateAsync({ type: docType, stagiaireId, sessionId: selectedDocSession });
+      const iframe = document.createElement("iframe");
+      iframe.style.display = "none";
+      iframe.src = data.url;
+      document.body.appendChild(iframe);
+      iframe.onload = () => { iframe.contentWindow?.print(); setTimeout(() => document.body.removeChild(iframe), 3000); };
+    } catch { toast.error("Erreur lors de l'impression"); }
+    setPrintingDocType(null);
+  };
+
+  const handlePrintBloc = async (bloc: string) => {
+    if (!selectedDocSession) { toast.error("Veuillez sélectionner une session"); return; }
+    const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+    setPrintingBloc(bloc);
+    const urls: string[] = [];
+    for (const d of typesBloc) {
+      try {
+        const data = await previewMutation.mutateAsync({ type: d.type, stagiaireId, sessionId: selectedDocSession });
+        urls.push(data.url);
+      } catch { /* skip */ }
+    }
+    if (urls.length === 0) { toast.error("Aucun document à imprimer"); setPrintingBloc(null); return; }
+    // Ouvrir chaque PDF dans une iframe d'impression
+    for (const url of urls) {
+      const iframe = document.createElement("iframe");
+      iframe.style.display = "none";
+      iframe.src = url;
+      document.body.appendChild(iframe);
+      await new Promise<void>(resolve => {
+        iframe.onload = () => { iframe.contentWindow?.print(); setTimeout(() => { document.body.removeChild(iframe); resolve(); }, 2000); };
+      });
+    }
+    setPrintingBloc(null);
   };
 
   const blocs = ["inscription", "intermediaire", "final"] as const;
@@ -1625,6 +1663,20 @@ function DocumentsTab({
                         <ScanEye className="w-3.5 h-3.5 text-violet-500" />
                       )}
                     </button>
+                    {/* Bouton imprimer */}
+                    <button
+                      onClick={() => handlePrint(doc.type)}
+                      disabled={!selectedDocSession || printingDocType === doc.type}
+                      className="flex-shrink-0 w-8 h-9 rounded-xl border flex items-center justify-center transition-all hover:border-orange-300 hover:bg-orange-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                      style={{ borderColor: "var(--border)" }}
+                      title="Imprimer"
+                    >
+                      {printingDocType === doc.type ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-500" />
+                      ) : (
+                        <Printer className="w-3.5 h-3.5 text-orange-500" />
+                      )}
+                    </button>
                     {/* Bouton générer */}
                     <button
                       onClick={() => handleGenerate(doc.type)}
@@ -1652,27 +1704,47 @@ function DocumentsTab({
                 );
               })}
             </div>
-            {/* Bouton Générer tous les documents du bloc */}
-            <button
-              onClick={() => handleGenerateBloc(bloc)}
-              disabled={!selectedDocSession || generatingBloc === bloc || !!generatingDocType}
-              className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all border-2 border-dashed hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ borderColor: generatingBloc === bloc ? "var(--brand-navy)" : "var(--border)" }}
-            >
-              {generatingBloc === bloc ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--brand-navy)" }} />
-                  <span style={{ color: "var(--brand-navy)" }}>
-                    {generatingBlocProgress ? `Génération ${generatingBlocProgress.current}/${generatingBlocProgress.total}...` : "Génération en cours..."}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-muted-foreground">Générer tous les documents</span>
-                </>
-              )}
-            </button>
+            {/* Boutons Générer tous + Imprimer tous */}
+            <div className="mt-2 flex gap-1.5">
+              <button
+                onClick={() => handleGenerateBloc(bloc)}
+                disabled={!selectedDocSession || generatingBloc === bloc || !!generatingDocType}
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all border-2 border-dashed hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ borderColor: generatingBloc === bloc ? "var(--brand-navy)" : "var(--border)" }}
+              >
+                {generatingBloc === bloc ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--brand-navy)" }} />
+                    <span style={{ color: "var(--brand-navy)" }}>
+                      {generatingBlocProgress ? `Génération ${generatingBlocProgress.current}/${generatingBlocProgress.total}...` : "Génération en cours..."}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-muted-foreground">Générer tous</span>
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => handlePrintBloc(bloc)}
+                disabled={!selectedDocSession || printingBloc === bloc}
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all border-2 border-dashed hover:border-orange-400 hover:bg-orange-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ borderColor: printingBloc === bloc ? "oklch(0.70 0.15 60)" : "var(--border)" }}
+              >
+                {printingBloc === bloc ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-500" />
+                    <span className="text-orange-600">Impression en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Printer className="w-3.5 h-3.5 text-orange-500" />
+                    <span className="text-orange-600">Imprimer tous</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         );
       })}
