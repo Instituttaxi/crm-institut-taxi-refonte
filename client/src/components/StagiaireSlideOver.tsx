@@ -1497,6 +1497,9 @@ const DOC_TYPES_STAGIAIRE = [
   { type: "attestation_entree_fco", label: "Attestation d'entrée FCO", bloc: "inscription" },
   { type: "emargement_fco", label: "Feuille d'émargement FCO", bloc: "intermediaire" },
   { type: "attestation_fin_fco", label: "Attestation de fin FCO", bloc: "final" },
+  { type: "attestation_fco_taxi", label: "Attestation FCO TAXI", bloc: "final" },
+  { type: "attestation_fco_vtc", label: "Attestation FCO VTC", bloc: "final" },
+  { type: "attestation_mobilite", label: "Attestation Mobilité 75", bloc: "final" },
   { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
   { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
   { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
@@ -1529,7 +1532,7 @@ function DocumentsTab({
   setGeneratingDocType: (t: string | null) => void;
 }) {
   const utils = trpc.useUtils();
-  const FCO_TYPES_SET = ["attestation_entree_fco", "attestation_fin_fco", "convocation_fco", "emargement_fco"];
+  const FCO_TYPES_SET = ["attestation_entree_fco", "attestation_fin_fco", "convocation_fco", "emargement_fco", "attestation_fco_taxi", "attestation_fco_vtc", "attestation_mobilite"];
   const selectedSessionItem = sessions.find(s => s.inscription.sessionId === selectedDocSession);
   const isFCOSession = selectedSessionItem?.session.typeSession === "continue" || selectedSessionItem?.session.typeSession === "mobilite";
   const filteredDocTypes = DOC_TYPES_STAGIAIRE.filter(d => isFCOSession ? FCO_TYPES_SET.includes(d.type) : !FCO_TYPES_SET.includes(d.type));

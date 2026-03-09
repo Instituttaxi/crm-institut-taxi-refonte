@@ -1375,7 +1375,10 @@ export type QualiopiDocType =
   | "attestation_entree_fco"   // FCO : attestation d'entrée
   | "attestation_fin_fco"      // FCO : attestation de fin
   | "convocation_fco"          // FCO : convocation
-  | "emargement_fco";          // FCO : feuille d'émargement
+  | "emargement_fco"          // FCO : feuille d'émargement
+  | "attestation_fco_taxi"     // FCO : attestation réglementaire TAXI
+  | "attestation_fco_vtc"      // FCO : attestation réglementaire VTC
+  | "attestation_mobilite";    // Mobilité : attestation réglementaire Mobilité 75
 
 export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "inscription" | "intermediaire" | "final"; needsStagiaire: boolean }> = {
   bulletin_inscription:       { label: "Bulletin d'inscription",           bloc: "inscription",    needsStagiaire: true },
@@ -1397,6 +1400,9 @@ export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "insc
   attestation_fin_fco:         { label: "Attestation de fin FCO",                bloc: "final",          needsStagiaire: true },
   convocation_fco:             { label: "Convocation FCO/Mobilité",              bloc: "inscription",    needsStagiaire: true },
   emargement_fco:              { label: "Feuille d'émargement FCO",              bloc: "intermediaire",  needsStagiaire: false },
+  attestation_fco_taxi:        { label: "Attestation FCO TAXI",                     bloc: "final",          needsStagiaire: true },
+  attestation_fco_vtc:         { label: "Attestation FCO VTC",                      bloc: "final",          needsStagiaire: true },
+  attestation_mobilite:        { label: "Attestation Mobilité 75",                  bloc: "final",          needsStagiaire: true },
 };
 
 export async function generateQualiopiDocument(
@@ -1446,6 +1452,12 @@ export async function generateQualiopiDocument(
       return generateConvocationFCO(stagiaire!, session, org);
     case "emargement_fco":
       return generateFeuilleEmargementFCO([], session, org);
+    case "attestation_fco_taxi":
+      return generateAttestationFCOTaxi(stagiaire!, session, org);
+    case "attestation_fco_vtc":
+      return generateAttestationFCOVtc(stagiaire!, session, org);
+    case "attestation_mobilite":
+      return generateAttestationMobilite(stagiaire!, session, org);
     default:
       throw new Error(`Type de document inconnu : ${type}`);
   }
@@ -1746,6 +1758,167 @@ export async function generateFeuilleEmargementFCO(
   doc.rect(250, y - 3, 295, 35).stroke(colors.navy);
   y += 45;
   drawFooter(doc, org, "Feuille d'émargement FCO — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ─── ATTESTATIONS RÉGLEMENTAIRES FCO / MOBILITÉ ──────────────────────────────
+// Délivrées en fin de formation, conformément à la réglementation.
+// Reprennent le modèle template CRM avec toutes les informations de l'organisme.
+
+// ATT-FCO-TAXI. Attestation de Formation Continue TAXI
+export async function generateAttestationFCOTaxi(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "ATTESTATION DE\nFORMATION CONTINUE TAXI", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "VOS INFORMATIONS PERSONNELLES");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom(s)", value: stagiaire.nom },
+    { label: "Prénom(s)", value: stagiaire.prenom || "—" },
+    { label: "Date et lieu de naissance", value: [stagiaire.dateNaissance, stagiaire.lieuNaissance].filter(Boolean).join(" — ") || "—" },
+    { label: "Téléphone", value: stagiaire.phone || "—" },
+    { label: "Adresse", value: [stagiaire.adresse, stagiaire.codePostal, stagiaire.ville].filter(Boolean).join(", ") || "—" },
+    { label: "E-mail", value: stagiaire.email || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE CARTE PROFESSIONNELLE DE CONDUCTEUR DE TAXI");
+  y = drawInfoBox(doc, y, [
+    { label: "N° de carte professionnelle", value: stagiaire.numCarteProf || "—" },
+    { label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE STAGE");
+  const { duree: dureeTaxi } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Date du stage", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Date d'expiration", value: stagiaire.dateAttestationFCO ? formatDateFr(stagiaire.dateAttestationFCO) : "—" },
+    { label: "Horaires", value: `${session.heureDebut || "09:30"} — ${session.heureFin || "17:30"}` },
+    ...(dureeTaxi ? [{ label: "Durée", value: `${dureeTaxi} heures` }] : []),
+    { label: "Lieu", value: session.lieu || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) certifie que le stagiaire désigné ci-dessus a suivi et validé l'intégralité de la formation de conduite continue (FCO) TAXI.", 50, y, { width: 495 });
+  y += 24;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "ATTESTATION FCO TAXI", "Attestation FCO Taxi — Conforme réglementation", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Signature et tampon de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Attestation de Formation Continue TAXI — N° Agrément : 23/003");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ATT-FCO-VTC. Attestation de Formation Continue VTC
+export async function generateAttestationFCOVtc(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "ATTESTATION DE\nFORMATION CONTINUE VTC", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "VOS INFORMATIONS PERSONNELLES");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom(s)", value: stagiaire.nom },
+    { label: "Prénom(s)", value: stagiaire.prenom || "—" },
+    { label: "Date et lieu de naissance", value: [stagiaire.dateNaissance, stagiaire.lieuNaissance].filter(Boolean).join(" — ") || "—" },
+    { label: "Téléphone", value: stagiaire.phone || "—" },
+    { label: "Adresse", value: [stagiaire.adresse, stagiaire.codePostal, stagiaire.ville].filter(Boolean).join(", ") || "—" },
+    { label: "E-mail", value: stagiaire.email || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE CARTE PROFESSIONNELLE DE CONDUCTEUR VTC");
+  y = drawInfoBox(doc, y, [
+    { label: "N° de carte professionnelle", value: stagiaire.numCarteProf || "—" },
+    { label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE STAGE");
+  const { duree: dureeVtc } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Date du stage", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Date d'expiration", value: stagiaire.dateAttestationFCO ? formatDateFr(stagiaire.dateAttestationFCO) : "—" },
+    { label: "Horaires", value: `${session.heureDebut || "09:30"} — ${session.heureFin || "17:30"}` },
+    ...(dureeVtc ? [{ label: "Durée", value: `${dureeVtc} heures` }] : []),
+    { label: "Lieu", value: session.lieu || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) certifie que le stagiaire désigné ci-dessus a suivi et validé l'intégralité de la formation de conduite continue (FCO) VTC.", 50, y, { width: 495 });
+  y += 24;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "ATTESTATION FCO VTC", "Attestation FCO VTC — Conforme réglementation", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Signature et tampon de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Attestation de Formation Continue VTC — N° Agrément : 23/003");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ATT-MOBILITE. Attestation de Formation Mobilité 75
+export async function generateAttestationMobilite(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "ATTESTATION DE\nFORMATION MOBILITÉ 75", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "VOS INFORMATIONS PERSONNELLES");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom(s)", value: stagiaire.nom },
+    { label: "Prénom(s)", value: stagiaire.prenom || "—" },
+    { label: "Né(e) le", value: stagiaire.dateNaissance || "—" },
+    { label: "Lieu de naissance", value: stagiaire.lieuNaissance || "—" },
+    { label: "Pays", value: "France" },
+    { label: "Téléphone", value: stagiaire.phone || "—" },
+    { label: "Adresse", value: [stagiaire.adresse, stagiaire.codePostal, stagiaire.ville].filter(Boolean).join(", ") || "—" },
+    { label: "Mail", value: stagiaire.email || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE CARTE PROFESSIONNELLE DE CONDUCTEUR TAXI");
+  y = drawInfoBox(doc, y, [
+    { label: "N° de carte professionnelle", value: stagiaire.numCarteProf || "—" },
+    { label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE STAGE");
+  const { duree: dureeMob } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Date de la formation", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "09:30"} — ${session.heureFin || "17:30"}` },
+    ...(dureeMob ? [{ label: "Durée", value: `${dureeMob} heures` }] : []),
+    { label: "Lieu", value: session.lieu || "—" },
+  ]);
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) certifie que le stagiaire désigné ci-dessus a suivi et validé l'intégralité de la formation Mobilité 75.", 50, y, { width: 495 });
+  y += 24;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "ATTESTATION\nMOBILITÉ 75", "Attestation Mobilité 75 — Conforme réglementation", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Signature et tampon de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Attestation de Formation Mobilité 75 — N° Agrément : 23/003");
   const bufferPromise = getBuffer();
   doc.end();
   return bufferPromise;
