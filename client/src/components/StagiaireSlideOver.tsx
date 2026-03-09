@@ -439,7 +439,11 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
       {/* Tabs */}
       <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
-         {(["infos", "cma", "financement", "sessions", "documents", "rdv"] as const).map((tab) => (
+         {(["infos", "cma", "financement", "sessions", "documents", "rdv"] as const).filter(tab => {
+            if (tab !== "cma") return true;
+            const f = (stagiaire?.formation ?? "").toLowerCase();
+            return !f.includes("fco") && !f.includes("mobilit");
+          }).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -511,7 +515,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         )}
 
         {/* ── CMA ── */}
-        {activeTab === "cma" && (
+        {activeTab === "cma" && !((stagiaire?.formation ?? "").toLowerCase().includes("fco") || (stagiaire?.formation ?? "").toLowerCase().includes("mobilit")) && (
           <>
             <div className="bg-muted/40 rounded-xl p-4">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Statut CMA</h4>
