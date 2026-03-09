@@ -643,7 +643,8 @@ export default function StagiaireFormModal({
               </section>
             )}
 
-            {/* ── CMA ── */}
+            {/* ── CMA (masqué pour FCO) ── */}
+            {!form.formation.toLowerCase().includes("fco") && (
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <FileCheck className="w-3.5 h-3.5" /> Dossier CMA
@@ -675,6 +676,7 @@ export default function StagiaireFormModal({
                 </div>
               </div>
             </section>
+            )}
 
             {/* ── Notes ── */}
             <section>
