@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -11,7 +11,9 @@ import {
 } from "chart.js";
 import { Bar, Doughnut } from "react-chartjs-2";
 import { trpc } from "@/lib/trpc";
-import { Download, BarChart2, Users, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Download, BarChart2, Users, CheckCircle, XCircle, Clock, FileText } from "lucide-react";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend, Title);
 
@@ -23,6 +25,8 @@ interface SessionStatsProps {
 export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
   const { data: stats, isLoading } = trpc.sessions.getStats.useQuery({ sessionId });
   const [filterTheorique, setFilterTheorique] = useState<"tous" | "reussi" | "echoue" | "en_attente">("tous");
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const pdfRef = useRef<HTMLDivElement>(null);
 
   const filteredListing = useMemo(() => {
     if (!stats?.listing) return [];
@@ -30,7 +34,7 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
     return stats.listing.filter(r => r.statutExamenTheorique === filterTheorique);
   }, [stats?.listing, filterTheorique]);
 
-  const handleExportExcel = () => {
+  const handleExportCSV = () => {
     if (!filteredListing.length) return;
     const headers = ["Nom", "Prénom", "Email", "Téléphone", "Formation", "Formule", "Théorique", "N° CMA"];
     const rows = filteredListing.map(r => [
@@ -46,6 +50,221 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
     a.download = `stats-${sessionTitre.replace(/\s+/g, "-")}-${filterTheorique}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportPDF = async () => {
+    if (!pdfRef.current || !stats) return;
+    setPdfLoading(true);
+    try {
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = 210;
+      const pageH = 297;
+      const margin = 14;
+      const contentW = pageW - margin * 2;
+      let y = margin;
+
+      // ── En-tête ──
+      pdf.setFillColor(30, 41, 59); // slate-800
+      pdf.rect(0, 0, pageW, 28, "F");
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(14);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("RAPPORT PÉDAGOGIQUE — BILAN DE SESSION", margin, 11);
+      pdf.setFontSize(9);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(sessionTitre, margin, 18);
+      const dateStr = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+      pdf.text(`Édité le ${dateStr}`, pageW - margin, 18, { align: "right" });
+      pdf.setTextColor(180, 180, 180);
+      pdf.setFontSize(7);
+      pdf.text("Institut Taxi — www.institut-taxi.fr — Qualiopi", margin, 24);
+      y = 36;
+
+      // ── KPIs ──
+      pdf.setTextColor(30, 41, 59);
+      pdf.setFontSize(9);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("INDICATEURS CLÉS", margin, y);
+      y += 5;
+
+      const kpis = [
+        { label: "Inscrits", value: stats.total, color: [30, 41, 59] as [number, number, number] },
+        { label: "Réussi", value: stats.reussi, color: [22, 101, 52] as [number, number, number] },
+        { label: "Échoué", value: stats.echoue, color: [153, 27, 27] as [number, number, number] },
+        { label: "En attente", value: stats.enAttente, color: [120, 53, 15] as [number, number, number] },
+      ];
+      const kpiW = contentW / 4 - 2;
+      kpis.forEach((kpi, i) => {
+        const x = margin + i * (kpiW + 2.7);
+        pdf.setFillColor(245, 247, 250);
+        pdf.roundedRect(x, y, kpiW, 18, 2, 2, "F");
+        pdf.setTextColor(...kpi.color);
+        pdf.setFontSize(18);
+        pdf.setFont("helvetica", "bold");
+        pdf.text(String(kpi.value), x + kpiW / 2, y + 11, { align: "center" });
+        pdf.setFontSize(7);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(kpi.label.toUpperCase(), x + kpiW / 2, y + 16, { align: "center" });
+      });
+      y += 24;
+
+      // ── Barre de taux de réussite ──
+      if (stats.ayantPasse > 0) {
+        pdf.setTextColor(30, 41, 59);
+        pdf.setFontSize(8);
+        pdf.setFont("helvetica", "bold");
+        pdf.text("TAUX DE RÉUSSITE", margin, y);
+        const tauxColor: [number, number, number] = stats.tauxReussite >= 70 ? [22, 101, 52] : [153, 27, 27];
+        pdf.setTextColor(...tauxColor);
+        pdf.text(`${stats.tauxReussite}%`, pageW - margin, y, { align: "right" });
+        y += 4;
+        // fond gris
+        pdf.setFillColor(220, 220, 220);
+        pdf.roundedRect(margin, y, contentW, 4, 2, 2, "F");
+        // barre colorée
+        pdf.setFillColor(...tauxColor);
+        pdf.roundedRect(margin, y, contentW * stats.tauxReussite / 100, 4, 2, 2, "F");
+        pdf.setTextColor(100, 100, 100);
+        pdf.setFontSize(7);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(`${stats.ayantPasse} candidats ayant passé l'examen`, margin, y + 8);
+        y += 14;
+      }
+
+      // ── Tableau par formule ──
+      if (stats.parFormule.length > 0) {
+        pdf.setTextColor(30, 41, 59);
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "bold");
+        pdf.text("RÉSULTATS PAR FORMULE", margin, y);
+        y += 5;
+
+        // En-tête tableau
+        pdf.setFillColor(30, 41, 59);
+        pdf.rect(margin, y, contentW, 7, "F");
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFontSize(7.5);
+        pdf.setFont("helvetica", "bold");
+        const cols = [margin + 2, margin + 80, margin + 110, margin + 140, margin + 165];
+        pdf.text("Formule", cols[0], y + 4.5);
+        pdf.text("Inscrits", cols[1], y + 4.5);
+        pdf.text("Réussi", cols[2], y + 4.5);
+        pdf.text("Échoué", cols[3], y + 4.5);
+        pdf.text("Taux", cols[4], y + 4.5);
+        y += 7;
+
+        stats.parFormule.forEach((f, i) => {
+          pdf.setFillColor(i % 2 === 0 ? 250 : 244, i % 2 === 0 ? 250 : 244, i % 2 === 0 ? 250 : 248);
+          pdf.rect(margin, y, contentW, 6.5, "F");
+          pdf.setTextColor(30, 41, 59);
+          pdf.setFontSize(7.5);
+          pdf.setFont("helvetica", "normal");
+          pdf.text(f.formule, cols[0], y + 4.2);
+          pdf.text(String(f.reussi + f.echoue), cols[1], y + 4.2);
+          pdf.setTextColor(22, 101, 52);
+          pdf.text(String(f.reussi), cols[2], y + 4.2);
+          pdf.setTextColor(153, 27, 27);
+          pdf.text(String(f.echoue), cols[3], y + 4.2);
+          const tauxC: [number, number, number] = f.taux >= 70 ? [22, 101, 52] : [153, 27, 27];
+          pdf.setTextColor(...tauxC);
+          pdf.setFont("helvetica", "bold");
+          pdf.text(`${f.taux}%`, cols[4], y + 4.2);
+          y += 6.5;
+        });
+        y += 6;
+      }
+
+      // ── Capture graphiques (donut + barres) ──
+      const chartContainer = pdfRef.current.querySelector<HTMLElement>("[data-pdf-charts]");
+      if (chartContainer) {
+        const canvas = await html2canvas(chartContainer, {
+          scale: 2,
+          backgroundColor: "#ffffff",
+          useCORS: true,
+          logging: false,
+        });
+        const imgData = canvas.toDataURL("image/png");
+        const imgH = (canvas.height / canvas.width) * contentW;
+        // Vérifier si on a besoin d'une nouvelle page
+        if (y + imgH > pageH - 20) {
+          pdf.addPage();
+          y = margin;
+        }
+        pdf.setTextColor(30, 41, 59);
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "bold");
+        pdf.text("GRAPHIQUES", margin, y);
+        y += 5;
+        pdf.addImage(imgData, "PNG", margin, y, contentW, imgH);
+        y += imgH + 8;
+      }
+
+      // ── Listing candidats ──
+      if (stats.listing.length > 0) {
+        if (y > pageH - 60) {
+          pdf.addPage();
+          y = margin;
+        }
+        pdf.setTextColor(30, 41, 59);
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "bold");
+        pdf.text("LISTING CANDIDATS", margin, y);
+        y += 5;
+
+        // En-tête
+        pdf.setFillColor(30, 41, 59);
+        pdf.rect(margin, y, contentW, 7, "F");
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFontSize(7);
+        pdf.setFont("helvetica", "bold");
+        pdf.text("Nom / Prénom", margin + 2, y + 4.5);
+        pdf.text("Formule", margin + 68, y + 4.5);
+        pdf.text("Théorique", margin + 110, y + 4.5);
+        pdf.text("N° CMA", margin + 148, y + 4.5);
+        y += 7;
+
+        stats.listing.forEach((r, i) => {
+          if (y > pageH - 15) {
+            pdf.addPage();
+            y = margin;
+          }
+          pdf.setFillColor(i % 2 === 0 ? 250 : 244, i % 2 === 0 ? 250 : 244, i % 2 === 0 ? 250 : 248);
+          pdf.rect(margin, y, contentW, 6.5, "F");
+          pdf.setTextColor(30, 41, 59);
+          pdf.setFontSize(7);
+          pdf.setFont("helvetica", "normal");
+          pdf.text(`${r.prenom} ${r.nom}`, margin + 2, y + 4.2);
+          pdf.text(r.formule || "—", margin + 68, y + 4.2);
+          const statLabel = r.statutExamenTheorique === "reussi" ? "Réussi" : r.statutExamenTheorique === "echoue" ? "Échoué" : "En attente";
+          const statColor: [number, number, number] = r.statutExamenTheorique === "reussi" ? [22, 101, 52] : r.statutExamenTheorique === "echoue" ? [153, 27, 27] : [120, 53, 15];
+          pdf.setTextColor(...statColor);
+          pdf.setFont("helvetica", "bold");
+          pdf.text(statLabel, margin + 110, y + 4.2);
+          pdf.setTextColor(80, 80, 80);
+          pdf.setFont("helvetica", "normal");
+          pdf.text(r.numeroCMA || "—", margin + 148, y + 4.2);
+          y += 6.5;
+        });
+        y += 4;
+      }
+
+      // ── Pied de page ──
+      const totalPages = (pdf as unknown as { internal: { getNumberOfPages: () => number } }).internal.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        pdf.setPage(p);
+        pdf.setFillColor(245, 247, 250);
+        pdf.rect(0, pageH - 10, pageW, 10, "F");
+        pdf.setTextColor(130, 130, 130);
+        pdf.setFontSize(6.5);
+        pdf.setFont("helvetica", "normal");
+        pdf.text("Institut Taxi — Organisme de formation — SIRET : 84487132100019 — NDA : 11756403575", margin, pageH - 4);
+        pdf.text(`Page ${p} / ${totalPages}`, pageW - margin, pageH - 4, { align: "right" });
+      }
+
+      pdf.save(`rapport-pedagogique-${sessionTitre.replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.pdf`);
+    } finally {
+      setPdfLoading(false);
+    }
   };
 
   if (isLoading) {
@@ -132,7 +351,24 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
   };
 
   return (
-    <div className="space-y-5 p-1">
+    <div ref={pdfRef} className="space-y-5 p-1">
+      {/* ── Barre d'actions ── */}
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">Bilan pédagogique — {sessionTitre}</span>
+        <button
+          onClick={handleExportPDF}
+          disabled={pdfLoading}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted disabled:opacity-60"
+          style={{ borderColor: "oklch(0.50 0.18 255)", color: "oklch(0.40 0.18 255)" }}>
+          {pdfLoading ? (
+            <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <FileText className="w-3 h-3" />
+          )}
+          {pdfLoading ? "Génération…" : "Rapport PDF"}
+        </button>
+      </div>
+
       {/* ── KPIs ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
@@ -171,8 +407,8 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
         </div>
       )}
 
-      {/* ── Graphiques ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* ── Graphiques (capturés pour le PDF) ── */}
+      <div data-pdf-charts className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Donut */}
         <div className="rounded-xl p-4 border" style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Répartition théorique</div>
@@ -249,7 +485,7 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
               <option value="en_attente">En attente ({stats.enAttente})</option>
             </select>
             <button
-              onClick={handleExportExcel}
+              onClick={handleExportCSV}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
               style={{ borderColor: "oklch(0.40 0.15 145)", color: "oklch(0.35 0.15 145)" }}>
               <Download className="w-3 h-3" /> Export CSV
