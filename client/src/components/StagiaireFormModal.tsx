@@ -644,7 +644,7 @@ export default function StagiaireFormModal({
             )}
 
             {/* ── CMA (masqué pour FCO) ── */}
-            {!form.formation.toLowerCase().includes("fco") && (
+            {effectiveTypeSession !== "continue" && effectiveTypeSession !== "mobilite" && (
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <FileCheck className="w-3.5 h-3.5" /> Dossier CMA
