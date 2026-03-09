@@ -3,8 +3,9 @@ import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
   FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
-  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye,
+  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2,
 } from "lucide-react";
+import { SessionStats } from "./SessionStats";
 import PdfPreviewModal from "./PdfPreviewModal";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -85,6 +86,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [showNewStagiaire, setShowNewStagiaire] = useState(false);
   const [showDeleteSessionConfirm, setShowDeleteSessionConfirm] = useState(false);
   const [pendingDesinscrireId, setPendingDesinscrireId] = useState<number | null>(null);
+  const [activeMainSection, setActiveMainSection] = useState<"inscrits" | "stats">("inscrits");
 
   const utils = trpc.useUtils();
 
@@ -1233,7 +1235,36 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                 </div>
               </div>
 
+              {/* ─── ONGLETS INSCRITS / STATISTIQUES ──────────────────── */}
+              <div className="flex items-center gap-1 p-1 rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+                <button
+                  onClick={() => setActiveMainSection("inscrits")}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all"
+                  style={{
+                    backgroundColor: activeMainSection === "inscrits" ? "var(--background)" : "transparent",
+                    color: activeMainSection === "inscrits" ? "var(--foreground)" : "var(--muted-foreground)",
+                    boxShadow: activeMainSection === "inscrits" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                  }}>
+                  <Users className="w-3.5 h-3.5" /> Inscrits
+                </button>
+                <button
+                  onClick={() => setActiveMainSection("stats")}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all"
+                  style={{
+                    backgroundColor: activeMainSection === "stats" ? "var(--background)" : "transparent",
+                    color: activeMainSection === "stats" ? "oklch(0.40 0.15 255)" : "var(--muted-foreground)",
+                    boxShadow: activeMainSection === "stats" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                  }}>
+                  <BarChart2 className="w-3.5 h-3.5" /> Statistiques
+                </button>
+              </div>
+
               {/* Documents Qualiopi déplacés dans la fiche stagiaire */}
+
+              {/* ─── SECTION STATISTIQUES ────────────────────────────────── */}
+              {activeMainSection === "stats" && sessionId && (
+                <SessionStats sessionId={sessionId} sessionTitre={session.titre} />
+              )}
             </>
           ) : (
             <div className="py-12 text-center text-sm text-muted-foreground">Session introuvable</div>

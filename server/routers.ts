@@ -1023,6 +1023,88 @@ export const appRouter = router({
         const url = await getSessionFlyer(input.sessionId);
         return { flyerUrl: url };
       }),
+    getStats: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        const { getDb } = await import('./db');
+        const db = await getDb();
+        if (!db) return null;
+        const { inscriptionsSessions: insc, stagiaires: stag, sessions: sess } = await import('../drizzle/schema');
+        const { eq } = await import('drizzle-orm');
+        // Stats de la session courante
+        const rows = await db.select({ inscription: insc, stagiaire: stag })
+          .from(insc)
+          .innerJoin(stag, eq(insc.stagiaireId, stag.id))
+          .where(eq(insc.sessionId, input.sessionId));
+        const total = rows.length;
+        const reussi = rows.filter(r => r.stagiaire.statutExamenTheorique === 'reussi').length;
+        const echoue = rows.filter(r => r.stagiaire.statutExamenTheorique === 'echoue').length;
+        const enAttente = rows.filter(r => r.stagiaire.statutExamenTheorique === 'en_attente').length;
+        const ayantPasse = reussi + echoue;
+        const tauxReussite = ayantPasse > 0 ? Math.round((reussi / ayantPasse) * 100) : 0;
+        // Par formule
+        const formuleMap: Record<string, { reussi: number; echoue: number }> = {};
+        for (const r of rows) {
+          const f = r.stagiaire.formule ?? 'Non renseigné';
+          if (!formuleMap[f]) formuleMap[f] = { reussi: 0, echoue: 0 };
+          if (r.stagiaire.statutExamenTheorique === 'reussi') formuleMap[f].reussi++;
+          else if (r.stagiaire.statutExamenTheorique === 'echoue') formuleMap[f].echoue++;
+        }
+        const parFormule = Object.entries(formuleMap).map(([formule, v]) => ({
+          formule,
+          reussi: v.reussi,
+          echoue: v.echoue,
+          taux: (v.reussi + v.echoue) > 0 ? Math.round((v.reussi / (v.reussi + v.echoue)) * 100) : 0,
+        }));
+        // Par formation
+        const formationMap: Record<string, { reussi: number; echoue: number }> = {};
+        for (const r of rows) {
+          const f = r.stagiaire.formation ?? 'Non renseigné';
+          if (!formationMap[f]) formationMap[f] = { reussi: 0, echoue: 0 };
+          if (r.stagiaire.statutExamenTheorique === 'reussi') formationMap[f].reussi++;
+          else if (r.stagiaire.statutExamenTheorique === 'echoue') formationMap[f].echoue++;
+        }
+        const parFormation = Object.entries(formationMap).map(([formation, v]) => ({
+          formation,
+          reussi: v.reussi,
+          echoue: v.echoue,
+          taux: (v.reussi + v.echoue) > 0 ? Math.round((v.reussi / (v.reussi + v.echoue)) * 100) : 0,
+        }));
+        // Listing pour export CMA
+        const listing = rows.map(r => ({
+          id: r.stagiaire.id,
+          nom: r.stagiaire.nom,
+          prenom: r.stagiaire.prenom ?? '',
+          email: r.stagiaire.email ?? '',
+          phone: r.stagiaire.phone,
+          formation: r.stagiaire.formation ?? '',
+          formule: r.stagiaire.formule ?? '',
+          statutExamenTheorique: r.stagiaire.statutExamenTheorique,
+          numeroCMA: r.stagiaire.numeroCMA ?? '',
+        }));
+        // Comparaison toutes sessions
+        const allSessions = await db.select().from(sess).orderBy(sess.dateDebut);
+        const comparaison = await Promise.all(allSessions.map(async (s) => {
+          const sRows = await db.select({ stagiaire: stag })
+            .from(insc)
+            .innerJoin(stag, eq(insc.stagiaireId, stag.id))
+            .where(eq(insc.sessionId, s.id));
+          const sr = sRows.filter(r => r.stagiaire.statutExamenTheorique === 'reussi').length;
+          const se = sRows.filter(r => r.stagiaire.statutExamenTheorique === 'echoue').length;
+          const ap = sr + se;
+          return {
+            id: s.id,
+            titre: s.titre,
+            dateDebut: s.dateDebut,
+            typeFormation: s.typeFormation,
+            total: sRows.length,
+            reussi: sr,
+            echoue: se,
+            taux: ap > 0 ? Math.round((sr / ap) * 100) : 0,
+          };
+        }));
+        return { total, reussi, echoue, enAttente, ayantPasse, tauxReussite, parFormule, parFormation, listing, comparaison };
+      }),
   }),
   search: router({
     global: protectedProcedure
