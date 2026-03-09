@@ -104,8 +104,10 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   });
   const [editingStatus, setEditingStatus] = useState(false);
 
-  // ─── Editable fields state ──────────────────────────────────────────────
+  // ─── Editable fields state ────────────────────────────────────────────────────────
   const [editMode, setEditMode] = useState(false);
+  const [editNom, setEditNom] = useState(() => { const parts = (prospect?.name || "").trim().split(/\s+/); return parts[parts.length - 1] || ""; });
+  const [editPrenom, setEditPrenom] = useState(() => { const parts = (prospect?.name || "").trim().split(/\s+/); return parts.length > 1 ? parts.slice(0, -1).join(" ") : ""; });
   const [editPhone, setEditPhone] = useState(prospect?.phone || "");
   const [editEmail, setEditEmail] = useState(prospect?.email || "");
   const [editAdresse, setEditAdresse] = useState(prospect?.adresse || "");
@@ -125,6 +127,9 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 
   useEffect(() => {
     if (prospect) {
+      const parts = (prospect.name || "").trim().split(/\s+/);
+      setEditNom(parts[parts.length - 1] || "");
+      setEditPrenom(parts.length > 1 ? parts.slice(0, -1).join(" ") : "");
       setEditPhone(prospect.phone || "");
       setEditEmail(prospect.email || "");
       setEditAdresse(prospect.adresse || "");
@@ -167,13 +172,12 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const statusCfg = statusOptions.find(s => s.value === prospect.status) || statusOptions[0];
 
   const handleSaveAll = () => {
-    const nameParts = prospect.name.trim().split(/\s+/);
-    const prenom = nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : undefined;
-    const nom = nameParts[nameParts.length - 1];
+    if (!editNom.trim()) { toast.error("Le nom est obligatoire"); return; }
     updateMutation.mutate({
       id: prospect.id,
       data: {
-        nom, prenom,
+        nom: editNom.trim(),
+        prenom: editPrenom.trim() || undefined,
         phone: editPhone, email: editEmail || undefined,
         adresse: editAdresse || undefined, codePostal: editCodePostal || undefined,
         ville: editVille || undefined, source: editSource,
@@ -356,6 +360,8 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
             prospect={prospect}
             editMode={editMode}
             setEditMode={setEditMode}
+            editNom={editNom} setEditNom={setEditNom}
+            editPrenom={editPrenom} setEditPrenom={setEditPrenom}
             editPhone={editPhone} setEditPhone={setEditPhone}
             editEmail={editEmail} setEditEmail={setEditEmail}
             editAdresse={editAdresse} setEditAdresse={setEditAdresse}
@@ -447,7 +453,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
 // ═══════════════════════════════════════════════════════════════════════════════
 // ONGLET INFORMATIONS
 // ═══════════════════════════════════════════════════════════════════════════════
-function InfosTab({ prospect, editMode, setEditMode, editPhone, setEditPhone, editEmail, setEditEmail, editAdresse, setEditAdresse, editCodePostal, setEditCodePostal, editVille, setEditVille, editSource, setEditSource, editCommercial, setEditCommercial, editFormation, setEditFormation, editPriorite, setEditPriorite, editNotes, setEditNotes, customFields, setCustomFields, showCustomFieldForm, setShowCustomFieldForm, newFieldLabel, setNewFieldLabel, newFieldValue, setNewFieldValue, handleSaveAll, handleAddCustomField, handleRemoveCustomField, updateMutation, inputCls, inputStyle }: any) {
+function InfosTab({ prospect, editMode, setEditMode, editNom, setEditNom, editPrenom, setEditPrenom, editPhone, setEditPhone, editEmail, setEditEmail, editAdresse, setEditAdresse, editCodePostal, setEditCodePostal, editVille, setEditVille, editSource, setEditSource, editCommercial, setEditCommercial, editFormation, setEditFormation, editPriorite, setEditPriorite, editNotes, setEditNotes, customFields, setCustomFields, showCustomFieldForm, setShowCustomFieldForm, newFieldLabel, setNewFieldLabel, newFieldValue, setNewFieldValue, handleSaveAll, handleAddCustomField, handleRemoveCustomField, updateMutation, inputCls, inputStyle }: any) {
   // Chercher le stagiaire converti depuis ce prospect
   const stagiaireQuery = trpc.stagiaires.list.useQuery(undefined, { enabled: !!prospect?.id });
   const stagiaireConverti = stagiaireQuery.data?.find((s: any) => s.prospectId === prospect?.id);
@@ -477,6 +483,23 @@ function InfosTab({ prospect, editMode, setEditMode, editPhone, setEditPhone, ed
             : editMode ? <><Save className="w-3 h-3" /> Sauvegarder</> : <><Edit2 className="w-3 h-3" /> Modifier</>}
         </button>
       </div>
+
+      {/* Identité */}
+      {editMode && (
+        <div className="bg-muted/40 rounded-xl p-4 space-y-3">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Identité</h4>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="text-xs text-muted-foreground mb-1">Prénom</div>
+              <input type="text" value={editPrenom} onChange={e => setEditPrenom(e.target.value)} placeholder="Jean" className={inputCls} style={inputStyle} />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground mb-1">Nom <span className="text-red-500">*</span></div>
+              <input type="text" value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="DUPONT" className={inputCls} style={inputStyle} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Coordonnées */}
       <div className="bg-muted/40 rounded-xl p-4 space-y-3">

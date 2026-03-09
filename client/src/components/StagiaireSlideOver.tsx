@@ -12,11 +12,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
+import { FORMATIONS_ALL } from "@shared/formations";
+
+const FORMULES_LIST = ["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"];
+const FINANCEMENTS_LIST = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
 
 export interface Stagiaire {
   id: number;
   initials: string;
   name: string;
+  // Champs séparés pour l'édition
+  nom?: string;
+  prenom?: string;
+  formation?: string;
   phone: string;
   email: string;
   adresse?: string;
@@ -102,6 +110,20 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [prixFormation, setPrixFormation] = useState<number>(stagiaire?.montantTotal ?? 0);
   const [prixFormationInput, setPrixFormationInput] = useState<string>(String(stagiaire?.montantTotal ?? 0));
 
+  // ── Modal « Modifier la fiche »
+  const [showEditFiche, setShowEditFiche] = useState(false);
+  const [editNom, setEditNom] = useState(stagiaire?.nom ?? "");
+  const [editPrenom, setEditPrenom] = useState(stagiaire?.prenom ?? "");
+  const [editPhone, setEditPhone] = useState(stagiaire?.phone ?? "");
+  const [editEmail, setEditEmail] = useState(stagiaire?.email ?? "");
+  const [editFormation, setEditFormation] = useState(stagiaire?.formation ?? "");
+  const [editFormule, setEditFormule] = useState(stagiaire?.formule ?? "");
+  const [editFinancement, setEditFinancement] = useState(stagiaire?.financement ?? "—");
+  const [editAdresseF, setEditAdresseF] = useState(stagiaire?.adresse ?? "");
+  const [editCodePostalF, setEditCodePostalF] = useState(stagiaire?.codePostal ?? "");
+  const [editVilleF, setEditVilleF] = useState(stagiaire?.ville ?? "");
+  const [editNotes, setEditNotes] = useState(stagiaire?.notes ?? "");
+
   // ── RDV Stagiaires
   const { data: rdvList, refetch: refetchRdv } = trpc.stagiaires.listRdv.useQuery(
     { stagiaireId: stagiaire?.id ?? 0 },
@@ -118,6 +140,39 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     onError: (err) => toast.error(err.message || "Erreur lors de l'envoi du rappel"),
   });
 
+  // Mutation pour modifier la fiche complète
+  const updateFicheMutation = trpc.stagiaires.update.useMutation({
+    onSuccess: () => {
+      toast.success("Fiche mise à jour");
+      utils.stagiaires.list.invalidate();
+      utils.stagiaires.getById.invalidate({ id: stagiaire?.id ?? 0 });
+      invalidateParentSession();
+      setShowEditFiche(false);
+    },
+    onError: () => toast.error("Erreur lors de la mise à jour"),
+  });
+
+  const handleSaveFiche = () => {
+    if (!stagiaire) return;
+    if (!editNom.trim()) { toast.error("Le nom est obligatoire"); return; }
+    updateFicheMutation.mutate({
+      id: stagiaire.id,
+      data: {
+        nom: editNom.trim(),
+        prenom: editPrenom.trim() || undefined,
+        phone: editPhone.trim(),
+        email: editEmail.trim() || undefined,
+        formation: editFormation || undefined,
+        formule: editFormule || undefined,
+        financement: editFinancement || "—",
+        adresse: editAdresseF || undefined,
+        codePostal: editCodePostalF || undefined,
+        ville: editVilleF || undefined,
+        notes: editNotes || undefined,
+      },
+    });
+  };
+
   // Sync states when stagiaire changes (prevents stale values when switching between stagiaires)
   // NOTE: no tab reset — user keeps their current tab when navigating between stagiaires
   useEffect(() => {
@@ -132,6 +187,18 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     setPaiements(stagiaire.paiements || []);
     setPrixFormation(stagiaire.montantTotal ?? 0);
     setPrixFormationInput(String(stagiaire.montantTotal ?? 0));
+    // Resync champs fiche
+    setEditNom(stagiaire.nom ?? "");
+    setEditPrenom(stagiaire.prenom ?? "");
+    setEditPhone(stagiaire.phone ?? "");
+    setEditEmail(stagiaire.email ?? "");
+    setEditFormation(stagiaire.formation ?? "");
+    setEditFormule(stagiaire.formule ?? "");
+    setEditFinancement(stagiaire.financement ?? "—");
+    setEditAdresseF(stagiaire.adresse ?? "");
+    setEditCodePostalF(stagiaire.codePostal ?? "");
+    setEditVilleF(stagiaire.ville ?? "");
+    setEditNotes(stagiaire.notes ?? "");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stagiaire?.id, stagiaire?.paiements]);
   const [newPaiement, setNewPaiement] = useState({ date: "", montant: "", mode: "Virement", ref: "" });
@@ -305,15 +372,25 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           </button>
         </div>
 
-        {/* Bouton Créer facture */}
-        <button
-          onClick={() => setShowFactureModal(true)}
-          className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-colors border"
-          style={{ borderColor: "var(--brand-gold)", color: "oklch(0.50 0.18 85)", backgroundColor: "oklch(0.97 0.04 85)" }}
-        >
-          <Receipt className="w-3.5 h-3.5" />
-          Créer une facture
-        </button>
+        {/* Boutons d'action */}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            onClick={() => setShowEditFiche(true)}
+            className="flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-colors border"
+            style={{ borderColor: "var(--brand-navy)", color: "var(--brand-navy)", backgroundColor: "oklch(0.97 0.02 255)" }}
+          >
+            <Edit2 className="w-3.5 h-3.5" />
+            Modifier la fiche
+          </button>
+          <button
+            onClick={() => setShowFactureModal(true)}
+            className="flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-colors border"
+            style={{ borderColor: "var(--brand-gold)", color: "oklch(0.50 0.18 85)", backgroundColor: "oklch(0.97 0.04 85)" }}
+          >
+            <Receipt className="w-3.5 h-3.5" />
+            Créer une facture
+          </button>
+        </div>
 
         <div className="flex items-center gap-2 flex-wrap mt-2">
           {stagiaire.financement !== "—" && (
@@ -1041,6 +1118,132 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           stagiaire={stagiaire}
           onClose={() => setShowFactureModal(false)}
         />
+      )}
+
+      {/* ── Modal Modifier la fiche ── */}
+      {showEditFiche && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+          <div className="w-full max-w-lg rounded-2xl shadow-2xl flex flex-col max-h-[90vh]" style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+            {/* En-tête modal */}
+            <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+              <div className="flex items-center gap-2">
+                <Edit2 className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+                <span className="font-bold text-sm text-foreground">Modifier la fiche</span>
+              </div>
+              <button onClick={() => setShowEditFiche(false)} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted">
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            {/* Contenu scrollable */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {/* Identité */}
+              <div>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Identité</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Prénom</label>
+                    <input type="text" value={editPrenom} onChange={e => setEditPrenom(e.target.value)} placeholder="Jean" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Nom <span className="text-red-500">*</span></label>
+                    <input type="text" value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="DUPONT" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Coordonnées */}
+              <div>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Coordonnées</h4>
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Téléphone</label>
+                    <input type="tel" value={editPhone} onChange={e => setEditPhone(e.target.value)} placeholder="06 00 00 00 00" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Email</label>
+                    <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="jean@exemple.fr" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Adresse</label>
+                    <AddressAutocomplete
+                      value={editAdresseF}
+                      onChange={setEditAdresseF}
+                      onSelect={({ adresse: a, codePostal: cp, ville: v }) => { setEditAdresseF(a); setEditCodePostalF(cp); setEditVilleF(v); }}
+                      placeholder="Adresse..."
+                      className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none"
+                      style={{ borderColor: "var(--border)" }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Code postal</label>
+                      <input type="text" value={editCodePostalF} onChange={e => setEditCodePostalF(e.target.value)} placeholder="75000" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Ville</label>
+                      <input type="text" value={editVilleF} onChange={e => setEditVilleF(e.target.value)} placeholder="Paris" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Formation */}
+              <div>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Formation</h4>
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Formation visée</label>
+                    <select value={editFormation} onChange={e => setEditFormation(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+                      <option value="">Non définie</option>
+                      {FORMATIONS_ALL.map(f => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Formule</label>
+                    <select value={editFormule} onChange={e => setEditFormule(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+                      <option value="">Non définie</option>
+                      {FORMULES_LIST.map(f => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Financement</label>
+                    <select value={editFinancement} onChange={e => setEditFinancement(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+                      {FINANCEMENTS_LIST.map(f => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Notes</h4>
+                <textarea value={editNotes} onChange={e => setEditNotes(e.target.value)} rows={3} placeholder="Notes..." className="w-full px-3 py-2 text-sm rounded-lg border bg-background resize-none focus:outline-none" style={{ borderColor: "var(--border)" }} />
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex gap-3 px-5 py-4 border-t" style={{ borderColor: "var(--border)" }}>
+              <button
+                onClick={() => setShowEditFiche(false)}
+                className="flex-1 py-2 rounded-xl text-sm font-semibold border transition-colors hover:bg-muted"
+                style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleSaveFiche}
+                disabled={updateFicheMutation.isPending}
+                className="flex-1 py-2 rounded-xl text-sm font-semibold text-white transition-colors disabled:opacity-60"
+                style={{ backgroundColor: "var(--brand-navy)" }}
+              >
+                {updateFicheMutation.isPending ? (
+                  <span className="flex items-center justify-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Enregistrement...</span>
+                ) : "Enregistrer"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
