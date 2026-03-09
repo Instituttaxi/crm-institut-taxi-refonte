@@ -1432,7 +1432,7 @@ export function DocumentsSection({ sessionId }: { sessionId: number }) {
   const [previewingType, setPreviewingType] = useState<string | null>(null);
 
   const { data: docs = [], refetch } = trpc.qualiopiDocs.list.useQuery({ sessionId });
-  const { data: docTypes = [] } = trpc.qualiopiDocs.docTypes.useQuery();
+  const { data: docTypes = [] } = trpc.qualiopiDocs.docTypes.useQuery({ sessionId });
 
   const generateBulk = trpc.qualiopiDocs.generateBulk.useMutation({
     onSuccess: (data) => {

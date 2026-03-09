@@ -2375,14 +2375,24 @@ export const appRouter = router({
   // ═══════════════════════════════════════════════════════════════════════════
   qualiopiDocs: router({
     // Liste des types de documents disponibles
-    docTypes: protectedProcedure.query(() => {
-      return Object.entries(DOC_TYPE_INFO).map(([key, info]) => ({
-        type: key,
-        label: info.label,
-        bloc: info.bloc,
-        needsStagiaire: info.needsStagiaire,
-      }));
-    }),
+    docTypes: protectedProcedure
+      .input(z.object({ sessionId: z.number().optional() }).optional())
+      .query(async ({ input }) => {
+        const FCO_TYPES = ["attestation_entree_fco", "attestation_fin_fco", "convocation_fco", "emargement_fco"];
+        let isFCOSession = false;
+        if (input?.sessionId) {
+          const sess = await getSessionById(input.sessionId);
+          isFCOSession = sess?.typeSession === "continue" || sess?.typeSession === "mobilite";
+        }
+        return Object.entries(DOC_TYPE_INFO)
+          .filter(([key]) => isFCOSession ? FCO_TYPES.includes(key) : !FCO_TYPES.includes(key))
+          .map(([key, info]) => ({
+            type: key,
+            label: info.label,
+            bloc: info.bloc,
+            needsStagiaire: info.needsStagiaire,
+          }));
+      }),
 
     // Générer un document individuel pour un stagiaire
     generate: protectedProcedure
