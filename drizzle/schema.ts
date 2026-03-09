@@ -83,6 +83,13 @@ export const stagiaires = mysqlTable("stagiaires", {
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
   documentsDossier: json("documentsDossier").$type<Record<string, boolean>>(),
+  // FCO / Mobilité
+  dateNaissance: varchar("dateNaissance", { length: 32 }),
+  lieuNaissance: varchar("lieuNaissance", { length: 128 }),
+  numCarteProf: varchar("numCarteProf", { length: 64 }),
+  prefectureDelivrance: varchar("prefectureDelivrance", { length: 128 }),
+  typeFormationFCO: varchar("typeFormationFCO", { length: 64 }), // "FCO Taxi", "FCO VTC", "Mobilité Taxi"
+  dateAttestationFCO: varchar("dateAttestationFCO", { length: 32 }), // date de délivrance attestation FCO
   // Traçabilité prospect d'origine
   prospectId: int("prospectId").references(() => prospects.id, { onDelete: "set null" }),
   archivedAt: timestamp("archivedAt"),

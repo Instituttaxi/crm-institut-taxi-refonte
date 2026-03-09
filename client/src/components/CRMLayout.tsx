@@ -20,6 +20,7 @@ import {
   ArrowUpDown,
   ShieldCheck,
   Settings,
+  RotateCcw,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -62,6 +63,7 @@ const navGroups: NavGroup[] = [
       { label: "Plannings", href: "/plannings", icon: Calendar },
       { label: "Documents", href: "/documents", icon: FileText },
       { label: "Conformité Qualiopi", href: "/conformite", icon: ShieldCheck },
+      { label: "Renouvellements FCO", href: "/renouvellements-fco", icon: RotateCcw },
     ],
   },
   {

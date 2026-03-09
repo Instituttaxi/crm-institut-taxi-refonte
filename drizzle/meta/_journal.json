@@ -183,6 +183,13 @@
       "when": 1773055340195,
       "tag": "0025_bouncy_reavers",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1773067312673,
+      "tag": "0026_tricky_spectrum",
+      "breakpoints": true
     }
   ]
 }

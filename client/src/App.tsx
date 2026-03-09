@@ -29,6 +29,7 @@ import DocumentsPage from "./pages/Documents";
 import Formations from "./pages/Formations";
 import Partenaires from "./pages/Partenaires";
 import Archives from "./pages/Archives";
+import RenouvellementsFCO from "./pages/RenouvellementsFCO";
 import Plannings from "./pages/Plannings";
 import ConformiteQualiopi from "./pages/ConformiteQualiopi";
 import DossierProspect from "./pages/DossierProspect";
@@ -94,6 +95,7 @@ function AppRoutes() {
             {() => <Formations />}
           </Route>
           <Route path="/archivage" component={Archives} />
+          <Route path="/renouvellements-fco" component={RenouvellementsFCO} />
           <Route path="/ia" component={IntelligenceIA} />
           <Route path="/utilisateurs" component={Utilisateurs} />
           <Route path="/migration" component={Migration} />

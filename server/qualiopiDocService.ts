@@ -65,6 +65,12 @@ export interface StagiaireData {
   dureePersonnalisee?: number | null;
   formule?: string | null;
   numeroCMA?: string | null; // utilisé comme numéro dossier CPF si financement === "CPF"
+  dateNaissance?: string | null;
+  lieuNaissance?: string | null;
+  numCarteProf?: string | null;
+  prefectureDelivrance?: string | null;
+  typeFormationFCO?: string | null;
+  dateAttestationFCO?: string | null;
 }
 
 // Durées standard par formule
@@ -1365,7 +1371,11 @@ export type QualiopiDocType =
   | "certificat_realisation"
   | "questionnaire_satisfaction"
   | "bilan_pedagogique"
-  | "attestation_entree"; // attestation d'entrée en formation
+  | "attestation_entree" // attestation d'entrée en formation
+  | "attestation_entree_fco"   // FCO : attestation d'entrée
+  | "attestation_fin_fco"      // FCO : attestation de fin
+  | "convocation_fco"          // FCO : convocation
+  | "emargement_fco";          // FCO : feuille d'émargement
 
 export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "inscription" | "intermediaire" | "final"; needsStagiaire: boolean }> = {
   bulletin_inscription:       { label: "Bulletin d'inscription",           bloc: "inscription",    needsStagiaire: true },
@@ -1383,6 +1393,10 @@ export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "insc
   questionnaire_satisfaction: { label: "Questionnaire de satisfaction",    bloc: "final",          needsStagiaire: true },
   bilan_pedagogique:          { label: "Bilan pédagogique",                bloc: "final",          needsStagiaire: false },
   attestation_entree:          { label: "Attestation d'entrée en formation", bloc: "inscription",     needsStagiaire: true },
+  attestation_entree_fco:      { label: "Attestation d'entrée FCO",              bloc: "inscription",    needsStagiaire: true },
+  attestation_fin_fco:         { label: "Attestation de fin FCO",                bloc: "final",          needsStagiaire: true },
+  convocation_fco:             { label: "Convocation FCO/Mobilité",              bloc: "inscription",    needsStagiaire: true },
+  emargement_fco:              { label: "Feuille d'émargement FCO",              bloc: "intermediaire",  needsStagiaire: false },
 };
 
 export async function generateQualiopiDocument(
@@ -1424,6 +1438,14 @@ export async function generateQualiopiDocument(
       return generateBilanPedagogique(session, org, nbStagiaires ?? 0);
     case "attestation_entree":
       return generateAttestationEntreeFormation(stagiaire!, session, org);
+    case "attestation_entree_fco":
+      return generateAttestationEntreeFCO(stagiaire!, session, org);
+    case "attestation_fin_fco":
+      return generateAttestationFinFCO(stagiaire!, session, org);
+    case "convocation_fco":
+      return generateConvocationFCO(stagiaire!, session, org);
+    case "emargement_fco":
+      return generateFeuilleEmargementFCO([], session, org);
     default:
       throw new Error(`Type de document inconnu : ${type}`);
   }
@@ -1499,6 +1521,231 @@ export async function generateSituationFinanciere(
   if (y > 660) y = 660;
   (doc as any)._y = y;
   drawFooter(doc, org, "Situation financière stagiaire — Document interne");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// BLOC FCO / MOBILITÉ
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// FCO-1. Attestation d'entrée en formation FCO/Mobilité
+export async function generateAttestationEntreeFCO(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "ATTESTATION\nD'ENTRÉE EN FORMATION", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "IDENTIFICATION DU STAGIAIRE");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: stagiaire.nom },
+    { label: "Prénom", value: stagiaire.prenom || "—" },
+    ...(stagiaire.dateNaissance ? [{ label: "Date de naissance", value: stagiaire.dateNaissance }] : []),
+    ...(stagiaire.lieuNaissance ? [{ label: "Lieu de naissance", value: stagiaire.lieuNaissance }] : []),
+    ...(stagiaire.numCarteProf ? [{ label: "N° carte professionnelle", value: stagiaire.numCarteProf }] : []),
+    ...(stagiaire.prefectureDelivrance ? [{ label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "FORMATION");
+  const { duree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Intitulé", value: session.titre },
+    { label: "Type", value: stagiaire.typeFormationFCO || session.typeFormation },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+    { label: "Lieu", value: session.lieu || "—" },
+    ...(duree ? [{ label: "Durée", value: `${duree} heures` }] : []),
+    ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) certifie l'entrée en formation du stagiaire désigné ci-dessus à la date indiquée.", 50, y, { width: 495, lineBreak: false });
+  y += 20;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "ATTESTATION\nD'ENTRÉE EN FORMATION", "Attestation entrée FCO — Conforme Qualiopi", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Signature de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Attestation d'entrée en formation FCO — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// FCO-2. Attestation de fin de formation FCO/Mobilité
+export async function generateAttestationFinFCO(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "ATTESTATION\nDE FIN DE FORMATION", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "IDENTIFICATION DU STAGIAIRE");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: stagiaire.nom },
+    { label: "Prénom", value: stagiaire.prenom || "—" },
+    ...(stagiaire.dateNaissance ? [{ label: "Date de naissance", value: stagiaire.dateNaissance }] : []),
+    ...(stagiaire.lieuNaissance ? [{ label: "Lieu de naissance", value: stagiaire.lieuNaissance }] : []),
+    ...(stagiaire.numCarteProf ? [{ label: "N° carte professionnelle", value: stagiaire.numCarteProf }] : []),
+    ...(stagiaire.prefectureDelivrance ? [{ label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "FORMATION SUIVIE");
+  const { duree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Intitulé", value: session.titre },
+    { label: "Type", value: stagiaire.typeFormationFCO || session.typeFormation },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+    { label: "Lieu", value: session.lieu || "—" },
+    ...(duree ? [{ label: "Durée", value: `${duree} heures` }] : []),
+    ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+    ...(stagiaire.dateAttestationFCO ? [{ label: "Date d'attestation FCO", value: stagiaire.dateAttestationFCO }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) certifie que le stagiaire désigné ci-dessus a suivi et validé l'intégralité de la formation indiquée.", 50, y, { width: 495, lineBreak: false });
+  y += 20;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "ATTESTATION\nDE FIN DE FORMATION", "Attestation fin FCO — Conforme Qualiopi", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Signature de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Attestation de fin de formation FCO — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// FCO-3. Convocation FCO/Mobilité
+export async function generateConvocationFCO(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "CONVOCATION\nFCO / MOBILITÉ", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "STAGIAIRE CONVOQUÉ");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: stagiaire.nom },
+    { label: "Prénom", value: stagiaire.prenom || "—" },
+    { label: "Téléphone", value: stagiaire.phone },
+    { label: "Email", value: stagiaire.email || "—" },
+    ...(stagiaire.numCarteProf ? [{ label: "N° carte professionnelle", value: stagiaire.numCarteProf }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "DÉTAILS DE LA FORMATION");
+  const { duree } = resolveDureeFormation(stagiaire, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Intitulé", value: session.titre },
+    { label: "Type", value: stagiaire.typeFormationFCO || session.typeFormation },
+    { label: "Date", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+    { label: "Lieu", value: session.lieu || "—" },
+    ...(duree ? [{ label: "Durée", value: `${duree} heures` }] : []),
+    ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y += 10;
+  doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
+    .text("DOCUMENTS À APPORTER LE JOUR DE LA FORMATION", 50, y, { width: 495, lineBreak: false });
+  y += 18;
+  const docs = [
+    "Carte professionnelle de conducteur de taxi ou VTC",
+    "Pièce d'identité en cours de validité",
+    "Permis de conduire",
+    "Justificatif de domicile de moins de 3 mois",
+    "Attestation FCO précédente (si renouvellement)",
+  ];
+  docs.forEach(d => {
+    y = checkPageBreak(doc, y, 18);
+    doc.fillColor("#111827").fontSize(9).font("Helvetica")
+      .text(`• ${d}`, 60, y, { width: 480, lineBreak: false });
+    y += 16;
+  });
+  y += 10;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "CONVOCATION\nFCO / MOBILITÉ", "Convocation FCO — Conforme Qualiopi", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Accusé de réception stagiaire", name: fullName(stagiaire), mention: "(Date et signature)" },
+    { title: "Signature de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Convocation FCO/Mobilité — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// FCO-4. Feuille d'émargement FCO/Mobilité
+export async function generateFeuilleEmargementFCO(
+  stagiaires: StagiaireData[], session: SessionData, org: OrganismeData
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  drawHeader(doc, org, "FEUILLE\nD'ÉMARGEMENT FCO", logoBuffer);
+  let y = 125;
+  y = drawSectionTitle(doc, y, "INFORMATIONS DE LA SESSION");
+  const { duree } = resolveDureeFormation(stagiaires[0] ?? { id: 0, nom: "", prenom: null, phone: "", email: null, adresse: null, codePostal: null, ville: null, formation: null, financement: null, montantTotal: null }, session.dureeHeures);
+  y = drawInfoBox(doc, y, [
+    { label: "Intitulé", value: session.titre },
+    { label: "Type", value: session.typeFormation },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
+    { label: "Lieu", value: session.lieu || "—" },
+    ...(duree ? [{ label: "Durée", value: `${duree} heures` }] : []),
+    ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+  ]);
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "LISTE DES STAGIAIRES");
+  // En-tête du tableau
+  const colW = [30, 160, 130, 90, 85];
+  const colX = [50, 80, 240, 370, 460];
+  const headers = ["#", "Nom / Prénom", "N° Carte Pro", "Matin", "Après-midi"];
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold");
+  headers.forEach((h, i) => {
+    doc.text(h, colX[i], y + 5, { width: colW[i], lineBreak: false });
+  });
+  doc.rect(50, y, 495, 20).fillAndStroke(colors.light, colors.navy);
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold");
+  headers.forEach((h, i) => {
+    doc.text(h, colX[i], y + 6, { width: colW[i], lineBreak: false });
+  });
+  y += 22;
+  // Lignes stagiaires
+  stagiaires.forEach((s, idx) => {
+    y = checkPageBreak(doc, y, 22);
+    if (idx % 2 === 0) {
+      doc.rect(50, y, 495, 20).fill("oklch(0.97 0.01 240)");
+    }
+    doc.fillColor("#111827").fontSize(8).font("Helvetica");
+    doc.text(String(idx + 1), colX[0], y + 6, { width: colW[0], lineBreak: false });
+    doc.text(fullName(s), colX[1], y + 6, { width: colW[1], lineBreak: false });
+    doc.text(s.numCarteProf || s.numeroCMA || "—", colX[2], y + 6, { width: colW[2], lineBreak: false });
+    // Colonnes signature (vides)
+    doc.rect(colX[3] + 5, y + 3, 70, 14).stroke(colors.navy);
+    doc.rect(colX[4] + 5, y + 3, 70, 14).stroke(colors.navy);
+    y += 22;
+  });
+  y += 15;
+  y = checkPageBreak(doc, y, 50);
+  doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
+    .text("Signature du formateur :", 50, y, { width: 200, lineBreak: false });
+  doc.rect(250, y - 3, 295, 35).stroke(colors.navy);
+  y += 45;
+  drawFooter(doc, org, "Feuille d'émargement FCO — Conforme Qualiopi");
   const bufferPromise = getBuffer();
   doc.end();
   return bufferPromise;

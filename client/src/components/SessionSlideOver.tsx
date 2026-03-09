@@ -788,6 +788,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
+                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Attestation FCO</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>
@@ -949,7 +950,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     {/* Carte pro (non-initiale) */}
                                     {!isInitiale && (
                                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                                        {stagiaire.numeroCMA ?? "—"}
+                                        {(stagiaire as any).numCarteProf ?? stagiaire.numeroCMA ?? "—"}
+                                      </td>
+                                    )}
+                                    {/* Attestation FCO (non-initiale) */}
+                                    {!isInitiale && (
+                                      <td className="px-3 py-2 whitespace-nowrap">
+                                        {(stagiaire as any).dateAttestationFCO ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" }}>
+                                            {(stagiaire as any).dateAttestationFCO}
+                                          </span>
+                                        ) : (
+                                          <span className="text-xs text-muted-foreground">—</span>
+                                        )}
                                       </td>
                                     )}
                                     {/* Examen théorique (initiale only) */}

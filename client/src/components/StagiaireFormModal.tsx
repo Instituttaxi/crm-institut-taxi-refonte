@@ -85,6 +85,13 @@ export default function StagiaireFormModal({
     modePaiement: "Virement",
     montantAcompte: "",
     notes: "",
+    // FCO / Mobilité
+    dateNaissance: "",
+    lieuNaissance: "",
+    numCarteProf: "",
+    prefectureDelivrance: "",
+    typeFormationFCO: "",
+    dateAttestationFCO: "",
   });
 
   // ── State session (hors contexte) ──
@@ -154,6 +161,12 @@ export default function StagiaireFormModal({
         montantTotal,
         statutCMA: form.statutCMA,
         numeroCMA: form.numeroCMA.trim() || undefined,
+        dateNaissance: form.dateNaissance.trim() || undefined,
+        lieuNaissance: form.lieuNaissance.trim() || undefined,
+        numCarteProf: form.numCarteProf.trim() || undefined,
+        prefectureDelivrance: form.prefectureDelivrance.trim() || undefined,
+        typeFormationFCO: form.typeFormationFCO || undefined,
+        dateAttestationFCO: form.dateAttestationFCO.trim() || undefined,
         notes: form.notes.trim() || undefined,
         customFields: [],
         acompte: montantAcompte > 0 ? {
@@ -180,7 +193,7 @@ export default function StagiaireFormModal({
       toast.success(`✓ Stagiaire ${fullName} ajouté avec succès !`);
 
       // Reset
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", formule: "", dureePersonnalisee: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", formule: "", dureePersonnalisee: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "", dateNaissance: "", lieuNaissance: "", numCarteProf: "", prefectureDelivrance: "", typeFormationFCO: "", dateAttestationFCO: "" });
       setSelectedTypeSession("");
       setSelectedSessionId("");
       setSelectedCreneau("");
@@ -588,6 +601,47 @@ export default function StagiaireFormModal({
                 )}
               </div>
             </section>
+
+            {/* ── FCO / Mobilité ── */}
+            {(effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite") && (
+              <section>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <FileCheck className="w-3.5 h-3.5" /> Informations FCO / Mobilité
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">Date de naissance</label>
+                    <input type="text" value={form.dateNaissance} onChange={e => set("dateNaissance", e.target.value)} placeholder="JJ/MM/AAAA" className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">Lieu de naissance</label>
+                    <input type="text" value={form.lieuNaissance} onChange={e => set("lieuNaissance", e.target.value)} placeholder="Ville" className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">N° carte professionnelle</label>
+                    <input type="text" value={form.numCarteProf} onChange={e => set("numCarteProf", e.target.value)} placeholder="Ex: 2024-123456" className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">Préfecture de délivrance</label>
+                    <input type="text" value={form.prefectureDelivrance} onChange={e => set("prefectureDelivrance", e.target.value)} placeholder="Ex: Hauts-de-Seine" className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">Type de formation FCO</label>
+                    <select value={form.typeFormationFCO} onChange={e => set("typeFormationFCO", e.target.value)} className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+                      <option value="">Non défini</option>
+                      <option value="FCO Taxi">FCO Taxi</option>
+                      <option value="FCO VTC">FCO VTC</option>
+                      <option value="Mobilité Taxi">Mobilité Taxi</option>
+                      <option value="Mobilité VTC">Mobilité VTC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">Date attestation FCO</label>
+                    <input type="text" value={form.dateAttestationFCO} onChange={e => set("dateAttestationFCO", e.target.value)} placeholder="JJ/MM/AAAA" className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* ── CMA ── */}
             <section>

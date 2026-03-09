@@ -88,6 +88,13 @@ const stagiaireCreateSchema = z.object({
   statutCMA: z.string().default("Non initié"),
   numeroCMA: z.string().optional(),
   statutExamenTheorique: z.enum(["en_attente", "reussi", "echoue"]).optional(),
+  // FCO / Mobilité
+  dateNaissance: z.string().optional(),
+  lieuNaissance: z.string().optional(),
+  numCarteProf: z.string().optional(),
+  prefectureDelivrance: z.string().optional(),
+  typeFormationFCO: z.string().optional(),
+  dateAttestationFCO: z.string().optional(),
   notes: z.string().optional(),
   customFields: z.array(customFieldSchema).optional(),
   documentsDossier: z.record(z.string(), z.boolean()).optional(),

@@ -1431,6 +1431,11 @@ const DOC_TYPES_STAGIAIRE = [
   { type: "attestation_entree", label: "Attestation d'entrée en formation", bloc: "inscription" },
   { type: "reglement_interieur", label: "Règlement intérieur", bloc: "inscription" },
   { type: "livret_accueil", label: "Livret d'accueil", bloc: "inscription" },
+  // FCO / Mobilité
+  { type: "convocation_fco", label: "Convocation FCO/Mobilité", bloc: "inscription" },
+  { type: "attestation_entree_fco", label: "Attestation d'entrée FCO", bloc: "inscription" },
+  { type: "emargement_fco", label: "Feuille d'émargement FCO", bloc: "intermediaire" },
+  { type: "attestation_fin_fco", label: "Attestation de fin FCO", bloc: "final" },
   { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
   { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
   { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
