@@ -181,6 +181,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const kpiResteGlobal = Math.max(0, kpiTotalDu - kpiTotalEncaisse);
   const kpiCmaNonValides = kpiInscrits.filter(({ stagiaire }) => !stagiaire.statutCMA || stagiaire.statutCMA === "Non initié" || stagiaire.statutCMA === "En cours").length;
   const kpiPctEncaissement = kpiTotalDu > 0 ? Math.round((kpiTotalEncaisse / kpiTotalDu) * 100) : 0;
+  const isSessionInitiale = session?.typeSession === "initiale";
 
   // ─── Desktop table helpers ───────────────────────────────────────────────────
   function getTabInscrits() {
@@ -380,6 +381,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
+{session?.typeSession === "initiale" && (
             <button
               onClick={handleExportCMA}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
@@ -387,6 +389,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               title="Exporter les candidats avec théorie validée">
               <Download className="w-3.5 h-3.5" /> Export CMA
             </button>
+            )}
             <button onClick={() => setShowEdit(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
               style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
@@ -421,7 +424,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                   { label: "Total inscrits", value: String(nbInscrits), sub: undefined },
                   { label: "Total encaissé", value: `${kpiTotalEncaisse.toFixed(0)} €`, sub: undefined },
                   { label: "Reste global", value: `${kpiResteGlobal.toFixed(0)} €`, danger: kpiResteGlobal > 0 },
-                  { label: "CMA non validés", value: String(kpiCmaNonValides), danger: kpiCmaNonValides > 0 },
+                  ...(isSessionInitiale ? [{ label: "CMA non validés", value: String(kpiCmaNonValides), danger: kpiCmaNonValides > 0 }] : []),
                   { label: "% encaissement", value: `${kpiPctEncaissement} %`, sub: undefined },
                 ].map(kpi => (
                   <div key={kpi.label} className="rounded-xl p-3 border" style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
@@ -791,8 +794,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Attestation FCO</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Priorité</th>
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>}
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Priorité</th>}
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                               </tr>
                             </thead>
@@ -809,13 +812,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 const statPres = inscription.statutPresence;
                                 const isRowPending = pendingRowId === inscription.id || pendingExamenStagId === stagiaire.id;
 
-                                // ── Priorité calculée ──────────────────────────────────────────
-                                const docsRow = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
-                                const docsManquants = DOCS_REQUIS_KEYS.filter(k => !docsRow?.[k]);
-                                const cmaStatutRow = stagiaire.statutCMA ?? "Non initié";
+                                // ── Priorité calculée (initiale uniquement) ─────────────────
+                                const docsRow = isInitiale ? (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined : null;
+                                const docsManquants = isInitiale ? DOCS_REQUIS_KEYS.filter(k => !docsRow?.[k]) : [];
+                                const cmaStatutRow = isInitiale ? (stagiaire.statutCMA ?? "Non initié") : "";
                                 const paiementEnRetard = reste > 0 && montantTotal > 0;
-                                const dossierIncomplet = docsManquants.length > 0;
-                                const cmaEnAttente = cmaStatutRow === "En attente" || cmaStatutRow === "Non initié";
+                                const dossierIncomplet = isInitiale && docsManquants.length > 0;
+                                const cmaEnAttente = isInitiale && (cmaStatutRow === "En attente" || cmaStatutRow === "Non initié");
 
                                 type Priorite = { label: string; color: string; bg: string; level: number };
                                 const priorite: Priorite = paiementEnRetard
@@ -826,11 +829,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                   ? { label: "Suivi", color: "oklch(0.50 0.16 85)", bg: "oklch(0.97 0.04 85)", level: 1 }
                                   : { label: "OK", color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)", level: 0 };
 
-                                // Alertes
+                                // Alertes (initiale uniquement)
                                 const alertes: string[] = [];
-                                if (paiementEnRetard) alertes.push(`Paiement en retard (${reste.toFixed(0)} € restant)`);
+                                if (paiementEnRetard) alertes.push(`Paiement en retard (${reste.toFixed(0)} € restant)`);
                                 if (dossierIncomplet) alertes.push(`Dossier incomplet (${docsManquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")})`);
-                                if (cmaStatutRow === "En attente") alertes.push("CMA à envoyer");
+                                if (isInitiale && cmaStatutRow === "En attente") alertes.push("CMA à envoyer");
                                 return (
                                   <tr key={inscription.id}
                                     style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
@@ -996,8 +999,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         )}
                                       </td>
                                     )}
-                                    {/* Dossier documents */}
-                                    <td className="px-3 py-2">
+                                    {/* Dossier documents (initiale uniquement) */}
+                                    {isInitiale && <td className="px-3 py-2">
                                       {(() => {
                                         const docs = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
                                         const manquants = DOCS_REQUIS_KEYS.filter(k => !docs?.[k]);
@@ -1018,9 +1021,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           </span>
                                         );
                                       })()}
-                                    </td>
-                                    {/* Priorité */}
-                                    <td className="px-3 py-2">
+                                    </td>}
+                                    {/* Priorité (initiale uniquement) */}
+                                    {isInitiale && <td className="px-3 py-2">
                                       <div className="flex items-center gap-1.5">
                                         <span
                                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
@@ -1039,7 +1042,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           </span>
                                         )}
                                       </div>
-                                    </td>
+                                    </td>}
                                     {/* Actions */}
                                     <td className="px-3 py-2">
                                       <div className="flex items-center gap-1">
@@ -1086,7 +1089,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             <CreditCard className="w-3 h-3" />
                                           </button>
                                         )}
-                                        {dossierIncomplet && (
+                                        {isInitiale && dossierIncomplet && (
                                           <button
                                             title="Ouvrir le dossier documents"
                                             onClick={() => setSelectedStagiaire({
@@ -1113,7 +1116,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             <FolderOpen className="w-3 h-3" />
                                           </button>
                                         )}
-                                        {cmaStatutRow === "En attente" && (
+                                        {isInitiale && cmaStatutRow === "En attente" && (
                                           <button
                                             title="Passer CMA en cours"
                                             onClick={() => updateExamenMutation.mutate({ id: stagiaire.id, data: { statutCMA: "En cours" } })}
@@ -1238,7 +1241,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           )}
                           {!isInitiale && (
                             <div className="text-xs text-muted-foreground mt-1">
-                              {montantPaye.toFixed(0)} € payé{stagiaire.numeroCMA ? ` • ${stagiaire.numeroCMA}` : ""}
+                              {montantPaye.toFixed(0)} € payé{(stagiaire as any).numCarteProf ? ` • ${(stagiaire as any).numCarteProf}` : ""}{(stagiaire as any).dateAttestationFCO ? ` • Att. ${(stagiaire as any).dateAttestationFCO}` : ""}
                             </div>
                           )}
                         </div>
