@@ -93,3 +93,6 @@
 [2026-03-10T15:56:19.057Z] {"timestamp":1773158177051,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
 [2026-03-10T15:56:19.057Z] {"timestamp":1773158177056,"level":"DEBUG","args":["[vite] connected."],"stack":null}
 [2026-03-10T15:56:19.057Z] {"timestamp":1773158177345,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-03-10T16:00:14.167Z] {"timestamp":1773158412160,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-03-10T16:00:14.167Z] {"timestamp":1773158412168,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-03-10T16:00:14.167Z] {"timestamp":1773158412400,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
