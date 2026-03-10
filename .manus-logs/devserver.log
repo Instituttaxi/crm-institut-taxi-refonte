@@ -544,3 +544,15 @@
 [2026-03-10T15:36:20.620Z] Server running on http://localhost:3000/
 [2026-03-10T15:37:13.774Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
 [2026-03-10T15:43:19.710Z] [Auth] Missing session cookie
+[2026-03-10T16:17:20.505Z] [Auth] Missing session cookie
+[2026-03-10T16:22:26.998Z] Dev server process group stopped
+[2026-03-10T16:22:27.001Z] ELIFECYCLE  Command failed.
+[2026-03-10T16:22:27.019Z] 12:22:26 PM [tsx] Previous process hasn't exited yet. Force killing...
+[2026-03-10T16:22:27.047Z] Dev server exited with code -15
+[2026-03-10T16:22:30.008Z] Starting dev server with command: pnpm run dev
+[2026-03-10T16:22:30.719Z] 
+[2026-03-10T16:22:30.720Z] > crm-institut-taxi-refonte@1.0.0 dev /home/ubuntu/crm-institut-taxi-refonte
+[2026-03-10T16:22:30.720Z] > cross-env NODE_ENV=development tsx watch server/_core/index.ts
+[2026-03-10T16:22:30.720Z] 
+[2026-03-10T16:22:32.596Z] [OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T16:22:33.049Z] Server running on http://localhost:3000/
