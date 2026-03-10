@@ -7,7 +7,8 @@ import AddressAutocomplete from "./AddressAutocomplete";
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
-const FINANCEMENTS = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
+const FINANCEMENTS_INITIAL = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
+const FINANCEMENTS_FCO = ["CB", "Chèque", "Espèces", "Virement"];
 const CMA_STATUTS = ["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"];
 const MODES_PAIEMENT = ["Virement", "CB", "Chèque", "Espèces", "CPF", "Prise en charge"];
 
@@ -24,6 +25,11 @@ const financementColors: Record<string, { color: string; bg: string }> = {
   Autofinancement:  { color: "oklch(0.55 0.18 85)",  bg: "oklch(0.97 0.04 85)" },
   OPCO:             { color: "oklch(0.55 0.15 300)", bg: "oklch(0.96 0.04 300)" },
   "—":              { color: "oklch(0.44 0 0)",      bg: "oklch(0.93 0 0)" },
+  // FCO / Mobilité
+  CB:               { color: "oklch(0.40 0.15 200)", bg: "oklch(0.96 0.04 200)" },
+  "Chèque":         { color: "oklch(0.40 0.15 55)",  bg: "oklch(0.96 0.04 55)" },
+  "Espèces":        { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+  Virement:         { color: "oklch(0.40 0.15 270)", bg: "oklch(0.96 0.04 270)" },
 };
 
 // ─── Props ───────────────────────────────────────────────────────────────────
@@ -509,19 +515,31 @@ export default function StagiaireFormModal({
                 </select>
               </div>
 
-              {/* Durée personnalisée */}
-              <div className="mt-3">
-                <label className="block text-xs font-medium text-foreground mb-1">Durée personnalisée (heures) <span className="text-muted-foreground">(optionnel)</span></label>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.dureePersonnalisee}
-                  onChange={e => set("dureePersonnalisee", e.target.value)}
-                  placeholder="Ex: 45"
-                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                  style={{ borderColor: "var(--border)" }}
-                />
-              </div>
+              {/* Durée : automatique pour FCO/Mobilité, personnalisée pour initiale */}
+              {(effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite") ? (
+                <div className="mt-3 rounded-xl px-3 py-2 text-sm" style={{ backgroundColor: "oklch(0.96 0.04 145)", color: "oklch(0.35 0.15 145)" }}>
+                  Durée automatique : 
+                  <strong>
+                    {form.typeFormationFCO?.toLowerCase().includes("mobilit") && form.typeFormationFCO?.toLowerCase().includes("75") ? "35h" :
+                     form.typeFormationFCO?.toLowerCase().includes("mobilit") ? "14h" :
+                     "14h"}
+                  </strong>
+                   (réglementaire)
+                </div>
+              ) : (
+                <div className="mt-3">
+                  <label className="block text-xs font-medium text-foreground mb-1">Durée personnalisée (heures) <span className="text-muted-foreground">(optionnel)</span></label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.dureePersonnalisee}
+                    onChange={e => set("dureePersonnalisee", e.target.value)}
+                    placeholder="Ex: 45"
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                </div>
+              )}
             </section>
 
             {/* ── Financement ── */}
@@ -530,7 +548,7 @@ export default function StagiaireFormModal({
                 <CreditCard className="w-3.5 h-3.5" /> Financement
               </h3>
               <div className="flex flex-wrap gap-2 mb-3">
-                {FINANCEMENTS.map(f => {
+                {(effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite" ? FINANCEMENTS_FCO : FINANCEMENTS_INITIAL).map(f => {
                   const cfg = financementColors[f] || financementColors["—"];
                   return (
                     <button

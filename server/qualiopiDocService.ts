@@ -1378,7 +1378,17 @@ export type QualiopiDocType =
   | "emargement_fco"          // FCO : feuille d'émargement
   | "attestation_fco_taxi"     // FCO : attestation réglementaire TAXI
   | "attestation_fco_vtc"      // FCO : attestation réglementaire VTC
-  | "attestation_mobilite";    // Mobilité : attestation réglementaire Mobilité 75
+  | "attestation_mobilite"     // Mobilité : attestation réglementaire Mobilité 75
+  | "attestation_mobilite_92"   // Mobilité : attestation réglementaire Mobilité 92
+  | "contrat_fco_taxi"          // FCO TAXI : contrat de formation
+  | "contrat_fco_vtc"           // FCO VTC : contrat de formation
+  | "contrat_mobilite_75"       // Mobilité 75 : contrat de formation
+  | "contrat_mobilite_92"       // Mobilité 92 : contrat de formation
+  | "programme_fco_taxi"        // FCO TAXI : programme détaillé
+  | "programme_fco_vtc"         // FCO VTC : programme détaillé
+  | "programme_mobilite_75"     // Mobilité 75 : programme détaillé
+  | "programme_mobilite_92"     // Mobilité 92 : programme détaillé
+  | "reglement_interieur_fco";  // FCO/Mobilité : règlement intérieur
 
 export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "inscription" | "intermediaire" | "final"; needsStagiaire: boolean }> = {
   bulletin_inscription:       { label: "Bulletin d'inscription",           bloc: "inscription",    needsStagiaire: true },
@@ -1403,6 +1413,16 @@ export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "insc
   attestation_fco_taxi:        { label: "Attestation FCO TAXI",                     bloc: "final",          needsStagiaire: true },
   attestation_fco_vtc:         { label: "Attestation FCO VTC",                      bloc: "final",          needsStagiaire: true },
   attestation_mobilite:        { label: "Attestation Mobilité 75",                  bloc: "final",          needsStagiaire: true },
+  attestation_mobilite_92:     { label: "Attestation Mobilité 92",                  bloc: "final",          needsStagiaire: true },
+  contrat_fco_taxi:            { label: "Contrat FCO TAXI",                         bloc: "inscription",    needsStagiaire: true },
+  contrat_fco_vtc:             { label: "Contrat FCO VTC",                          bloc: "inscription",    needsStagiaire: true },
+  contrat_mobilite_75:         { label: "Contrat Mobilité 75",                      bloc: "inscription",    needsStagiaire: true },
+  contrat_mobilite_92:         { label: "Contrat Mobilité 92",                      bloc: "inscription",    needsStagiaire: true },
+  programme_fco_taxi:          { label: "Programme détaillé FCO TAXI",              bloc: "inscription",    needsStagiaire: false },
+  programme_fco_vtc:           { label: "Programme détaillé FCO VTC",               bloc: "inscription",    needsStagiaire: false },
+  programme_mobilite_75:       { label: "Programme détaillé Mobilité 75",           bloc: "inscription",    needsStagiaire: false },
+  programme_mobilite_92:       { label: "Programme détaillé Mobilité 92",           bloc: "inscription",    needsStagiaire: false },
+  reglement_interieur_fco:     { label: "Règlement intérieur FCO/Mobilité",         bloc: "inscription",    needsStagiaire: false },
 };
 
 export async function generateQualiopiDocument(
@@ -1458,6 +1478,42 @@ export async function generateQualiopiDocument(
       return generateAttestationFCOVtc(stagiaire!, session, org);
     case "attestation_mobilite":
       return generateAttestationMobilite(stagiaire!, session, org);
+    case "attestation_mobilite_92":
+      return generateAttestationMobilite92(stagiaire!, session, org);
+    case "contrat_fco_taxi":
+      return generateContratFCO(stagiaire!, session, org, "FCO TAXI", 14, contratNumeroParam);
+    case "contrat_fco_vtc":
+      return generateContratFCO(stagiaire!, session, org, "FCO VTC", 14, contratNumeroParam);
+    case "contrat_mobilite_75":
+      return generateContratFCO(stagiaire!, session, org, "Mobilité TAXI 75", 35, contratNumeroParam);
+    case "contrat_mobilite_92":
+      return generateContratFCO(stagiaire!, session, org, "Mobilité TAXI 92", 14, contratNumeroParam);
+    case "programme_fco_taxi":
+      return generateProgrammeFCO(session, org, "FCO TAXI", 14, [
+        "Module A : Réglementation T3P",
+        "Module B : Gestion",
+        "Module C : Sécurité routière",
+        "Module G : Réglementation nationale Taxi",
+      ]);
+    case "programme_fco_vtc":
+      return generateProgrammeFCO(session, org, "FCO VTC", 14, [
+        "Module A : Réglementation T3P",
+        "Module B : Gestion",
+        "Module C : Sécurité routière",
+        "Module G : Réglementation nationale VTC",
+      ]);
+    case "programme_mobilite_75":
+      return generateProgrammeFCO(session, org, "Mobilité TAXI 75", 35, [
+        "Module F : Réglementation locale Taxi 75",
+        "Module G : Réglementation nationale Taxi",
+      ]);
+    case "programme_mobilite_92":
+      return generateProgrammeFCO(session, org, "Mobilité TAXI 92", 14, [
+        "Module F : Réglementation locale Taxi 92",
+        "Module G : Réglementation nationale Taxi",
+      ]);
+    case "reglement_interieur_fco":
+      return generateReglementInterieurFCO(session, org);
     default:
       throw new Error(`Type de document inconnu : ${type}`);
   }
@@ -1919,6 +1975,445 @@ export async function generateAttestationMobilite(
     colors, cachetBuffer
   );
   drawFooter(doc, org, "Attestation de Formation Mobilité 75 — N° Agrément : 23/003");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ─── CONTRAT FCO / MOBILITÉ ────────────────────────────────────────────────────
+// Génère un contrat de formation pour FCO TAXI, FCO VTC, Mobilité 75 ou Mobilité 92.
+// typeLabel : "FCO TAXI" | "FCO VTC" | "Mobilité TAXI 75" | "Mobilité TAXI 92"
+// dureeHeures : 14 ou 35
+export async function generateContratFCO(
+  stagiaire: StagiaireData,
+  session: SessionData,
+  org: OrganismeData,
+  typeLabel: string,
+  dureeHeures: number,
+  contratNumeroParam?: string,
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  const { margin, contentWidth, blockGap } = PDF_LAYOUT;
+
+  drawHeader(doc, org, `CONTRAT DE\nFORMATION ${typeLabel.toUpperCase()}`, logoBuffer);
+  let y = PDF_LAYOUT.contentStartY;
+
+  // Numéro de contrat
+  const contratNumero = contratNumeroParam || `CTR-${new Date().getFullYear()}-0001`;
+  doc.fillColor(colors.gold).fontSize(9).font("Helvetica-Bold")
+    .text(`N° ${contratNumero}`, margin, y, { width: contentWidth, align: "center", lineBreak: false });
+  y += 14;
+  doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+    .text("(Articles L.6353-3 à L.6353-7 du Code du travail — Financement personnel)", margin, y, { width: contentWidth, align: "center", lineBreak: false });
+  y += 16;
+
+  // SECTION 1 — IDENTIFICATION DU STAGIAIRE
+  y = drawSectionTitle(doc, y, "SECTION 1 — IDENTIFICATION DU STAGIAIRE");
+  const adresse = [stagiaire.adresse, [stagiaire.codePostal, stagiaire.ville].filter(Boolean).join(" ")].filter(Boolean).join(" — ") || "—";
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: fullName(stagiaire) },
+    { label: "Date de naissance", value: stagiaire.dateNaissance || "—" },
+    { label: "Lieu de naissance", value: stagiaire.lieuNaissance || "—" },
+    { label: "Téléphone", value: stagiaire.phone || "—" },
+    { label: "Email", value: stagiaire.email || "—" },
+    { label: "Adresse", value: adresse },
+    { label: "N° carte professionnelle", value: stagiaire.numCarteProf || "—" },
+    { label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance || "—" },
+    { label: "Mode de financement", value: stagiaire.financement || "—" },
+  ], colors);
+
+  // SECTION 2 — OBJET DU CONTRAT
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "SECTION 2 — OBJET DU CONTRAT");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      `Le présent contrat a pour objet la participation du stagiaire à la formation continue : ${typeLabel}.\n` +
+      `Objectif : maintenir et actualiser les compétences du conducteur conformément à la réglementation en vigueur (Art. R.3120-9 du Code des transports).`,
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 3 — DURÉE ET ORGANISATION
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "SECTION 3 — DURÉE ET ORGANISATION");
+  y = drawInfoBox(doc, y, [
+    { label: "Durée totale", value: `${dureeHeures} heures` },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "09:30"} — ${session.heureFin || "17:30"}` },
+    { label: "Lieu", value: session.lieu || [org.adresse, org.codePostal, org.ville].filter(Boolean).join(", ") || "—" },
+    { label: "Formateur", value: session.formateur || "—" },
+    { label: "Modalité", value: "Présentiel" },
+  ], colors);
+
+  // SECTION 4 — PRIX ET MODALITÉS DE PAIEMENT
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "SECTION 4 — PRIX ET MODALITÉS DE PAIEMENT");
+  y = drawInfoBox(doc, y, [
+    { label: "Prix total de la formation", value: stagiaire.montantTotal ? `${stagiaire.montantTotal} €` : "—" },
+    { label: "Mode de règlement", value: stagiaire.financement || "—" },
+  ], colors);
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Le règlement s'effectue avant le début de la formation, sauf accord préalable écrit de l'organisme.",
+      margin, doc.y + 4, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 5 — MOYENS PÉDAGOGIQUES
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "SECTION 5 — MOYENS PÉDAGOGIQUES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "La formation est dispensée par des formateurs qualifiés. Les moyens pédagogiques comprennent :\n" +
+      "• Supports pédagogiques  • Études de cas  • Mises en situation  • Salles équipées  • Vidéoprojecteur",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 6 — CONDITIONS DE RÉTRACTATION ET D'ABANDON
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "SECTION 6 — CONDITIONS DE RÉTRACTATION ET D'ABANDON");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Le stagiaire dispose d'un délai de rétractation de 10 jours calendaires à compter de la signature du présent contrat.\n" +
+      "En cas d'abandon en cours de formation, seules les prestations effectivement dispensées sont dues au prorata temporis.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 7 — ABSENCES ET RETARDS
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "SECTION 7 — ABSENCES, RETARDS ET SANCTIONS");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Toute absence doit être justifiée dans les 48 heures. Les retards répétés peuvent entraîner l'exclusion de la formation sans remboursement.\n" +
+      "En cas d'absence supérieure à 20 % du volume horaire, l'attestation de formation ne pourra pas être délivrée.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 8 — DÉMARCHES ADMINISTRATIVES
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 8 — DÉMARCHES ADMINISTRATIVES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Le stagiaire est responsable de ses démarches auprès de la préfecture pour le renouvellement de sa carte professionnelle. " +
+      "L'organisme remet l'attestation de formation à l'issue du stage, sous réserve de présence complète.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SECTION 9 — DONNÉES PERSONNELLES
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "SECTION 9 — DONNÉES PERSONNELLES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Les données personnelles collectées sont traitées conformément au RGPD. Elles sont utilisées uniquement dans le cadre de la gestion administrative de la formation. " +
+      "Le stagiaire dispose d'un droit d'accès, de rectification et de suppression de ses données.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // SIGNATURES
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, `CONTRAT\n${typeLabel.toUpperCase()}`, `Contrat de formation ${typeLabel} — Art. L.6353-3 — Conforme Qualiopi`, logoBuffer, cachetBuffer);
+  doc.fillColor(colors.gray).fontSize(8).font("Helvetica")
+    .text(`Fait à ${org.ville || "—"}, le ${today()}`, margin, y, { width: contentWidth, lineBreak: false });
+  y += 16;
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(précédée de la mention \"Lu et approuvé\")" },
+    { title: "Cachet et signature de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, `Contrat de formation ${typeLabel} — Art. L.6353-3 Code du travail — Conforme Qualiopi`);
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ─── PROGRAMME DÉTAILLÉ FCO / MOBILITÉ ────────────────────────────────────────
+// typeLabel : "FCO TAXI" | "FCO VTC" | "Mobilité TAXI 75" | "Mobilité TAXI 92"
+// modules : liste des modules pédagogiques
+export async function generateProgrammeFCO(
+  session: SessionData,
+  org: OrganismeData,
+  typeLabel: string,
+  dureeHeures: number,
+  modules: string[],
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  const { margin, contentWidth, blockGap } = PDF_LAYOUT;
+
+  drawHeader(doc, org, `PROGRAMME\n${typeLabel.toUpperCase()}`, logoBuffer);
+  let y = PDF_LAYOUT.contentStartY;
+
+  // Informations session
+  y = drawInfoBox(doc, y, [
+    { label: "Formation", value: typeLabel },
+    { label: "Intitulé de la session", value: session.titre },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "09:30"} — ${session.heureFin || "17:30"}` },
+    { label: "Durée totale", value: `${dureeHeures} heures` },
+    { label: "Lieu", value: session.lieu || "—" },
+    { label: "Formateur", value: session.formateur || "—" },
+    { label: "Modalité", value: "Présentiel" },
+    { label: "Référence réglementaire", value: "Art. R.3120-9 du Code des transports" },
+  ], colors);
+
+  // Objectifs pédagogiques
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "OBJECTIFS PÉDAGOGIQUES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "• Maintenir et actualiser les compétences réglementaires du conducteur\n" +
+      "• Renforcer les connaissances en sécurité routière et conduite professionnelle\n" +
+      "• Actualiser les connaissances en réglementation nationale et locale\n" +
+      "• Développer les compétences en gestion et relation client",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // Public visé
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "PUBLIC VISÉ ET PRÉREQUIS");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      `• Public : Conducteur titulaire d'une carte professionnelle ${typeLabel.includes("VTC") ? "VTC" : "Taxi"} en cours de validité\n` +
+      "• Prérequis : Carte professionnelle valide, permis de conduire B en cours de validité",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // Contenu des modules
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "CONTENU DE LA FORMATION");
+  modules.forEach((mod, i) => {
+    y = checkPageBreak(doc, y, 40);
+    doc.rect(margin, y, contentWidth, 22).fill(i % 2 === 0 ? colors.light : "white");
+    doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
+      .text(`${i + 1}.`, margin + 8, y + 7, { width: 20, lineBreak: false });
+    doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+      .text(mod, margin + 28, y + 7, { width: contentWidth - 36, lineBreak: false });
+    y += 22;
+  });
+  y += blockGap;
+
+  // Méthodes pédagogiques
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "MÉTHODES PÉDAGOGIQUES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "• Cours magistraux et exposés interactifs\n" +
+      "• Études de cas et mises en situation professionnelle\n" +
+      "• Supports pédagogiques numériques et papier\n" +
+      "• Exercices pratiques et QCM d'entraînement",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // Modalités d'évaluation
+  y = checkPageBreak(doc, y, 70);
+  y = drawSectionTitle(doc, y, "MODALITÉS D'ÉVALUATION ET DE SANCTION");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "• Évaluation de positionnement en début de formation\n" +
+      "• Évaluations formatives en cours de formation (QCM, exercices)\n" +
+      "• Attestation de formation délivrée en fin de stage (sous réserve de présence complète)\n" +
+      "• La présence à l'intégralité des heures est obligatoire pour l'obtention de l'attestation",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+
+  drawFooter(doc, org, `Programme de formation ${typeLabel} — Art. R.3120-9 Code des transports — Conforme Qualiopi`);
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ─── RÈGLEMENT INTÉRIEUR FCO / MOBILITÉ ───────────────────────────────────────
+// Document unique réutilisable pour toutes les formations FCO et Mobilité.
+export async function generateReglementInterieurFCO(
+  session: SessionData,
+  org: OrganismeData,
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  const { margin, contentWidth, blockGap } = PDF_LAYOUT;
+
+  drawHeader(doc, org, "RÈGLEMENT\nINTÉRIEUR FCO", logoBuffer);
+  let y = PDF_LAYOUT.contentStartY;
+
+  // Préambule
+  y = drawSectionTitle(doc, y, "ARTICLE 1 — OBJET ET CHAMP D'APPLICATION");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Le présent règlement intérieur s'applique à toutes les formations continues (FCO Taxi, FCO VTC, Mobilité Taxi 75, Mobilité Taxi 92) " +
+      `organisées par ${org.nom}. Il s'impose à tous les stagiaires dès leur entrée en formation.`,
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // Article 2 — Hygiène et sécurité
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "ARTICLE 2 — HYGIÈNE ET SÉCURITÉ");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text([
+      "• Respecter les consignes de sécurité affichées dans les locaux.",
+      "• Il est strictement interdit de fumer dans les locaux de formation.",
+      "• Signaler immédiatement tout incident ou accident au responsable de formation.",
+      "• L'accès aux locaux est réservé aux heures de formation.",
+      "• Respecter les règles d'hygiène élémentaires en toutes circonstances.",
+    ].join("\n"), margin, y, { width: contentWidth, lineGap: 3 });
+  y = doc.y + blockGap;
+
+  // Article 3 — Discipline
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "ARTICLE 3 — DISCIPLINE GÉNÉRALE");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text([
+      "• Respecter scrupuleusement les horaires de formation.",
+      "• Toute absence doit être justifiée et signalée au plus tôt à l'organisme.",
+      "• L'utilisation du téléphone portable est interdite pendant les cours.",
+      "• Adopter un comportement respectueux envers les formateurs et les autres stagiaires.",
+      "• Toute forme de harcèlement ou de discrimination est strictement interdite.",
+    ].join("\n"), margin, y, { width: contentWidth, lineGap: 3 });
+  y = doc.y + blockGap;
+
+  // Article 4 — Alcool / Stupéfiants
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "ARTICLE 4 — ALCOOL ET STUPÉFIANTS");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "Il est formellement interdit de se présenter en état d'ivresse ou sous l'emprise de stupéfiants. " +
+      "Tout stagiaire se présentant dans cet état sera immédiatement exclu de la formation sans remboursement.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // Article 5 — Présence et attestation
+  y = checkPageBreak(doc, y, 60);
+  y = drawSectionTitle(doc, y, "ARTICLE 5 — PRÉSENCE OBLIGATOIRE ET ATTESTATION");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text(
+      "La présence à l'intégralité des heures de formation est obligatoire pour l'obtention de l'attestation réglementaire. " +
+      "En cas d'absence supérieure à 20 % du volume horaire, l'attestation ne pourra pas être délivrée.",
+      margin, y, { width: contentWidth, lineGap: 3 }
+    );
+  y = doc.y + blockGap;
+
+  // Article 6 — Sanctions
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "ARTICLE 6 — SANCTIONS DISCIPLINAIRES");
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text("En cas de manquement au présent règlement, les sanctions suivantes peuvent être appliquées :", margin, y, { width: contentWidth, lineGap: 3 });
+  y = doc.y + 4;
+  const sanctions = ["Avertissement oral", "Avertissement écrit", "Exclusion temporaire de la formation", "Exclusion définitive de la formation"];
+  sanctions.forEach((s, i) => {
+    doc.rect(margin, y, contentWidth, 18).fill(i % 2 === 0 ? colors.light : "white");
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text(`${i + 1}.`, margin + 8, y + 5, { width: 20, lineBreak: false });
+    doc.fillColor(colors.dark).fontSize(8).font("Helvetica").text(s, margin + 28, y + 5, { width: contentWidth - 36, lineBreak: false });
+    y += 18;
+  });
+  y += blockGap;
+
+  // Accusé de réception
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "RÈGLEMENT\nINTÉRIEUR FCO", "Règlement intérieur FCO/Mobilité — Art. L.6352-3 Code du travail", logoBuffer, cachetBuffer, 128);
+  doc.rect(margin, y, contentWidth, 1).fill(colors.navy);
+  y += 10;
+  doc.fillColor(colors.navy).fontSize(10).font("Helvetica-Bold")
+    .text("ACCUSÉ DE RÉCEPTION — SIGNATURE DU STAGIAIRE", margin, y, { width: contentWidth, align: "center" });
+  y += 18;
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) ____________________________________________ reconnais avoir pris connaissance du présent règlement intérieur et m'engage à en respecter les dispositions.", margin, y, { width: contentWidth });
+  y += 24;
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text("Date : ___________________________", margin, y, { width: 240, lineBreak: false });
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text("Lieu : ___________________________", margin + 260, y, { width: 235, lineBreak: false });
+  y += 20;
+  doc.rect(margin, y, 220, 55).stroke(colors.navy);
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text("Signature du stagiaire :", margin + 8, y + 6, { width: 200, lineBreak: false });
+  doc.rect(margin + 260, y, 235, 55).stroke(colors.navy);
+  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold").text(`${org.nom} — Cachet et signature :`, margin + 268, y + 6, { width: 215, lineBreak: false });
+  if (cachetBuffer) {
+    try { doc.image(cachetBuffer, margin + 310, y + 12, { width: 60, height: 35 }); } catch {}
+  }
+
+  drawFooter(doc, org, "Règlement intérieur FCO/Mobilité — Art. L.6352-3 Code du travail — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ─── ATTESTATION MOBILITÉ 92 ──────────────────────────────────────────────────
+// Même structure que Mobilité 75 mais avec mention "92" et durée 14h.
+export async function generateAttestationMobilite92(
+  stagiaire: StagiaireData,
+  session: SessionData,
+  org: OrganismeData,
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+  const { margin, contentWidth } = PDF_LAYOUT;
+
+  drawHeader(doc, org, "ATTESTATION\nMOBILITÉ 92", logoBuffer);
+  let y = PDF_LAYOUT.contentStartY;
+
+  // Titre
+  doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold")
+    .text("ATTESTATION DE FORMATION MOBILITÉ 92", margin, y, { width: contentWidth, align: "center" });
+  y += 18;
+  doc.fillColor(colors.gray).fontSize(9).font("Helvetica")
+    .text("Délivrée en application de l'article R.3120-9 du Code des transports", margin, y, { width: contentWidth, align: "center" });
+  y += 20;
+
+  // Informations personnelles
+  y = drawSectionTitle(doc, y, "VOS INFORMATIONS PERSONNELLES");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: fullName(stagiaire) },
+    { label: "Date de naissance", value: stagiaire.dateNaissance || "—" },
+    { label: "Lieu de naissance", value: stagiaire.lieuNaissance || "—" },
+    { label: "Adresse", value: [stagiaire.adresse, [stagiaire.codePostal, stagiaire.ville].filter(Boolean).join(" ")].filter(Boolean).join(" — ") || "—" },
+  ], colors);
+
+  // Carte professionnelle
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE CARTE PROFESSIONNELLE DE CONDUCTEUR TAXI");
+  y = drawInfoBox(doc, y, [
+    { label: "N° de carte professionnelle", value: stagiaire.numCarteProf || "—" },
+    { label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance || "—" },
+  ], colors);
+
+  // Stage
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "VOTRE STAGE");
+  y = drawInfoBox(doc, y, [
+    { label: "Date de la formation", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Horaires", value: `${session.heureDebut || "09:30"} — ${session.heureFin || "17:30"}` },
+    { label: "Durée", value: "14 heures" },
+    { label: "Lieu", value: session.lieu || "—" },
+  ], colors);
+
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  doc.fillColor(colors.dark).fontSize(9).font("Helvetica")
+    .text("Je soussigné(e) certifie que le stagiaire désigné ci-dessus a suivi et validé l'intégralité de la formation Mobilité 92.", margin, y, { width: contentWidth });
+  y += 24;
+
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, "ATTESTATION\nMOBILITÉ 92", "Attestation Mobilité 92 — Conforme réglementation", logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du stagiaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Signature et tampon de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+  drawFooter(doc, org, "Attestation de Formation Mobilité 92 — N° Agrément : 23/003");
   const bufferPromise = getBuffer();
   doc.end();
   return bufferPromise;

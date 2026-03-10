@@ -32,6 +32,7 @@ import {
   activityLog, InsertActivityLog, ActivityLog,
   rdvNotifications, InsertRdvNotification, RdvNotification,
   rdvStagiaires, InsertRdvStagiaire, RdvStagiaire,
+  documentNumerotation,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -608,6 +609,27 @@ export async function getNextNumeroFacture(type: "facture" | "devis"): Promise<s
     .filter(n => !isNaN(n));
   const lastNum = matching.length > 0 ? Math.max(...matching) : 0;
   return `${prefix}-${year}-${String(lastNum + 1).padStart(3, "0")}`;
+}
+
+// ─── Numérotation universelle des documents ─────────────────────────────────────────────────────────────────────
+// Préfixes supportés : CTR, CONV, ENT, ATF, PROG, RI
+// Format : PREFIX-YYYY-XXXX (4 chiffres, persistant, non réutilisable)
+export async function getNextDocumentNumero(prefix: string): Promise<string> {
+  const db = await getDb();
+  const year = new Date().getFullYear();
+  if (!db) return `${prefix}-${year}-0001`;
+  // Upsert atomique : incrémente le compteur ou l'initialise à 1
+  await db.execute(sql`
+    INSERT INTO document_numerotation (prefix, annee, compteur)
+    VALUES (${prefix}, ${year}, 1)
+    ON DUPLICATE KEY UPDATE compteur = compteur + 1
+  `);
+  const rows = await db.select({ compteur: documentNumerotation.compteur })
+    .from(documentNumerotation)
+    .where(and(eq(documentNumerotation.prefix, prefix), eq(documentNumerotation.annee, year)))
+    .limit(1);
+  const num = rows[0]?.compteur ?? 1;
+  return `${prefix}-${year}-${String(num).padStart(4, "0")}`;
 }
 
 export async function getNextNumeroContrat(): Promise<string> {

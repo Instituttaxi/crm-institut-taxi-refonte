@@ -1134,6 +1134,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
             setSelectedDocSession={setSelectedDocSession}
             generatingDocType={generatingDocType}
             setGeneratingDocType={setGeneratingDocType}
+            typeFormationFCO={(stagiaire as any).typeFormationFCO ?? null}
           />
         )}
       </div>
@@ -1500,6 +1501,19 @@ const DOC_TYPES_STAGIAIRE = [
   { type: "attestation_fco_taxi", label: "Attestation FCO TAXI", bloc: "final" },
   { type: "attestation_fco_vtc", label: "Attestation FCO VTC", bloc: "final" },
   { type: "attestation_mobilite", label: "Attestation Mobilité 75", bloc: "final" },
+  { type: "attestation_mobilite_92", label: "Attestation Mobilité 92", bloc: "final" },
+  // Contrats FCO / Mobilité
+  { type: "contrat_fco_taxi", label: "Contrat FCO TAXI", bloc: "inscription" },
+  { type: "contrat_fco_vtc", label: "Contrat FCO VTC", bloc: "inscription" },
+  { type: "contrat_mobilite_75", label: "Contrat Mobilité 75", bloc: "inscription" },
+  { type: "contrat_mobilite_92", label: "Contrat Mobilité 92", bloc: "inscription" },
+  // Programmes FCO / Mobilité
+  { type: "programme_fco_taxi", label: "Programme FCO TAXI", bloc: "inscription" },
+  { type: "programme_fco_vtc", label: "Programme FCO VTC", bloc: "inscription" },
+  { type: "programme_mobilite_75", label: "Programme Mobilité 75", bloc: "inscription" },
+  { type: "programme_mobilite_92", label: "Programme Mobilité 92", bloc: "inscription" },
+  // Règlement intérieur FCO
+  { type: "reglement_interieur_fco", label: "Règlement intérieur FCO", bloc: "inscription" },
   { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
   { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
   { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
@@ -1523,6 +1537,7 @@ function DocumentsTab({
   setSelectedDocSession,
   generatingDocType,
   setGeneratingDocType,
+  typeFormationFCO,
 }: {
   stagiaireId: number;
   sessions: SessionItem[];
@@ -1530,12 +1545,46 @@ function DocumentsTab({
   setSelectedDocSession: (id: number | null) => void;
   generatingDocType: string | null;
   setGeneratingDocType: (t: string | null) => void;
+  typeFormationFCO?: string | null;
 }) {
   const utils = trpc.useUtils();
-  const FCO_TYPES_SET = ["attestation_entree_fco", "attestation_fin_fco", "convocation_fco", "emargement_fco", "attestation_fco_taxi", "attestation_fco_vtc", "attestation_mobilite"];
+  const FCO_TYPES_ALL = ["attestation_entree_fco", "attestation_fin_fco", "convocation_fco", "emargement_fco",
+    "attestation_fco_taxi", "attestation_fco_vtc", "attestation_mobilite", "attestation_mobilite_92",
+    "contrat_fco_taxi", "contrat_fco_vtc", "contrat_mobilite_75", "contrat_mobilite_92",
+    "programme_fco_taxi", "programme_fco_vtc", "programme_mobilite_75", "programme_mobilite_92",
+    "reglement_interieur_fco"];
   const selectedSessionItem = sessions.find(s => s.inscription.sessionId === selectedDocSession);
   const isFCOSession = selectedSessionItem?.session.typeSession === "continue" || selectedSessionItem?.session.typeSession === "mobilite";
-  const filteredDocTypes = DOC_TYPES_STAGIAIRE.filter(d => isFCOSession ? FCO_TYPES_SET.includes(d.type) : !FCO_TYPES_SET.includes(d.type));
+  const isMobiliteSession = selectedSessionItem?.session.typeSession === "mobilite";
+  // Normalise le type FCO du stagiaire pour le filtrage
+  const fcoType = (typeFormationFCO ?? "").toLowerCase();
+  const isFCOTaxi = fcoType.includes("taxi") && !fcoType.includes("mobilit");
+  const isFCOVTC = fcoType.includes("vtc");
+  const isMobilite75 = fcoType.includes("75") || (fcoType.includes("mobilit") && !fcoType.includes("92") && !fcoType.includes("vtc"));
+  const isMobilite92 = fcoType.includes("92");
+  // Filtrage par type de session ET par typeFormationFCO du stagiaire
+  const filteredDocTypes = DOC_TYPES_STAGIAIRE.filter(d => {
+    if (!isFCOSession) return !FCO_TYPES_ALL.includes(d.type);
+    // Types communs à toutes les sessions FCO/Mobilité
+    const commonFCO = ["convocation_fco", "attestation_entree_fco", "emargement_fco", "attestation_fin_fco", "reglement_interieur_fco"];
+    if (commonFCO.includes(d.type)) return true;
+    // Attestations réglementaires spécifiques
+    if (d.type === "attestation_fco_taxi") return isFCOTaxi;
+    if (d.type === "attestation_fco_vtc") return isFCOVTC;
+    if (d.type === "attestation_mobilite") return isMobilite75;
+    if (d.type === "attestation_mobilite_92") return isMobilite92;
+    // Contrats spécifiques
+    if (d.type === "contrat_fco_taxi") return isFCOTaxi;
+    if (d.type === "contrat_fco_vtc") return isFCOVTC;
+    if (d.type === "contrat_mobilite_75") return isMobilite75;
+    if (d.type === "contrat_mobilite_92") return isMobilite92;
+    // Programmes spécifiques
+    if (d.type === "programme_fco_taxi") return isFCOTaxi;
+    if (d.type === "programme_fco_vtc") return isFCOVTC;
+    if (d.type === "programme_mobilite_75") return isMobilite75;
+    if (d.type === "programme_mobilite_92") return isMobilite92;
+    return false;
+  });
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>("");
   const [previewingDocType, setPreviewingDocType] = useState<string | null>(null);

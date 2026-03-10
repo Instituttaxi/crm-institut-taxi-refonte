@@ -12,7 +12,7 @@ import {
   listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
   getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
-  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl, getNextNumeroContrat,
+  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl, getNextNumeroContrat, getNextDocumentNumero,
   getOrganismeSettings, upsertOrganismeSettings,
   getDocuments, createDocument, updateDocumentStatut,
   getProgrammesBySession, createProgramme, updateProgramme, deleteProgramme,

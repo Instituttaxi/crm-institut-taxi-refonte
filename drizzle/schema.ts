@@ -651,3 +651,19 @@ export const rdvStagiaires = mysqlTable("rdv_stagiaires", {
 });
 export type RdvStagiaire = typeof rdvStagiaires.$inferSelect;
 export type InsertRdvStagiaire = typeof rdvStagiaires.$inferInsert;
+
+// ─── Numérotation automatique des documents ───────────────────────────────────
+// Chaque préfixe a son propre compteur indépendant, persistant, non réutilisable.
+// Formats : CTR-YYYY-XXXX, CONV-YYYY-XXXX, ENT-YYYY-XXXX, ATF-YYYY-XXXX,
+//           PROG-YYYY-XXXX, RI-YYYY-XXXX, FAC-YYYY-XXXX, DEV-YYYY-XXXX
+export const documentNumerotation = mysqlTable("document_numerotation", {
+  id: int("id").autoincrement().primaryKey(),
+  prefix: varchar("prefix", { length: 16 }).notNull(),  // "CTR", "CONV", "ENT", "ATF", "PROG", "RI", "FAC", "DEV"
+  annee: int("annee").notNull(),                         // 2026
+  compteur: int("compteur").notNull().default(0),        // dernier numéro utilisé
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  uniqPrefixAnnee: { columns: [t.prefix, t.annee] },
+}));
+export type DocumentNumerotation = typeof documentNumerotation.$inferSelect;
+export type InsertDocumentNumerotation = typeof documentNumerotation.$inferInsert;
