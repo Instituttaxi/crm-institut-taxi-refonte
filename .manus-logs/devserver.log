@@ -1,0 +1,532 @@
+[2026-03-09T13:04:53.280Z] Starting dev server with command: pnpm run dev
+[2026-03-09T13:04:54.048Z] 
+[2026-03-09T13:04:54.048Z] > crm-institut-taxi-refonte@1.0.0 dev /home/ubuntu/crm-institut-taxi-refonte
+[2026-03-09T13:04:54.049Z] > NODE_ENV=development tsx watch server/_core/index.ts
+[2026-03-09T13:04:54.049Z] 
+[2026-03-09T13:04:55.629Z] [OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T13:04:56.179Z] Server running on http://localhost:3000/
+[2026-03-09T13:14:58.012Z] 9:14:57 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T13:14:59.443Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T13:14:59.939Z] Server running on http://localhost:3000/
+[2026-03-09T13:16:49.605Z] 9:16:49 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T13:16:50.966Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T13:16:51.364Z] Server running on http://localhost:3000/
+[2026-03-09T13:19:02.987Z] 9:19:02 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T13:19:04.470Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T13:19:04.866Z] Server running on http://localhost:3000/
+[2026-03-09T13:19:22.042Z] 9:19:22 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T13:19:22.345Z] c
+[2026-03-09T13:19:22.346Z] node:internal/modules/run_main:122
+[2026-03-09T13:19:22.346Z] triggerUncaughtException(
+[2026-03-09T13:19:22.346Z] ^
+[2026-03-09T13:19:22.346Z] Error [TransformError]: Transform failed with 1 error:
+[2026-03-09T13:19:22.347Z] /home/ubuntu/crm-institut-taxi-refonte/server/qualiopiDocService.ts:847:30: ERROR: Expected ")" but found "y"
+[2026-03-09T13:19:22.347Z] at failureErrorWithLog (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:1467:15)
+[2026-03-09T13:19:22.347Z] at /home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:736:50
+[2026-03-09T13:19:22.347Z] at responseCallbacks.<computed> (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:603:9)
+[2026-03-09T13:19:22.348Z] at handleIncomingPacket (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:658:12)
+[2026-03-09T13:19:22.348Z] at Socket.readFromStdout (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:581:7)
+[2026-03-09T13:19:22.348Z] at Socket.emit (node:events:524:28)
+[2026-03-09T13:19:22.349Z] at addChunk (node:internal/streams/readable:561:12)
+[2026-03-09T13:19:22.349Z] at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+[2026-03-09T13:19:22.349Z] at Readable.push (node:internal/streams/readable:392:5)
+[2026-03-09T13:19:22.349Z] at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2026-03-09T13:19:22.349Z] 
+[2026-03-09T13:19:22.350Z] Node.js v22.13.0
+[2026-03-09T13:19:40.406Z] 9:19:40 AM [tsx] change in ./server/qualiopiDocService.ts Rerunning...
+[2026-03-09T13:19:40.680Z] c
+[2026-03-09T13:19:40.681Z] node:internal/modules/run_main:122
+[2026-03-09T13:19:40.681Z] triggerUncaughtException(
+[2026-03-09T13:19:40.681Z] ^
+[2026-03-09T13:19:40.681Z] Error [TransformError]: Transform failed with 1 error:
+[2026-03-09T13:19:40.682Z] /home/ubuntu/crm-institut-taxi-refonte/server/qualiopiDocService.ts:1156:213: ERROR: Unexpected ")"
+[2026-03-09T13:19:40.682Z] at failureErrorWithLog (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:1467:15)
+[2026-03-09T13:19:40.682Z] at /home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:736:50
+[2026-03-09T13:19:40.682Z] at responseCallbacks.<computed> (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:603:9)
+[2026-03-09T13:19:40.682Z] at handleIncomingPacket (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:658:12)
+[2026-03-09T13:19:40.682Z] at Socket.readFromStdout (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:581:7)
+[2026-03-09T13:19:40.683Z] at Socket.emit (node:events:524:28)
+[2026-03-09T13:19:40.683Z] at addChunk (node:internal/streams/readable:561:12)
+[2026-03-09T13:19:40.683Z] at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+[2026-03-09T13:19:40.683Z] at Readable.push (node:internal/streams/readable:392:5)
+[2026-03-09T13:19:40.683Z] at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2026-03-09T13:19:40.683Z] 
+[2026-03-09T13:19:40.683Z] Node.js v22.13.0
+[2026-03-09T13:20:06.076Z] 9:20:06 AM [tsx] change in ./server/qualiopiDocService.ts Rerunning...
+[2026-03-09T13:20:07.261Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T13:20:07.641Z] Server running on http://localhost:3000/
+[2026-03-09T13:20:30.570Z] 9:20:30 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T13:20:31.789Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T13:20:32.177Z] Server running on http://localhost:3000/
+[2026-03-09T13:21:09.478Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-09T14:41:35.966Z] 10:41:35 AM [tsx] change in ./drizzle/schema.ts Restarting...
+[2026-03-09T14:41:37.446Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T14:41:37.894Z] Server running on http://localhost:3000/
+[2026-03-09T14:44:14.624Z] 10:44:14 AM [tsx] change in ./server/routers.ts Restarting...
+[2026-03-09T14:44:15.824Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T14:44:16.230Z] Server running on http://localhost:3000/
+[2026-03-09T14:48:01.850Z] Dev server process group stopped
+[2026-03-09T14:48:01.853Z] ELIFECYCLE  Command failed.
+[2026-03-09T14:48:01.869Z] Dev server exited with code -15
+[2026-03-09T14:48:04.856Z] Starting dev server with command: pnpm run dev
+[2026-03-09T14:48:05.484Z] 
+[2026-03-09T14:48:05.484Z] > crm-institut-taxi-refonte@1.0.0 dev /home/ubuntu/crm-institut-taxi-refonte
+[2026-03-09T14:48:05.484Z] > NODE_ENV=development tsx watch server/_core/index.ts
+[2026-03-09T14:48:05.485Z] 
+[2026-03-09T14:48:06.889Z] [OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T14:48:07.307Z] Server running on http://localhost:3000/
+[2026-03-09T14:49:08.019Z] 10:49:08 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T14:49:09.374Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T14:49:09.758Z] Server running on http://localhost:3000/
+[2026-03-09T14:50:30.664Z] 10:50:30 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T14:50:31.997Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T14:50:32.398Z] Server running on http://localhost:3000/
+[2026-03-09T14:51:42.390Z] 10:51:42 AM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T14:51:43.663Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T14:51:44.058Z] Server running on http://localhost:3000/
+[2026-03-09T14:57:34.230Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-09T15:04:29.668Z] 11:04:29 AM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T15:04:44.392Z] 11:04:44 AM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T15:05:17.354Z] 11:05:17 AM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T15:05:32.288Z] 11:05:32 AM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T15:06:13.534Z] 11:06:13 AM [vite] (client) hmr update /src/pages/Stagiaires.tsx, /src/index.css
+[2026-03-09T15:34:20.882Z] 11:34:20 AM [vite] (client) hmr update /src/index.css, /src/components/SessionSlideOver.tsx
+[2026-03-09T21:23:48.005Z] [Cron] Erreur auto rappel RDV: DrizzleQueryError: Failed query: select `id`, `prospectId`, `type`, `motif`, `notes`, `resultat`, `rdvStatut`, `auteur`, `createdAt` from `relance_history` where `relance_history`.`motif` = ?
+[2026-03-09T21:23:48.017Z] params: rdv_prevu
+[2026-03-09T21:23:48.017Z] at MySql2PreparedQuery.queryWithCache (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql-core/session.ts:79:11)
+[2026-03-09T21:23:48.017Z] at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+[2026-03-09T21:23:48.018Z] at async MySql2PreparedQuery.execute (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql2/session.ts:132:18)
+[2026-03-09T21:23:48.018Z] at async getUpcomingRdvWithoutNotification (/home/ubuntu/crm-institut-taxi-refonte/server/db.ts:1604:26)
+[2026-03-09T21:23:48.018Z] at async scheduleRdvNotifications (/home/ubuntu/crm-institut-taxi-refonte/server/rappelRdvService.ts:137:27)
+[2026-03-09T21:23:48.018Z] at async processRdvReminders (/home/ubuntu/crm-institut-taxi-refonte/server/rappelRdvService.ts:230:21)
+[2026-03-09T21:23:48.027Z] at async Timeout._onTimeout (/home/ubuntu/crm-institut-taxi-refonte/server/_core/index.ts:66:7) {
+[2026-03-09T21:23:48.027Z] query: 'select `id`, `prospectId`, `type`, `motif`, `notes`, `resultat`, `rdvStatut`, `auteur`, `createdAt` from `relance_history` where `relance_history`.`motif` = ?',
+[2026-03-09T21:23:48.027Z] params: [ 'rdv_prevu' ],
+[2026-03-09T21:23:48.028Z] cause: Error: read ECONNRESET
+[2026-03-09T21:23:48.028Z] at PromisePool.query (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/mysql2@3.15.1/node_modules/mysql2/lib/promise/pool.js:36:22)
+[2026-03-09T21:23:48.028Z] at <anonymous> (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql2/session.ts:133:24)
+[2026-03-09T21:23:48.029Z] at MySql2PreparedQuery.queryWithCache (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql-core/session.ts:77:18)
+[2026-03-09T21:23:48.029Z] at MySql2PreparedQuery.execute (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql2/session.ts:132:29)
+[2026-03-09T21:23:48.029Z] at MySqlSelectBase.execute (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql-core/query-builders/select.ts:1145:25)
+[2026-03-09T21:23:48.029Z] at MySqlSelectBase.then (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/query-promise.ts:31:15) {
+[2026-03-09T21:23:48.029Z] code: 'ECONNRESET',
+[2026-03-09T21:23:48.030Z] errno: -104,
+[2026-03-09T21:23:48.030Z] sql: undefined,
+[2026-03-09T21:23:48.030Z] sqlState: undefined,
+[2026-03-09T21:23:48.030Z] sqlMessage: undefined
+[2026-03-09T21:23:48.031Z] }
+[2026-03-09T21:23:48.031Z] }
+[2026-03-09T21:24:09.233Z] [Auth] Missing session cookie
+[2026-03-09T21:39:45.060Z] 5:39:45 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireFormModal.tsx
+[2026-03-09T21:39:45.676Z] 5:39:45 PM [vite] Internal server error: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx: Unexpected token, expected "}" (679:12)
+[2026-03-09T21:39:45.677Z] 
+[2026-03-09T21:39:45.677Z] 677 |             </section>
+[2026-03-09T21:39:45.677Z] 678 |
+[2026-03-09T21:39:45.677Z] > 679 |             {/* ── Notes ── */}
+[2026-03-09T21:39:45.678Z] |             ^
+[2026-03-09T21:39:45.678Z] 680 |             <section>
+[2026-03-09T21:39:45.678Z] 681 |               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:45.678Z] 682 |               <textarea
+[2026-03-09T21:39:45.678Z] Plugin: vite:react-babel
+[2026-03-09T21:39:45.679Z] File: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx:679:12
+[2026-03-09T21:39:45.679Z] 677 |              </section>
+[2026-03-09T21:39:45.679Z] 678 |
+[2026-03-09T21:39:45.679Z] 679 |              {/* ── Notes ── */}
+[2026-03-09T21:39:45.679Z] |              ^
+[2026-03-09T21:39:45.680Z] 680 |              <section>
+[2026-03-09T21:39:45.680Z] 681 |                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:45.680Z] at toParseError (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parse-error.ts:95:45)
+[2026-03-09T21:39:45.681Z] at raise (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/tokenizer/index.ts:1503:19)
+[2026-03-09T21:39:45.681Z] at unexpected (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/tokenizer/index.ts:1543:16)
+[2026-03-09T21:39:45.683Z] at expect (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/util.ts:157:12)
+[2026-03-09T21:39:45.683Z] at jsxParseExpressionContainer (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:394:12)
+[2026-03-09T21:39:45.683Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:500:24)
+[2026-03-09T21:39:45.684Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:483:34)
+[2026-03-09T21:39:45.684Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:483:34)
+[2026-03-09T21:39:45.684Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:483:34)
+[2026-03-09T21:39:45.684Z] at jsxParseElement (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:559:19)
+[2026-03-09T21:39:45.685Z] at parseExprAtom (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:573:21)
+[2026-03-09T21:39:45.685Z] at parseExprSubscripts (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:734:23)
+[2026-03-09T21:39:45.685Z] at parseUpdate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:713:21)
+[2026-03-09T21:39:45.685Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:675:23)
+[2026-03-09T21:39:45.686Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3855:20)
+[2026-03-09T21:39:45.686Z] at parseMaybeUnaryOrPrivate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:409:14)
+[2026-03-09T21:39:45.686Z] at parseExprOps (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:421:23)
+[2026-03-09T21:39:45.686Z] at parseMaybeConditional (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:376:23)
+[2026-03-09T21:39:45.687Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:301:21)
+[2026-03-09T21:39:45.687Z] at fn (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3708:23)
+[2026-03-09T21:39:45.687Z] at tryParse (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/util.ts:174:20)
+[2026-03-09T21:39:45.688Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3707:20)
+[2026-03-09T21:39:45.688Z] at callback (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:257:12)
+[2026-03-09T21:39:45.688Z] at allowInAnd (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:3192:12)
+[2026-03-09T21:39:45.688Z] at parseMaybeAssignAllowIn (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:256:17)
+[2026-03-09T21:39:45.688Z] at parseMaybeAssignAllowInOrVoidPattern (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:3306:17)
+[2026-03-09T21:39:45.689Z] at parseParenAndDistinguishExpression (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:1813:16)
+[2026-03-09T21:39:45.689Z] at parseExprAtom (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:1162:21)
+[2026-03-09T21:39:45.689Z] at parseExprAtom (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:583:22)
+[2026-03-09T21:39:45.689Z] at parseExprSubscripts (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:734:23)
+[2026-03-09T21:39:45.690Z] at parseUpdate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:713:21)
+[2026-03-09T21:39:45.690Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:675:23)
+[2026-03-09T21:39:45.690Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3855:20)
+[2026-03-09T21:39:45.690Z] at parseMaybeUnaryOrPrivate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:409:14)
+[2026-03-09T21:39:45.693Z] at parseExprOps (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:421:23)
+[2026-03-09T21:39:45.693Z] at parseMaybeConditional (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:376:23)
+[2026-03-09T21:39:45.693Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:301:21)
+[2026-03-09T21:39:45.694Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3727:22)
+[2026-03-09T21:39:45.694Z] at parseExpressionBase (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:226:23)
+[2026-03-09T21:39:45.694Z] at callback (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:217:39)
+[2026-03-09T21:39:45.695Z] at allowInAnd (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:3187:16)
+[2026-03-09T21:39:45.695Z] at parseExpression (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:217:17)
+[2026-03-09T21:39:45.695Z] at parseReturnStatement (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1110:28)
+[2026-03-09T21:39:45.696Z] at parseStatementContent (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:538:21)
+[2026-03-09T21:39:45.696Z] at parseStatementContent (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3185:20)
+[2026-03-09T21:39:45.696Z] at parseStatementLike (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:477:17)
+[2026-03-09T21:39:45.696Z] at parseStatementListItem (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:426:17)
+[2026-03-09T21:39:45.697Z] at parseBlockOrModuleBlockBody (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1439:16)
+[2026-03-09T21:39:45.697Z] at parseBlockBody (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1412:10)
+[2026-03-09T21:39:45.698Z] at parseBlock (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1380:10)
+[2026-03-09T21:39:45.726Z] 5:39:45 PM [vite] (client) Pre-transform error: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx: Unexpected token, expected "}" (679:12)
+[2026-03-09T21:39:45.727Z] 
+[2026-03-09T21:39:45.727Z] 677 |             </section>
+[2026-03-09T21:39:45.727Z] 678 |
+[2026-03-09T21:39:45.728Z] > 679 |             {/* ── Notes ── */}
+[2026-03-09T21:39:45.728Z] |             ^
+[2026-03-09T21:39:45.728Z] 680 |             <section>
+[2026-03-09T21:39:45.728Z] 681 |               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:45.729Z] 682 |               <textarea
+[2026-03-09T21:39:45.729Z] Plugin: vite:react-babel
+[2026-03-09T21:39:45.729Z] File: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx:679:12
+[2026-03-09T21:39:45.729Z] 677 |              </section>
+[2026-03-09T21:39:45.730Z] 678 |
+[2026-03-09T21:39:45.730Z] 679 |              {/* ── Notes ── */}
+[2026-03-09T21:39:45.730Z] |              ^
+[2026-03-09T21:39:45.730Z] 680 |              <section>
+[2026-03-09T21:39:45.730Z] 681 |                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:45.731Z] 5:39:45 PM [vite] (client) Pre-transform error: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx: Unexpected token, expected "}" (679:12)
+[2026-03-09T21:39:45.731Z] 
+[2026-03-09T21:39:45.731Z] 677 |             </section>
+[2026-03-09T21:39:45.731Z] 678 |
+[2026-03-09T21:39:45.732Z] > 679 |             {/* ── Notes ── */}
+[2026-03-09T21:39:45.732Z] |             ^
+[2026-03-09T21:39:45.732Z] 680 |             <section>
+[2026-03-09T21:39:45.732Z] 681 |               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:45.732Z] 682 |               <textarea
+[2026-03-09T21:39:45.733Z] Plugin: vite:react-babel
+[2026-03-09T21:39:45.733Z] File: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx:679:12
+[2026-03-09T21:39:45.733Z] 677 |              </section>
+[2026-03-09T21:39:45.733Z] 678 |
+[2026-03-09T21:39:45.733Z] 679 |              {/* ── Notes ── */}
+[2026-03-09T21:39:45.734Z] |              ^
+[2026-03-09T21:39:45.734Z] 680 |              <section>
+[2026-03-09T21:39:45.734Z] 681 |                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:47.995Z] 5:39:47 PM [vite] Internal server error: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx: Unexpected token, expected "}" (679:12)
+[2026-03-09T21:39:47.996Z] 
+[2026-03-09T21:39:47.996Z] 677 |             </section>
+[2026-03-09T21:39:47.996Z] 678 |
+[2026-03-09T21:39:47.996Z] > 679 |             {/* ── Notes ── */}
+[2026-03-09T21:39:47.997Z] |             ^
+[2026-03-09T21:39:47.997Z] 680 |             <section>
+[2026-03-09T21:39:47.997Z] 681 |               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:47.997Z] 682 |               <textarea
+[2026-03-09T21:39:47.997Z] Plugin: vite:react-babel
+[2026-03-09T21:39:47.998Z] File: /home/ubuntu/crm-institut-taxi-refonte/client/src/components/StagiaireFormModal.tsx:679:12
+[2026-03-09T21:39:47.998Z] 677 |              </section>
+[2026-03-09T21:39:47.998Z] 678 |
+[2026-03-09T21:39:47.998Z] 679 |              {/* ── Notes ── */}
+[2026-03-09T21:39:47.998Z] |              ^
+[2026-03-09T21:39:47.999Z] 680 |              <section>
+[2026-03-09T21:39:47.999Z] 681 |                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Notes</h3>
+[2026-03-09T21:39:47.999Z] at toParseError (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parse-error.ts:95:45)
+[2026-03-09T21:39:48.000Z] at raise (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/tokenizer/index.ts:1503:19)
+[2026-03-09T21:39:48.000Z] at unexpected (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/tokenizer/index.ts:1543:16)
+[2026-03-09T21:39:48.000Z] at expect (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/util.ts:157:12)
+[2026-03-09T21:39:48.001Z] at jsxParseExpressionContainer (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:394:12)
+[2026-03-09T21:39:48.001Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:500:24)
+[2026-03-09T21:39:48.001Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:483:34)
+[2026-03-09T21:39:48.001Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:483:34)
+[2026-03-09T21:39:48.001Z] at jsxParseElementAt (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:483:34)
+[2026-03-09T21:39:48.002Z] at jsxParseElement (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:559:19)
+[2026-03-09T21:39:48.002Z] at parseExprAtom (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:573:21)
+[2026-03-09T21:39:48.002Z] at parseExprSubscripts (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:734:23)
+[2026-03-09T21:39:48.002Z] at parseUpdate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:713:21)
+[2026-03-09T21:39:48.003Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:675:23)
+[2026-03-09T21:39:48.003Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3855:20)
+[2026-03-09T21:39:48.003Z] at parseMaybeUnaryOrPrivate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:409:14)
+[2026-03-09T21:39:48.003Z] at parseExprOps (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:421:23)
+[2026-03-09T21:39:48.004Z] at parseMaybeConditional (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:376:23)
+[2026-03-09T21:39:48.004Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:301:21)
+[2026-03-09T21:39:48.004Z] at fn (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3708:23)
+[2026-03-09T21:39:48.004Z] at tryParse (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/util.ts:174:20)
+[2026-03-09T21:39:48.004Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3707:20)
+[2026-03-09T21:39:48.005Z] at callback (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:257:12)
+[2026-03-09T21:39:48.005Z] at allowInAnd (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:3192:12)
+[2026-03-09T21:39:48.005Z] at parseMaybeAssignAllowIn (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:256:17)
+[2026-03-09T21:39:48.005Z] at parseMaybeAssignAllowInOrVoidPattern (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:3306:17)
+[2026-03-09T21:39:48.005Z] at parseParenAndDistinguishExpression (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:1813:16)
+[2026-03-09T21:39:48.006Z] at parseExprAtom (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:1162:21)
+[2026-03-09T21:39:48.006Z] at parseExprAtom (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/jsx/index.ts:583:22)
+[2026-03-09T21:39:48.006Z] at parseExprSubscripts (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:734:23)
+[2026-03-09T21:39:48.006Z] at parseUpdate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:713:21)
+[2026-03-09T21:39:48.006Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:675:23)
+[2026-03-09T21:39:48.007Z] at parseMaybeUnary (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3855:20)
+[2026-03-09T21:39:48.007Z] at parseMaybeUnaryOrPrivate (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:409:14)
+[2026-03-09T21:39:48.007Z] at parseExprOps (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:421:23)
+[2026-03-09T21:39:48.007Z] at parseMaybeConditional (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:376:23)
+[2026-03-09T21:39:48.007Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:301:21)
+[2026-03-09T21:39:48.008Z] at parseMaybeAssign (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3727:22)
+[2026-03-09T21:39:48.008Z] at parseExpressionBase (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:226:23)
+[2026-03-09T21:39:48.008Z] at callback (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:217:39)
+[2026-03-09T21:39:48.008Z] at allowInAnd (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:3187:16)
+[2026-03-09T21:39:48.008Z] at parseExpression (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/expression.ts:217:17)
+[2026-03-09T21:39:48.009Z] at parseReturnStatement (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1110:28)
+[2026-03-09T21:39:48.009Z] at parseStatementContent (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:538:21)
+[2026-03-09T21:39:48.009Z] at parseStatementContent (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/plugins/typescript/index.ts:3185:20)
+[2026-03-09T21:39:48.009Z] at parseStatementLike (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:477:17)
+[2026-03-09T21:39:48.010Z] at parseStatementListItem (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:426:17)
+[2026-03-09T21:39:48.010Z] at parseBlockOrModuleBlockBody (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1439:16)
+[2026-03-09T21:39:48.010Z] at parseBlockBody (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1412:10)
+[2026-03-09T21:39:48.010Z] at parseBlock (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/@babel+parser@7.28.4/node_modules/@babel/parser/src/parser/statement.ts:1380:10)
+[2026-03-09T21:39:51.318Z] 5:39:51 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireFormModal.tsx
+[2026-03-09T21:40:15.113Z] 5:40:15 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireFormModal.tsx
+[2026-03-09T21:58:40.727Z] 5:58:40 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireFormModal.tsx
+[2026-03-09T22:02:52.059Z] 6:02:52 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T22:16:48.610Z] 6:16:48 PM [tsx] change in ./server/routers.ts Restarting...
+[2026-03-09T22:16:50.317Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T22:16:50.988Z] Server running on http://localhost:3000/
+[2026-03-09T22:16:52.911Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-09T22:17:21.205Z] 6:17:21 PM [vite] (client) hmr update /src/index.css, /src/components/SessionSlideOver.tsx
+[2026-03-09T22:23:21.137Z] 6:23:21 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T22:23:38.064Z] 6:23:38 PM [vite] (client) hmr update /src/index.css, /src/components/StagiaireSlideOver.tsx
+[2026-03-09T22:50:17.651Z] 6:50:17 PM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T22:50:19.237Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T22:50:19.735Z] Server running on http://localhost:3000/
+[2026-03-09T22:50:42.043Z] 6:50:42 PM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T22:50:43.295Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T22:50:43.712Z] Server running on http://localhost:3000/
+[2026-03-09T22:52:05.634Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-09T23:54:53.949Z] 7:54:53 PM [tsx] change in ./drizzle/schema.ts Restarting...
+[2026-03-09T23:54:55.624Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T23:54:56.087Z] Server running on http://localhost:3000/
+[2026-03-09T23:55:18.999Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-09T23:57:54.713Z] 7:57:54 PM [tsx] change in ./server/db.ts Restarting...
+[2026-03-09T23:57:55.917Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T23:57:56.323Z] Server running on http://localhost:3000/
+[2026-03-09T23:58:32.637Z] 7:58:32 PM [tsx] change in ./server/routers.ts Restarting...
+[2026-03-09T23:58:33.928Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T23:58:34.341Z] Server running on http://localhost:3000/
+[2026-03-09T23:59:04.074Z] 7:59:04 PM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T23:59:05.320Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T23:59:05.728Z] Server running on http://localhost:3000/
+[2026-03-09T23:59:29.605Z] 7:59:29 PM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-09T23:59:30.823Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-09T23:59:31.241Z] Server running on http://localhost:3000/
+[2026-03-10T00:01:00.922Z] 8:01:00 PM [tsx] change in ./server/qualiopiDocService.ts Restarting...
+[2026-03-10T00:01:02.268Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T00:01:02.654Z] Server running on http://localhost:3000/
+[2026-03-10T00:05:49.776Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-10T15:07:00.302Z] [Cron] Erreur auto rappel RDV: DrizzleQueryError: Failed query: select `id`, `prospectId`, `type`, `motif`, `notes`, `resultat`, `rdvStatut`, `auteur`, `createdAt` from `relance_history` where `relance_history`.`motif` = ?
+[2026-03-10T15:07:00.412Z] params: rdv_prevu
+[2026-03-10T15:07:00.413Z] at MySql2PreparedQuery.queryWithCache (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql-core/session.ts:79:11)
+[2026-03-10T15:07:00.413Z] at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+[2026-03-10T15:07:00.413Z] at async MySql2PreparedQuery.execute (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql2/session.ts:132:18)
+[2026-03-10T15:07:00.413Z] at async getUpcomingRdvWithoutNotification (/home/ubuntu/crm-institut-taxi-refonte/server/db.ts:1626:26)
+[2026-03-10T15:07:00.414Z] at async scheduleRdvNotifications (/home/ubuntu/crm-institut-taxi-refonte/server/rappelRdvService.ts:137:27)
+[2026-03-10T15:07:00.414Z] at async processRdvReminders (/home/ubuntu/crm-institut-taxi-refonte/server/rappelRdvService.ts:230:21)
+[2026-03-10T15:07:00.414Z] at async Timeout._onTimeout (/home/ubuntu/crm-institut-taxi-refonte/server/_core/index.ts:66:7) {
+[2026-03-10T15:07:00.415Z] query: 'select `id`, `prospectId`, `type`, `motif`, `notes`, `resultat`, `rdvStatut`, `auteur`, `createdAt` from `relance_history` where `relance_history`.`motif` = ?',
+[2026-03-10T15:07:00.415Z] params: [ 'rdv_prevu' ],
+[2026-03-10T15:07:00.415Z] cause: Error: read ECONNRESET
+[2026-03-10T15:07:00.415Z] at PromisePool.query (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/mysql2@3.15.1/node_modules/mysql2/lib/promise/pool.js:36:22)
+[2026-03-10T15:07:00.416Z] at <anonymous> (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql2/session.ts:133:24)
+[2026-03-10T15:07:00.416Z] at MySql2PreparedQuery.queryWithCache (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql-core/session.ts:77:18)
+[2026-03-10T15:07:00.416Z] at MySql2PreparedQuery.execute (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql2/session.ts:132:29)
+[2026-03-10T15:07:00.416Z] at MySqlSelectBase.execute (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/mysql-core/query-builders/select.ts:1145:25)
+[2026-03-10T15:07:00.417Z] at MySqlSelectBase.then (/home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/drizzle-orm@0.44.6_mysql2@3.15.1/node_modules/src/query-promise.ts:31:15) {
+[2026-03-10T15:07:00.417Z] code: 'ECONNRESET',
+[2026-03-10T15:07:00.417Z] errno: -104,
+[2026-03-10T15:07:00.417Z] sql: undefined,
+[2026-03-10T15:07:00.417Z] sqlState: undefined,
+[2026-03-10T15:07:00.418Z] sqlMessage: undefined
+[2026-03-10T15:07:00.418Z] }
+[2026-03-10T15:07:00.418Z] }
+[2026-03-10T15:07:51.210Z] 11:07:51 AM [vite] changed tsconfig file detected: /home/ubuntu/crm-institut-taxi-refonte/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+[2026-03-10T15:07:51.217Z] 11:07:51 AM [vite] (client) page reload index.html
+[2026-03-10T15:07:51.217Z] 11:07:51 AM [vite] (client) page reload public/.gitkeep
+[2026-03-10T15:07:51.218Z] 11:07:51 AM [vite] (client) page reload public/__manus__/debug-collector.js
+[2026-03-10T15:07:51.218Z] 11:07:51 AM [vite] (client) page reload public/manifest.json
+[2026-03-10T15:07:51.218Z] 11:07:51 AM [vite] (client) page reload public/sw.js
+[2026-03-10T15:07:51.218Z] 11:07:51 AM [vite] (client) page reload src/App.tsx
+[2026-03-10T15:07:51.219Z] 11:07:51 AM [vite] (client) page reload src/_core/hooks/useAuth.ts
+[2026-03-10T15:07:51.219Z] 11:07:51 AM [vite] (client) page reload src/const.ts
+[2026-03-10T15:07:51.219Z] 11:07:51 AM [vite] (client) hmr update /src/index.css
+[2026-03-10T15:07:51.219Z] 11:07:51 AM [vite] (client) page reload src/main.tsx
+[2026-03-10T15:07:51.220Z] 11:07:51 AM [vite] (client) page reload src/components/AIChatBox.tsx
+[2026-03-10T15:07:51.220Z] 11:07:51 AM [vite] (client) page reload src/components/AddressAutocomplete.tsx
+[2026-03-10T15:07:51.220Z] 11:07:51 AM [vite] (client) page reload src/components/BottomNav.tsx
+[2026-03-10T15:07:51.220Z] 11:07:51 AM [vite] (client) page reload src/components/CRMLayout.tsx
+[2026-03-10T15:07:51.221Z] 11:07:51 AM [vite] (client) page reload src/components/CityAutocomplete.tsx
+[2026-03-10T15:07:51.221Z] 11:07:51 AM [vite] (client) page reload src/components/DashboardLayout.tsx
+[2026-03-10T15:07:51.221Z] 11:07:51 AM [vite] (client) page reload src/components/DashboardLayoutSkeleton.tsx
+[2026-03-10T15:07:51.221Z] 11:07:51 AM [vite] (client) page reload src/components/ErrorBoundary.tsx
+[2026-03-10T15:07:51.221Z] 11:07:51 AM [vite] (client) page reload src/components/GlobalSearch.tsx
+[2026-03-10T15:07:51.222Z] 11:07:51 AM [vite] (client) page reload src/components/ManusDialog.tsx
+[2026-03-10T15:07:51.222Z] 11:07:51 AM [vite] (client) page reload src/components/Map.tsx
+[2026-03-10T15:07:51.222Z] 11:07:51 AM [vite] (client) page reload src/components/PdfPreviewModal.tsx
+[2026-03-10T15:07:51.223Z] 11:07:51 AM [vite] (client) page reload src/components/ProspectFormModal.tsx
+[2026-03-10T15:07:51.223Z] 11:07:51 AM [vite] (client) page reload src/components/ProspectSlideOver.tsx
+[2026-03-10T15:07:51.223Z] 11:07:51 AM [vite] (client) page reload src/components/SessionFormModal.tsx
+[2026-03-10T15:07:51.224Z] 11:07:51 AM [vite] (client) page reload src/components/SessionSlideOver.tsx
+[2026-03-10T15:07:51.224Z] 11:07:51 AM [vite] (client) page reload src/components/SessionStats.tsx
+[2026-03-10T15:07:51.224Z] 11:07:51 AM [vite] (client) page reload src/components/SlideOver.tsx
+[2026-03-10T15:07:51.224Z] 11:07:51 AM [vite] (client) page reload src/components/StagiaireFormModal.tsx
+[2026-03-10T15:07:51.224Z] 11:07:51 AM [vite] (client) page reload src/components/StagiaireSlideOver.tsx
+[2026-03-10T15:07:51.225Z] 11:07:51 AM [vite] (client) page reload src/components/ui/accordion.tsx
+[2026-03-10T15:07:51.225Z] 11:07:51 AM [vite] (client) page reload src/components/ui/alert-dialog.tsx
+[2026-03-10T15:07:51.225Z] 11:07:51 AM [vite] (client) page reload src/components/ui/alert.tsx
+[2026-03-10T15:07:51.225Z] 11:07:51 AM [vite] (client) page reload src/components/ui/aspect-ratio.tsx
+[2026-03-10T15:07:51.226Z] 11:07:51 AM [vite] (client) page reload src/components/ui/avatar.tsx
+[2026-03-10T15:07:51.226Z] 11:07:51 AM [vite] (client) page reload src/components/ui/badge.tsx
+[2026-03-10T15:07:51.226Z] 11:07:51 AM [vite] (client) page reload src/components/ui/breadcrumb.tsx
+[2026-03-10T15:07:51.226Z] 11:07:51 AM [vite] (client) page reload src/components/ui/button-group.tsx
+[2026-03-10T15:07:51.226Z] 11:07:51 AM [vite] (client) page reload src/components/ui/button.tsx
+[2026-03-10T15:07:51.227Z] 11:07:51 AM [vite] (client) page reload src/components/ui/calendar.tsx
+[2026-03-10T15:07:51.227Z] 11:07:51 AM [vite] (client) page reload src/components/ui/card.tsx
+[2026-03-10T15:07:51.227Z] 11:07:51 AM [vite] (client) page reload src/components/ui/carousel.tsx
+[2026-03-10T15:07:51.227Z] 11:07:51 AM [vite] (client) page reload src/components/ui/chart.tsx
+[2026-03-10T15:07:51.227Z] 11:07:51 AM [vite] (client) page reload src/components/ui/checkbox.tsx
+[2026-03-10T15:07:51.227Z] 11:07:51 AM [vite] (client) page reload src/components/ui/collapsible.tsx
+[2026-03-10T15:07:51.228Z] 11:07:51 AM [vite] (client) page reload src/components/ui/command.tsx
+[2026-03-10T15:07:51.228Z] 11:07:51 AM [vite] (client) page reload src/components/ui/context-menu.tsx
+[2026-03-10T15:07:51.228Z] 11:07:51 AM [vite] (client) page reload src/components/ui/dialog.tsx
+[2026-03-10T15:07:51.228Z] 11:07:51 AM [vite] (client) page reload src/components/ui/drawer.tsx
+[2026-03-10T15:07:51.228Z] 11:07:51 AM [vite] (client) page reload src/components/ui/dropdown-menu.tsx
+[2026-03-10T15:07:51.228Z] 11:07:51 AM [vite] (client) page reload src/components/ui/empty.tsx
+[2026-03-10T15:07:51.229Z] 11:07:51 AM [vite] (client) page reload src/components/ui/field.tsx
+[2026-03-10T15:07:51.229Z] 11:07:51 AM [vite] (client) page reload src/components/ui/form.tsx
+[2026-03-10T15:07:51.229Z] 11:07:51 AM [vite] (client) page reload src/components/ui/hover-card.tsx
+[2026-03-10T15:07:51.229Z] 11:07:51 AM [vite] (client) page reload src/components/ui/input-group.tsx
+[2026-03-10T15:07:51.229Z] 11:07:51 AM [vite] (client) page reload src/components/ui/input-otp.tsx
+[2026-03-10T15:07:51.229Z] 11:07:51 AM [vite] (client) page reload src/components/ui/input.tsx
+[2026-03-10T15:07:51.230Z] 11:07:51 AM [vite] (client) page reload src/components/ui/item.tsx
+[2026-03-10T15:07:51.230Z] 11:07:51 AM [vite] (client) page reload src/components/ui/kbd.tsx
+[2026-03-10T15:07:51.230Z] 11:07:51 AM [vite] (client) page reload src/components/ui/label.tsx
+[2026-03-10T15:07:51.230Z] 11:07:51 AM [vite] (client) page reload src/components/ui/menubar.tsx
+[2026-03-10T15:07:51.230Z] 11:07:51 AM [vite] (client) page reload src/components/ui/navigation-menu.tsx
+[2026-03-10T15:07:51.231Z] 11:07:51 AM [vite] (client) page reload src/components/ui/pagination.tsx
+[2026-03-10T15:07:51.231Z] 11:07:51 AM [vite] (client) page reload src/components/ui/popover.tsx
+[2026-03-10T15:07:51.231Z] 11:07:51 AM [vite] (client) page reload src/components/ui/progress.tsx
+[2026-03-10T15:07:51.231Z] 11:07:51 AM [vite] (client) page reload src/components/ui/radio-group.tsx
+[2026-03-10T15:07:51.231Z] 11:07:51 AM [vite] (client) page reload src/components/ui/resizable.tsx
+[2026-03-10T15:07:51.231Z] 11:07:51 AM [vite] (client) page reload src/components/ui/scroll-area.tsx
+[2026-03-10T15:07:51.232Z] 11:07:51 AM [vite] (client) page reload src/components/ui/select.tsx
+[2026-03-10T15:07:51.232Z] 11:07:51 AM [vite] (client) page reload src/components/ui/separator.tsx
+[2026-03-10T15:07:51.232Z] 11:07:51 AM [vite] (client) page reload src/components/ui/sheet.tsx
+[2026-03-10T15:07:51.232Z] 11:07:51 AM [vite] (client) page reload src/components/ui/sidebar.tsx
+[2026-03-10T15:07:51.232Z] 11:07:51 AM [vite] (client) page reload src/components/ui/skeleton.tsx
+[2026-03-10T15:07:51.232Z] 11:07:51 AM [vite] (client) page reload src/components/ui/slider.tsx
+[2026-03-10T15:07:51.233Z] 11:07:51 AM [vite] (client) page reload src/components/ui/sonner.tsx
+[2026-03-10T15:07:51.233Z] 11:07:51 AM [vite] (client) page reload src/components/ui/spinner.tsx
+[2026-03-10T15:07:51.233Z] 11:07:51 AM [vite] (client) page reload src/components/ui/switch.tsx
+[2026-03-10T15:07:51.233Z] 11:07:51 AM [vite] (client) page reload src/components/ui/table.tsx
+[2026-03-10T15:07:51.233Z] 11:07:51 AM [vite] (client) page reload src/components/ui/tabs.tsx
+[2026-03-10T15:07:51.233Z] 11:07:51 AM [vite] (client) page reload src/components/ui/textarea.tsx
+[2026-03-10T15:07:51.234Z] 11:07:51 AM [vite] (client) page reload src/components/ui/toggle-group.tsx
+[2026-03-10T15:07:51.234Z] 11:07:51 AM [vite] (client) page reload src/components/ui/toggle.tsx
+[2026-03-10T15:07:51.234Z] 11:07:51 AM [vite] (client) page reload src/components/ui/tooltip.tsx
+[2026-03-10T15:07:51.234Z] 11:07:51 AM [vite] (client) page reload src/contexts/PreferencesContext.tsx
+[2026-03-10T15:07:51.234Z] 11:07:51 AM [vite] (client) page reload src/contexts/ThemeContext.tsx
+[2026-03-10T15:07:51.234Z] 11:07:51 AM [vite] (client) page reload src/hooks/useComposition.ts
+[2026-03-10T15:07:51.235Z] 11:07:51 AM [vite] (client) page reload src/hooks/useDebounce.ts
+[2026-03-10T15:07:51.235Z] 11:07:51 AM [vite] (client) page reload src/hooks/useMobile.tsx
+[2026-03-10T15:07:51.235Z] 11:07:51 AM [vite] (client) page reload src/hooks/useNavigationGuard.ts
+[2026-03-10T15:07:51.235Z] 11:07:51 AM [vite] (client) page reload src/hooks/usePersistFn.ts
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/lib/trpc.ts
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/lib/utils.ts
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/pages/Archives.tsx
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/pages/ComponentShowcase.tsx
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/pages/ConformiteQualiopi.tsx
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/pages/Dashboard.tsx
+[2026-03-10T15:07:51.236Z] 11:07:51 AM [vite] (client) page reload src/pages/Documents.tsx
+[2026-03-10T15:07:51.237Z] 11:07:51 AM [vite] (client) page reload src/pages/DossierProspect.tsx
+[2026-03-10T15:07:51.237Z] 11:07:51 AM [vite] (client) page reload src/pages/Facturation.tsx
+[2026-03-10T15:07:51.237Z] 11:07:51 AM [vite] (client) page reload src/pages/Finances.tsx
+[2026-03-10T15:07:51.237Z] 11:07:51 AM [vite] (client) page reload src/pages/Formations.tsx
+[2026-03-10T15:07:51.237Z] 11:07:51 AM [vite] (client) page reload src/pages/Home.tsx
+[2026-03-10T15:07:51.238Z] 11:07:51 AM [vite] (client) page reload src/pages/IntelligenceIA.tsx
+[2026-03-10T15:07:51.238Z] 11:07:51 AM [vite] (client) page reload src/pages/Login.tsx
+[2026-03-10T15:07:51.238Z] 11:07:51 AM [vite] (client) page reload src/pages/Migration.tsx
+[2026-03-10T15:07:51.238Z] 11:07:51 AM [vite] (client) page reload src/pages/NotFound.tsx
+[2026-03-10T15:07:51.238Z] 11:07:51 AM [vite] (client) page reload src/pages/Organisme.tsx
+[2026-03-10T15:07:51.238Z] 11:07:51 AM [vite] (client) page reload src/pages/Parametres.tsx
+[2026-03-10T15:07:51.239Z] 11:07:51 AM [vite] (client) page reload src/pages/Partenaires.tsx
+[2026-03-10T15:07:51.239Z] 11:07:51 AM [vite] (client) page reload src/pages/Pedagogie.tsx
+[2026-03-10T15:07:51.239Z] 11:07:51 AM [vite] (client) page reload src/pages/Placeholder.tsx
+[2026-03-10T15:07:51.239Z] 11:07:51 AM [vite] (client) page reload src/pages/Plannings.tsx
+[2026-03-10T15:07:51.239Z] 11:07:51 AM [vite] (client) page reload src/pages/Prospects.tsx
+[2026-03-10T15:07:51.239Z] 11:07:51 AM [vite] (client) page reload src/pages/RenouvellementsFCO.tsx
+[2026-03-10T15:07:51.240Z] 11:07:51 AM [vite] (client) page reload src/pages/SessionPage.tsx
+[2026-03-10T15:07:51.240Z] 11:07:51 AM [vite] (client) page reload src/pages/Sessions.tsx
+[2026-03-10T15:07:51.240Z] 11:07:51 AM [vite] (client) page reload src/pages/Stagiaires.tsx
+[2026-03-10T15:07:51.240Z] 11:07:51 AM [vite] (client) page reload src/pages/Utilisateurs.tsx
+[2026-03-10T15:07:51.240Z] 11:07:51 AM [vite] (client) page reload src/shared/financement.ts
+[2026-03-10T15:07:51.240Z] 11:07:51 AM [vite] (client) page reload /home/ubuntu/crm-institut-taxi-refonte/shared/const.ts
+[2026-03-10T15:07:51.241Z] 11:07:51 AM [vite] (client) page reload /home/ubuntu/crm-institut-taxi-refonte/shared/formations.ts
+[2026-03-10T15:07:51.276Z] 11:07:51 AM [tsx] unlink in ./vite.config.ts Restarting...
+[2026-03-10T15:07:51.459Z] c
+[2026-03-10T15:07:51.459Z] node:internal/modules/run_main:122
+[2026-03-10T15:07:51.460Z] triggerUncaughtException(
+[2026-03-10T15:07:51.460Z] ^
+[2026-03-10T15:07:51.460Z] Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/ubuntu/crm-institut-taxi-refonte/server/_core/index.ts' imported from /home/ubuntu/crm-institut-taxi-refonte/
+[2026-03-10T15:07:51.460Z] at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+[2026-03-10T15:07:51.460Z] at moduleResolve (node:internal/modules/esm/resolve:932:10)
+[2026-03-10T15:07:51.460Z] at defaultResolve (node:internal/modules/esm/resolve:1056:11)
+[2026-03-10T15:07:51.461Z] at nextResolve (node:internal/modules/esm/hooks:748:28)
+[2026-03-10T15:07:51.461Z] at resolveBase (file:///home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/tsx@4.20.6/node_modules/tsx/dist/esm/index.mjs?1773155271378:2:3744)
+[2026-03-10T15:07:51.461Z] at resolveDirectory (file:///home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/tsx@4.20.6/node_modules/tsx/dist/esm/index.mjs?1773155271378:2:4243)
+[2026-03-10T15:07:51.461Z] at resolveTsPaths (file:///home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/tsx@4.20.6/node_modules/tsx/dist/esm/index.mjs?1773155271378:2:4984)
+[2026-03-10T15:07:51.461Z] at resolve (file:///home/ubuntu/crm-institut-taxi-refonte/node_modules/.pnpm/tsx@4.20.6/node_modules/tsx/dist/esm/index.mjs?1773155271378:2:5361)
+[2026-03-10T15:07:51.462Z] at nextResolve (node:internal/modules/esm/hooks:748:28)
+[2026-03-10T15:07:51.462Z] at Hooks.resolve (node:internal/modules/esm/hooks:240:30) {
+[2026-03-10T15:07:51.462Z] code: 'ERR_MODULE_NOT_FOUND',
+[2026-03-10T15:07:51.462Z] url: 'file:///home/ubuntu/crm-institut-taxi-refonte/server/_core/index.ts'
+[2026-03-10T15:07:51.462Z] }
+[2026-03-10T15:07:51.462Z] 
+[2026-03-10T15:07:51.463Z] Node.js v22.13.0
+[2026-03-10T15:08:22.265Z] 11:08:22 AM [tsx] add in ./vite.config.ts Rerunning...
+[2026-03-10T15:08:23.975Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:08:24.383Z] 11:08:24 AM [vite] (client) Re-optimizing dependencies because vite config has changed
+[2026-03-10T15:08:24.407Z] Server running on http://localhost:3000/
+[2026-03-10T15:09:18.491Z] Dev server process group stopped
+[2026-03-10T15:09:18.494Z] ELIFECYCLE  Command failed.
+[2026-03-10T15:09:18.518Z] Dev server exited with code -15
+[2026-03-10T15:09:21.499Z] Starting dev server with command: pnpm run dev
+[2026-03-10T15:09:22.563Z] 
+[2026-03-10T15:09:22.564Z] > crm-institut-taxi-refonte@1.0.0 dev /home/ubuntu/crm-institut-taxi-refonte
+[2026-03-10T15:09:22.564Z] > cross-env NODE_ENV=development tsx watch server/_core/index.ts
+[2026-03-10T15:09:22.564Z] 
+[2026-03-10T15:09:24.002Z] [OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:09:24.366Z] 11:09:24 AM [vite] (client) Re-optimizing dependencies because lockfile has changed
+[2026-03-10T15:09:24.389Z] Server running on http://localhost:3000/
+[2026-03-10T15:19:29.953Z] 11:19:29 AM [tsx] change in ./server/routers.ts Restarting...
+[2026-03-10T15:19:31.160Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:19:31.498Z] Server running on http://localhost:3000/
+[2026-03-10T15:19:49.728Z] 11:19:49 AM [tsx] change in ./server/routers.ts Restarting...
+[2026-03-10T15:19:50.990Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:19:51.328Z] Server running on http://localhost:3000/
+[2026-03-10T15:21:11.043Z] 11:21:11 AM [tsx] change in ./server/routers.ts Restarting...
+[2026-03-10T15:21:12.335Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:21:12.668Z] Server running on http://localhost:3000/
+[2026-03-10T15:23:04.329Z] 11:23:04 AM [tsx] change in ./server/db.ts Restarting...
+[2026-03-10T15:23:05.527Z] c[OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:23:05.870Z] Server running on http://localhost:3000/
+[2026-03-10T15:23:30.917Z] Dev server process group stopped
+[2026-03-10T15:23:30.918Z] 11:23:30 AM [tsx] Previous process hasn't exited yet. Force killing...
+[2026-03-10T15:23:30.920Z] ELIFECYCLE  Command failed.
+[2026-03-10T15:23:30.955Z] Dev server exited with code -15
+[2026-03-10T15:23:33.924Z] Starting dev server with command: pnpm run dev
+[2026-03-10T15:23:34.485Z] 
+[2026-03-10T15:23:34.486Z] > crm-institut-taxi-refonte@1.0.0 dev /home/ubuntu/crm-institut-taxi-refonte
+[2026-03-10T15:23:34.486Z] > cross-env NODE_ENV=development tsx watch server/_core/index.ts
+[2026-03-10T15:23:34.486Z] 
+[2026-03-10T15:23:35.898Z] [OAuth] Initialized with baseURL: https://api.manus.im
+[2026-03-10T15:23:36.292Z] Server running on http://localhost:3000/

@@ -112,6 +112,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
   const [editingPaiementData, setEditingPaiementData] = useState<{ montant: string; date: string; mode: string; ref: string }>({ montant: "", date: "", mode: "Virement", ref: "" });
   const [prixFormation, setPrixFormation] = useState<number>(stagiaire?.montantTotal ?? 0);
   const [prixFormationInput, setPrixFormationInput] = useState<string>(String(stagiaire?.montantTotal ?? 0));
+  // Inscription sélectionnée (pivot administratif)
+  const [selectedInscriptionId, setSelectedInscriptionId] = useState<number | null>(null);
 
   // ── Modal « Modifier la fiche »
   const [showEditFiche, setShowEditFiche] = useState(false);
@@ -362,6 +364,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     setPaiements([...paiements, { ...newPaiement, montant: montantNum, date: dateStr }]);
     addPaiementMutation.mutate({
       stagiaireId: stagiaire.id,
+      // Lorsqu'une inscription est sélectionnée, la rattacher explicitement au paiement
+      inscriptionSessionId: selectedInscriptionId ?? undefined,
       date: dateStr,
       montant: montantNum,
       mode: newPaiement.mode,
@@ -1130,6 +1134,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           <DocumentsTab
             stagiaireId={stagiaire.id}
             sessions={sessionsDuStagiaire ?? []}
+            selectedInscriptionId={selectedInscriptionId}
             selectedDocSession={selectedDocSession}
             setSelectedDocSession={setSelectedDocSession}
             generatingDocType={generatingDocType}
@@ -1533,6 +1538,7 @@ type SessionItem = { inscription: { id: number; sessionId: number; creneau?: str
 function DocumentsTab({
   stagiaireId,
   sessions,
+  selectedInscriptionId,
   selectedDocSession,
   setSelectedDocSession,
   generatingDocType,
@@ -1541,6 +1547,7 @@ function DocumentsTab({
 }: {
   stagiaireId: number;
   sessions: SessionItem[];
+  selectedInscriptionId: number | null;
   selectedDocSession: number | null;
   setSelectedDocSession: (id: number | null) => void;
   generatingDocType: string | null;
@@ -1632,7 +1639,12 @@ function DocumentsTab({
       return;
     }
     setGeneratingDocType(docType);
-    generateMutation.mutate({ type: docType, stagiaireId, sessionId: selectedDocSession });
+    generateMutation.mutate({
+      type: docType,
+      inscriptionSessionId: selectedInscriptionId ?? undefined,
+      stagiaireId,
+      sessionId: selectedDocSession,
+    });
   };
 
   const handlePreview = (docType: string, label: string) => {
@@ -1642,7 +1654,12 @@ function DocumentsTab({
     }
     setPreviewingDocType(docType);
     setPreviewTitle(label);
-    previewMutation.mutate({ type: docType, stagiaireId, sessionId: selectedDocSession });
+    previewMutation.mutate({
+      type: docType,
+      inscriptionSessionId: selectedInscriptionId ?? undefined,
+      stagiaireId,
+      sessionId: selectedDocSession,
+    });
   };
 
   const [printingDocType, setPrintingDocType] = useState<string | null>(null);

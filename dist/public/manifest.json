@@ -1,0 +1,26 @@
+{
+  "name": "CRM Institut Taxi",
+  "short_name": "CRM iTTi",
+  "description": "CRM de gestion pour Institut Taxi - Prospects, Stagiaires, Sessions, Facturation",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e2d5a",
+  "theme_color": "#1e2d5a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663391740015/PafkoL9eWKaEitRqEwqZBm/icon-192_9e3668d8.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663391740015/PafkoL9eWKaEitRqEwqZBm/icon-512_564232e8.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "fr-FR"
+}

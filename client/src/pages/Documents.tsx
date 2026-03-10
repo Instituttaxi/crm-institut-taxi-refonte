@@ -106,8 +106,18 @@ function GenerateModal({
     }
     const sessionId = parseInt(selectedSession);
 
+    // Tenter de retrouver l'inscription correspondante pour le stagiaire sélectionné
+    const selectedInscription = inscrits.find((i: any) =>
+      (i.inscription?.stagiaireId ?? i.stagiaireId) === (selectedStagiaire ? parseInt(selectedStagiaire) : undefined)
+    );
+    const inscriptionSessionId = selectedInscription?.inscription?.id;
+
     if (mode === "bulk") {
-      generateBulk.mutate({ type: selectedType, sessionId });
+      generateBulk.mutate({
+        type: selectedType,
+        sessionId,
+        // génération en masse par session : le backend utilisera les inscriptions de la session
+      });
     } else {
       if (selectedDocInfo?.needsStagiaire && !selectedStagiaire) {
         toast.error("Sélectionnez un stagiaire");
@@ -117,6 +127,7 @@ function GenerateModal({
         type: selectedType,
         sessionId,
         stagiaireId: selectedStagiaire ? parseInt(selectedStagiaire) : undefined,
+        inscriptionSessionId: inscriptionSessionId ?? undefined,
       });
     }
   };

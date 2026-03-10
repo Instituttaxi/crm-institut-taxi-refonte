@@ -1,9 +1,0 @@
-{
-  "query": "CREATE TABLE IF NOT EXISTS `document_templates` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `nom` varchar(256) NOT NULL,\n  `slug` varchar(128) NOT NULL,\n  `bloc` enum('inscription','intermediaire','final') NOT NULL,\n  `description` text,\n  `contenuHtml` text NOT NULL,\n  `champsDynamiques` json,\n  `mentionsQualiopi` text,\n  `isSystem` boolean NOT NULL DEFAULT true,\n  `actif` boolean NOT NULL DEFAULT true,\n  `ordre` int NOT NULL DEFAULT 0,\n  `createdAt` timestamp NOT NULL DEFAULT (now()),\n  `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n  CONSTRAINT `document_templates_id` PRIMARY KEY(`id`),\n  CONSTRAINT `document_templates_slug_unique` UNIQUE(`slug`)\n);",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute CREATE TABLE IF NOT EXISTS `document_templates` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `nom` varchar(256) NOT NULL,\n  `slug` varchar(128) NOT NULL,\n  `bloc` enum('inscription','intermediaire','final') NOT NULL,\n  `description` text,\n  `contenuHtml` text NOT NULL,\n  `champsDynamiques` json,\n  `mentionsQualiopi` text,\n  `isSystem` boolean NOT NULL DEFAULT true,\n  `actif` boolean NOT NULL DEFAULT true,\n  `ordre` int NOT NULL DEFAULT 0,\n  `createdAt` timestamp NOT NULL DEFAULT (now()),\n  `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n  CONSTRAINT `document_templates_id` PRIMARY KEY(`id`),\n  CONSTRAINT `document_templates_slug_unique` UNIQUE(`slug`)\n);",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 151
-}

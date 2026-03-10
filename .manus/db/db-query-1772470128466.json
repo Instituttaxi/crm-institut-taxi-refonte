@@ -1,9 +1,0 @@
-{
-  "query": "CREATE TABLE IF NOT EXISTS `rdv_notifications` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `relanceId` int NOT NULL,\n  `prospectId` int NOT NULL,\n  `type` varchar(32) NOT NULL,\n  `status` varchar(32) NOT NULL DEFAULT 'pending',\n  `scheduledFor` timestamp NOT NULL,\n  `sentAt` timestamp NULL,\n  `errorMessage` text,\n  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  CONSTRAINT `fk_rdv_notif_relance` FOREIGN KEY (`relanceId`) REFERENCES `relance_history` (`id`) ON DELETE CASCADE,\n  CONSTRAINT `fk_rdv_notif_prospect` FOREIGN KEY (`prospectId`) REFERENCES `prospects` (`id`) ON DELETE CASCADE\n);",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute CREATE TABLE IF NOT EXISTS `rdv_notifications` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `relanceId` int NOT NULL,\n  `prospectId` int NOT NULL,\n  `type` varchar(32) NOT NULL,\n  `status` varchar(32) NOT NULL DEFAULT 'pending',\n  `scheduledFor` timestamp NOT NULL,\n  `sentAt` timestamp NULL,\n  `errorMessage` text,\n  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  CONSTRAINT `fk_rdv_notif_relance` FOREIGN KEY (`relanceId`) REFERENCES `relance_history` (`id`) ON DELETE CASCADE,\n  CONSTRAINT `fk_rdv_notif_prospect` FOREIGN KEY (`prospectId`) REFERENCES `prospects` (`id`) ON DELETE CASCADE\n);",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 258
-}
