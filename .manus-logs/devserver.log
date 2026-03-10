@@ -542,3 +542,5 @@
 [2026-03-10T15:36:18.880Z] 
 [2026-03-10T15:36:20.270Z] [OAuth] Initialized with baseURL: https://api.manus.im
 [2026-03-10T15:36:20.620Z] Server running on http://localhost:3000/
+[2026-03-10T15:37:13.774Z] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[2026-03-10T15:43:19.710Z] [Auth] Missing session cookie
