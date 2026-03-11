@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, User, Phone, Mail, MapPin, CreditCard, BookOpen, FileCheck, Euro, Check, Loader2, MapPinned } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -109,6 +109,16 @@ export default function StagiaireFormModal({
   const [selectedParcours, setSelectedParcours] = useState<"initiale" | "passerelle" | "repassage">("initiale")
   const [selectedCategorie, setSelectedCategorie] = useState<"taxi" | "vtc">("taxi")
   const [selectedZone, setSelectedZone] = useState("")
+
+  // Pré-remplissage automatique typeFormationFCO selon catégorie + typeSession
+  useEffect(() => {
+    if (effectiveTypeSession === "fco" || effectiveTypeSession === "mobilite") {
+      const prefix = effectiveTypeSession === "fco" ? "FCO" : "Mobilité";
+      const suffix = selectedCategorie === "taxi" ? "Taxi" : "VTC";
+      set("typeFormationFCO", `${prefix} ${suffix}`);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCategorie, effectiveTypeSession]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);

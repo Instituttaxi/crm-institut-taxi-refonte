@@ -300,6 +300,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
         base["Examen théorique"] = EXAMEN_CFG[(stagiaire as any).statutExamenTheorique ?? "en_attente"]?.label ?? "";
         base["Formule"] = inscription.creneau ?? "";
       }
+      if (session.typeSession === "fco" || session.typeSession === "mobilite") {
+        base["Parcours"] = (inscription as any).parcours ?? "";
+        base["Catégorie"] = (inscription as any).categorie ?? "";
+        base["Zone / Département"] = (inscription as any).zone ?? "";
+        base["Type FCO"] = (stagiaire as any).typeFormationFCO ?? "";
+        base["Date attestation FCO"] = (stagiaire as any).dateAttestationFCO ?? "";
+      }
       return base;
     });
     exportCSV(rows, `session-${session.id}-${session.typeSession ?? "export"}.csv`);
