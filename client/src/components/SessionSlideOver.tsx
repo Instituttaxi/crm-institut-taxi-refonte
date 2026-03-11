@@ -799,7 +799,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                       );
                     }
 
-                    const isInitiale = session.typeSession === "initiale";
+                    const isInitiale = session.typeSession === "preparation";
 
                     function Th({ col, label }: { col: string; label: string }) {
                       return (
@@ -827,6 +827,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 {isInitiale && <Th col="cma" label="CMA" />}
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
+                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Parcours</th>}
+                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Catégorie</th>}
+                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Zone</th>}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Attestation FCO</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
@@ -985,6 +988,32 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap"
                                         style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>
                                         {reste.toFixed(0)} €
+                                      </td>
+                                    )}
+                                    {/* Parcours (non-initiale) */}
+                                    {!isInitiale && (
+                                      <td className="px-3 py-2 whitespace-nowrap">
+                                        {inscription.parcours ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 240)", color: "oklch(0.40 0.15 240)" }}>
+                                            {inscription.parcours === "initiale" ? "Initiale" : inscription.parcours === "passerelle" ? "Passerelle" : "Repassage"}
+                                          </span>
+                                        ) : <span className="text-xs text-muted-foreground">—</span>}
+                                      </td>
+                                    )}
+                                    {/* Catégorie taxi/vtc (non-initiale) */}
+                                    {!isInitiale && (
+                                      <td className="px-3 py-2 whitespace-nowrap">
+                                        {inscription.categorie ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: inscription.categorie === "taxi" ? "oklch(0.94 0.05 70)" : "oklch(0.94 0.05 290)", color: inscription.categorie === "taxi" ? "oklch(0.45 0.12 70)" : "oklch(0.35 0.15 290)" }}>
+                                            {inscription.categorie === "taxi" ? "Taxi" : "VTC"}
+                                          </span>
+                                        ) : <span className="text-xs text-muted-foreground">—</span>}
+                                      </td>
+                                    )}
+                                    {/* Zone (non-initiale) */}
+                                    {!isInitiale && (
+                                      <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                                        {inscription.zone ?? "—"}
                                       </td>
                                     )}
                                     {/* Carte pro (non-initiale) */}
@@ -1203,7 +1232,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                       const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
                       const isPresent = inscription.present;
                       const statPres = inscription.statutPresence;
-                      const isInitiale = session.typeSession === "initiale";
+                      const isInitiale = session.typeSession === "preparation";
                       return (
                         <div key={inscription.id} className="p-3 rounded-xl border cursor-pointer hover:opacity-90 transition-opacity"
                           style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}

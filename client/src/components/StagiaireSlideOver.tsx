@@ -1513,8 +1513,15 @@ const DOC_TYPES_FCO = [
   { type: "attestation_mobilite_92", label: "Attestation réglementaire Mobilité 92", bloc: "final" },
 ];
 
-function getDocTypesBySession(typeSession?: string | null) {
-  if (typeSession === "fco" || typeSession === "mobilite") return DOC_TYPES_FCO;
+function getDocTypesBySession(typeSession?: string | null, categorie?: string | null) {
+  if (typeSession === "fco" || typeSession === "mobilite") {
+    return DOC_TYPES_FCO.filter(d => {
+      if (d.type === "attestation_fco_taxi") return !categorie || categorie === "taxi";
+      if (d.type === "attestation_fco_vtc") return !categorie || categorie === "vtc";
+      if (d.type === "attestation_mobilite_75" || d.type === "attestation_mobilite_92") return !categorie || categorie === "taxi";
+      return true;
+    });
+  }
   return DOC_TYPES_INITIALE;
 }
 
@@ -1527,7 +1534,7 @@ const BLOC_LABELS: Record<string, string> = {
   final: "Final",
 };
 
-type SessionItem = { inscription: { id: number; sessionId: number; creneau?: string | null }; session: { id: number; titre: string; typeSession?: string | null } };
+type SessionItem = { inscription: { id: number; sessionId: number; creneau?: string | null; categorie?: string | null; zone?: string | null; parcours?: string | null }; session: { id: number; titre: string; typeSession?: string | null } };
 
 function DocumentsTab({
   stagiaireId,
@@ -1650,11 +1657,13 @@ function DocumentsTab({
    const blocs = ["inscription", "intermediaire", "final"] as const;
   const [generatingBloc, setGeneratingBloc] = useState<string | null>(null);
   const [generatingBlocProgress, setGeneratingBlocProgress] = useState<{ current: number; total: number } | null>(null);
-  // Résoudre le typeSession de la session sélectionnée pour filtrer les documents
-  const selectedSessionTypeSession = selectedDocSession
-    ? sessions.find(s => s.session.id === selectedDocSession)?.session.typeSession
+  // Résoudre le typeSession et la catégorie de la session sélectionnée pour filtrer les documents
+  const selectedSessionItem = selectedDocSession
+    ? sessions.find(s => s.session.id === selectedDocSession)
     : null;
-  const ACTIVE_DOC_TYPES = getDocTypesBySession(selectedSessionTypeSession);
+  const selectedSessionTypeSession = selectedSessionItem?.session.typeSession ?? null;
+  const selectedSessionCategorie = selectedSessionItem?.inscription.categorie ?? null;
+  const ACTIVE_DOC_TYPES = getDocTypesBySession(selectedSessionTypeSession, selectedSessionCategorie);
   const handleGenerateBloc = async (bloc: string) => {
     if (!selectedDocSession) {
       toast.error("Veuillez sélectionner une session");
