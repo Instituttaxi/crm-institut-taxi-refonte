@@ -65,6 +65,7 @@ const prospectCreateSchema = z.object({
   source: z.string().min(1),
   commercial: z.string().optional(),
   formation: z.string().optional(),
+  zone: z.string().max(8).optional(),
   statut: z.string().default("Nouveau"),
   priorite: z.enum(["haute", "moyenne", "basse"]).default("moyenne"),
   relance: z.string().default("J+1"),

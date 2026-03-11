@@ -37,6 +37,7 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
     source: "",
     commercial: "Institut Admin",
     formation: "",
+    zone: "",
     priorite: "moyenne",
     statut: "Nouveau",
     relance: "J+1",
@@ -78,6 +79,7 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
       source: form.source,
       commercial: form.commercial,
       formation: form.formation,
+      zone: form.zone,
       status: form.statut,
       priorite: form.priorite,
       relance: form.relance,
@@ -91,7 +93,7 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
       toast.success(`✓ Prospect ${fullName} ajouté avec succès !`);
       setSubmitting(false);
       onClose();
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", source: "", commercial: "Institut Admin", formation: "", priorite: "moyenne", statut: "Nouveau", relance: "J+1", notes: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", source: "", commercial: "Institut Admin", formation: "", zone: "", priorite: "moyenne", statut: "Nouveau", relance: "J+1", notes: "" });
     }, 400);
   };
 
@@ -270,14 +272,30 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
                   <label className="block text-xs font-medium text-foreground mb-1">Formation visée</label>
                   <select
                     value={form.formation}
-                    onChange={e => set("formation", e.target.value)}
+                    onChange={e => { set("formation", e.target.value); if (!e.target.value.toLowerCase().includes('taxi')) set('zone', ''); }}
                     className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                     style={{ borderColor: "var(--border)" }}
                   >
-                    <option value="">Non définie</option>
+                    <option value="">Sélectionner...</option>
                     {FORMATIONS.map(f => <option key={f}>{f}</option>)}
                   </select>
                 </div>
+                {form.formation.toLowerCase().includes('taxi') && (
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1">Département souhaité</label>
+                    <select
+                      value={form.zone}
+                      onChange={e => set("zone", e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                      style={{ borderColor: "var(--border)" }}
+                    >
+                      <option value="">Non précisé</option>
+                      <option value="75">75 – Paris</option>
+                      <option value="93">93 – Seine-Saint-Denis</option>
+                      <option value="autre">Autre</option>
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Statut initial</label>
                   <select

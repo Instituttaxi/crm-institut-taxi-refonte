@@ -34,6 +34,7 @@ export const prospects = mysqlTable("prospects", {
   source: varchar("source", { length: 64 }).notNull(),
   commercial: varchar("commercial", { length: 128 }),
   formation: varchar("formation", { length: 128 }),
+  zone: varchar("zone", { length: 8 }), // département souhaité (taxi uniquement)
   statut: varchar("statut", { length: 64 }).default("Nouveau").notNull(),
   priorite: mysqlEnum("priorite", ["haute", "moyenne", "basse"]).default("moyenne").notNull(),
   relance: varchar("relance", { length: 32 }).default("J+1"),

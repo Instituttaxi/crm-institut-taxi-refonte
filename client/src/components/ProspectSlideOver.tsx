@@ -49,6 +49,7 @@ export interface Prospect {
   codePostal?: string;
   ville?: string;
   formation?: string;
+  zone?: string;
   priorite?: string;
   nbRelances?: number;
   nbRepositionnements?: number;
@@ -116,6 +117,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
   const [editSource, setEditSource] = useState(prospect?.source || "");
   const [editCommercial, setEditCommercial] = useState(prospect?.commercial || "");
   const [editFormation, setEditFormation] = useState(prospect?.formation || "");
+  const [editZone, setEditZone] = useState(prospect?.zone || "");
   const [editPriorite, setEditPriorite] = useState(prospect?.priorite || "moyenne");
   const [editNotes, setEditNotes] = useState(prospect?.notes || "");
   const [showCustomFieldForm, setShowCustomFieldForm] = useState(false);
@@ -138,6 +140,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
       setEditSource(prospect.source || "");
       setEditCommercial(prospect.commercial || "");
       setEditFormation(prospect.formation || "");
+      setEditZone(prospect.zone || "");
       setEditPriorite(prospect.priorite || "moyenne");
       setEditNotes(prospect.notes || "");
       setCustomFields(prospect.customFields || []);
@@ -182,6 +185,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
         adresse: editAdresse || undefined, codePostal: editCodePostal || undefined,
         ville: editVille || undefined, source: editSource,
         commercial: editCommercial || undefined, formation: editFormation || undefined,
+        zone: editZone || undefined,
         priorite: editPriorite as "haute" | "moyenne" | "basse",
         notes: editNotes || undefined, customFields,
       },
@@ -370,6 +374,7 @@ export default function ProspectSlideOver({ prospect, onClose, onInscrire, onUpd
             editSource={editSource} setEditSource={setEditSource}
             editCommercial={editCommercial} setEditCommercial={setEditCommercial}
             editFormation={editFormation} setEditFormation={setEditFormation}
+            editZone={editZone} setEditZone={setEditZone}
             editPriorite={editPriorite} setEditPriorite={setEditPriorite}
             editNotes={editNotes} setEditNotes={setEditNotes}
             customFields={customFields} setCustomFields={setCustomFields}
@@ -553,10 +558,31 @@ function InfosTab({ prospect, editMode, setEditMode, editNom, setEditNom, editPr
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-xs text-muted-foreground">Formation visée</div>
-            {editMode ? <select value={editFormation} onChange={e => setEditFormation(e.target.value)} className={inputCls} style={inputStyle}><option value="">Non définie</option>{FORMATIONS.map(f => <option key={f} value={f}>{f}</option>)}</select>
+            {editMode ? <select value={editFormation} onChange={e => { setEditFormation(e.target.value); if (!e.target.value.toLowerCase().includes('taxi')) setEditZone(''); }} className={inputCls} style={inputStyle}><option value="">Sélectionner une formation</option>{FORMATIONS.map(f => <option key={f} value={f}>{f}</option>)}</select>
               : <div className="text-sm font-medium text-foreground">{prospect.formation || "—"}</div>}
           </div>
         </div>
+        {/* Zone conditionnel pour formations Taxi */}
+        {(editMode ? editFormation.toLowerCase().includes('taxi') : (prospect.formation || '').toLowerCase().includes('taxi')) && (
+          <div className="flex items-start gap-3">
+            <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
+              <MapPin className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-muted-foreground">Département souhaité</div>
+              {editMode ? (
+                <select value={editZone} onChange={e => setEditZone(e.target.value)} className={inputCls} style={inputStyle}>
+                  <option value="">Non précisé</option>
+                  <option value="75">75 – Paris</option>
+                  <option value="93">93 – Seine-Saint-Denis</option>
+                  <option value="autre">Autre</option>
+                </select>
+              ) : (
+                <div className="text-sm font-medium text-foreground">{prospect.zone || "—"}</div>
+              )}
+            </div>
+          </div>
+        )}
         {editMode && (
           <div>
             <div className="text-xs text-muted-foreground mb-1.5">Priorité</div>
