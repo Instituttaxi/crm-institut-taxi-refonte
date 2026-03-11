@@ -937,7 +937,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                         )}
                       </div>
                       {/* Créneau — modifiable uniquement si session initiale */}
-                      {session.typeSession === "initiale" ? (
+                      {session.typeSession === "preparation" ? (
                         <div className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
                           <span className="text-xs text-muted-foreground">Créneau :</span>
                           <div className="relative flex items-center gap-1">
@@ -1514,7 +1514,7 @@ const DOC_TYPES_FCO = [
 ];
 
 function getDocTypesBySession(typeSession?: string | null) {
-  if (typeSession === "continue" || typeSession === "mobilite") return DOC_TYPES_FCO;
+  if (typeSession === "fco" || typeSession === "mobilite") return DOC_TYPES_FCO;
   return DOC_TYPES_INITIALE;
 }
 

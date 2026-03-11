@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` MODIFY COLUMN `typeSession` enum('preparation','fco','mobilite') DEFAULT 'preparation';

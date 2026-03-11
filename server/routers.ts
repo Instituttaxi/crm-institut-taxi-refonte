@@ -889,7 +889,7 @@ export const appRouter = router({
       .input(z.object({
         titre: z.string().min(1),
         typeFormation: z.string().min(1),
-        typeSession: z.enum(["initiale", "continue", "mobilite"]).default("initiale"),
+        typeSession: z.enum(["preparation", "fco", "mobilite"]).default("preparation"),
         dateDebut: z.string(),
         dateFin: z.string(),
         heureDebut: z.string().optional(),
@@ -915,7 +915,7 @@ export const appRouter = router({
         data: z.object({
           titre: z.string().optional(),
           typeFormation: z.string().optional(),
-          typeSession: z.enum(["initiale", "continue", "mobilite"]).optional(),
+          typeSession: z.enum(["preparation", "fco", "mobilite"]).optional(),
           dateDebut: z.string().optional(),
           dateFin: z.string().optional(),
           heureDebut: z.string().optional(),
@@ -2394,7 +2394,7 @@ export const appRouter = router({
         let isFCOSession = false;
         if (input?.sessionId) {
           const sess = await getSessionById(input.sessionId);
-          isFCOSession = sess?.typeSession === "continue" || sess?.typeSession === "mobilite";
+          isFCOSession = sess?.typeSession === "fco" || sess?.typeSession === "mobilite";
         }
         return Object.entries(DOC_TYPE_INFO)
           .filter(([key]) => isFCOSession ? FCO_TYPES.includes(key) : !FCO_TYPES.includes(key))

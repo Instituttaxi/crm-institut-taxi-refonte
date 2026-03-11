@@ -167,10 +167,10 @@ export default function Sessions() {
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-sm text-foreground line-clamp-2">{session.titre}</h3>
                       {session.typeSession && (() => {
-                        const cfg2 = session.typeSession === "initiale"
-                          ? { bg: "oklch(0.92 0.06 240)", color: "oklch(0.35 0.15 240)", label: "Initiale" }
-                          : session.typeSession === "continue"
-                          ? { bg: "oklch(0.92 0.06 145)", color: "oklch(0.35 0.15 145)", label: "Continue" }
+                        const cfg2 = session.typeSession === "preparation"
+                          ? { bg: "oklch(0.92 0.06 240)", color: "oklch(0.35 0.15 240)", label: "Préparation" }
+                          : session.typeSession === "fco"
+                          ? { bg: "oklch(0.92 0.06 145)", color: "oklch(0.35 0.15 145)", label: "FCO" }
                           : { bg: "oklch(0.92 0.06 300)", color: "oklch(0.35 0.15 300)", label: "Mobilité" };
                         return (
                           <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0"

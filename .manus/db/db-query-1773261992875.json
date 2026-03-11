@@ -1,0 +1,9 @@
+{
+  "query": "\n-- Étape 1 : passer en varchar temporairement pour permettre la conversion\nALTER TABLE sessions MODIFY COLUMN typeSession VARCHAR(32) DEFAULT 'preparation';\n\n-- Étape 2 : convertir les anciennes valeurs\nUPDATE sessions SET typeSession = 'preparation' WHERE typeSession = 'initiale';\nUPDATE sessions SET typeSession = 'fco' WHERE typeSession = 'continue';\n\n-- Étape 3 : repasser en enum avec les nouvelles valeurs\nALTER TABLE sessions MODIFY COLUMN typeSession ENUM('preparation','fco','mobilite') DEFAULT 'preparation';\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \n-- Étape 1 : passer en varchar temporairement pour permettre la conversion\nALTER TABLE sessions MODIFY COLUMN typeSession VARCHAR(32) DEFAULT 'preparation';\n\n-- Étape 2 : convertir les anciennes valeurs\nUPDATE sessions SET typeSession = 'preparation' WHERE typeSession = 'initiale';\nUPDATE sessions SET typeSession = 'fco' WHERE typeSession = 'continue';\n\n-- Étape 3 : repasser en enum avec les nouvelles valeurs\nALTER TABLE sessions MODIFY COLUMN typeSession ENUM('preparation','fco','mobilite') DEFAULT 'preparation';\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1312
+}

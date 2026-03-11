@@ -184,19 +184,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const kpiResteGlobal = Math.max(0, kpiTotalDu - kpiTotalEncaisse);
   const kpiCmaNonValides = kpiInscrits.filter(({ stagiaire }) => !stagiaire.statutCMA || stagiaire.statutCMA === "Non initié" || stagiaire.statutCMA === "En cours").length;
   const kpiPctEncaissement = kpiTotalDu > 0 ? Math.round((kpiTotalEncaisse / kpiTotalDu) * 100) : 0;
-  const isSessionInitiale = session?.typeSession === "initiale";
+  const isSessionInitiale = session?.typeSession === "preparation";
 
   // ─── Desktop table helpers ───────────────────────────────────────────────────
   function getTabInscrits() {
     if (!session) return [];
     const all = session.inscrits ?? [];
-    if (session.typeSession === "initiale") {
+    if (session.typeSession === "preparation") {
       if (activeTab === "all") return all;
       const tab = ["jour", "soir", "weekend", "repassage"].includes(activeTab) ? activeTab : "all";
       if (tab === "all") return all;
       return all.filter(i => i.inscription.creneau === tab);
     }
-    if (session.typeSession === "continue") {
+    if (session.typeSession === "fco") {
       const tab = ["taxi", "vtc"].includes(activeTab) ? activeTab : "taxi";
       return all.filter(i => (i.stagiaire.formation ?? "").toLowerCase().includes(tab));
     }
@@ -293,7 +293,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
         "Payé (€)": montantPaye,
         "Numéro carte pro": stagiaire.numeroCMA ?? "",
       };
-      if (session.typeSession === "initiale") {
+      if (session.typeSession === "preparation") {
         base["Formation"] = stagiaire.formation ?? "";
         base["Statut CMA"] = stagiaire.statutCMA ?? "";
         base["Reste (€)"] = reste;
@@ -350,10 +350,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                 {session?.typeSession && (
                   <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
                     style={{
-                      backgroundColor: session.typeSession === "initiale" ? "oklch(0.93 0.06 240)" : session.typeSession === "continue" ? "oklch(0.93 0.06 145)" : "oklch(0.93 0.06 290)",
-                      color: session.typeSession === "initiale" ? "oklch(0.35 0.15 240)" : session.typeSession === "continue" ? "oklch(0.35 0.15 145)" : "oklch(0.35 0.15 290)",
-                    }}>
-                    {session.typeSession === "initiale" ? "Initiale" : session.typeSession === "continue" ? "Continue" : "Mobilité"}
+                      backgroundColor: session.typeSession === "preparation" ? "oklch(0.93 0.06 240)" : session.typeSession === "fco" ? "oklch(0.93 0.06 145)" : "oklch(0.93 0.06 290)",
+                      color: session.typeSession === "preparation" ? "oklch(0.35 0.15 240)" : session.typeSession === "fco" ? "oklch(0.35 0.15 145)" : "oklch(0.35 0.15 290)",
+                    }}
+                  >
+                    {session.typeSession === "preparation" ? "Préparation" : session.typeSession === "fco" ? "FCO" : "Mobilité"}
                   </span>
                 )}
                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
@@ -384,7 +385,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
-{session?.typeSession === "initiale" && (
+{session?.typeSession === "preparation" && (
             <button
               onClick={handleExportCMA}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
@@ -547,7 +548,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                         placeholder="Rechercher un stagiaire..."
                         className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
                         style={{ borderColor: "var(--border)" }} autoFocus />
-                      {session.typeSession === "initiale" && (
+                      {session.typeSession === "preparation" && (
                         <select
                           value={selectedCreneau}
                           onChange={e => { setSelectedCreneau(e.target.value); setCreneauTouched(true); }}
@@ -606,7 +607,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           onMouseDown={e => e.preventDefault()}
                           onClick={() => {
                             if (dejaInscrit) return;
-                            if (session.typeSession === "initiale" && !selectedCreneau) {
+                            if (session.typeSession === "preparation" && !selectedCreneau) {
                               setCreneauTouched(true);
                               toast.error("Veuillez sélectionner un créneau avant d'inscrire");
                               return;
@@ -618,7 +619,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             inscrireMutation.mutate({
                               sessionId: session.id,
                               stagiaireId: s.id,
-                              ...(session.typeSession === "initiale" && selectedCreneau
+                              ...(session.typeSession === "preparation" && selectedCreneau
                                 ? { creneau: selectedCreneau as "jour" | "soir" | "weekend" | "repassage" }
                                 : {}),
                               parcours: selectedParcours,
@@ -648,7 +649,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                   </div>
                 )}
                 {/* ─── ONGLETS ──────────────────────────────────────────────────────── */}
-                {session.typeSession === "initiale" && (() => {
+                {session.typeSession === "preparation" && (() => {
                   const TABS = [
                     { key: "all", label: "Tous" },
                     { key: "jour", label: "Jour" },
@@ -686,7 +687,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                   );
                 })()}
 
-                {session.typeSession === "continue" && (() => {
+                {session.typeSession === "fco" && (() => {
                   const TABS = [{ key: "taxi", label: "Taxi" }, { key: "vtc", label: "VTC" }] as const;
                   const counts = TABS.reduce((acc, t) => {
                     acc[t.key] = (session.inscrits ?? []).filter(i => (i.stagiaire.formation ?? "").toLowerCase().includes(t.key)).length;
@@ -728,7 +729,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                 <div className="hidden lg:block">
                   {/* Search + filter bar */}
                   {(() => {
-                    const isInit = session.typeSession === "initiale";
+                    const isInit = session.typeSession === "preparation";
                     const formations = ["Tous", "Taxi 75", "Taxi 93", "VTC", "Passerelle Taxi 75", "Passerelle Taxi 93", "Passerelle VTC", "Continue Taxi", "Continue VTC", "Mobilité Taxi 75", "Mobilité Taxi 93"];
                     const formules = [{ v: "Tous", l: "Tous" }, { v: "jour", l: "Jour" }, { v: "soir", l: "Soir" }, { v: "weekend", l: "Week-end" }, { v: "repassage", l: "Repassage" }];
                     const cmaOpts = ["Tous", "Non initié", "En attente", "En cours", "Validé CMA", "Payé traitement", "Dossier complexe"];

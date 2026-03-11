@@ -4,12 +4,12 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
 const SESSION_TYPES = [
-  { value: "initiale", label: "Formation initiale" },
-  { value: "continue", label: "Formation continue" },
+  { value: "preparation", label: "Préparation examen" },
+  { value: "fco", label: "FCO" },
   { value: "mobilite", label: "Mobilité" },
 ] as const;
 
-type SessionType = "initiale" | "continue" | "mobilite";
+type SessionType = "preparation" | "fco" | "mobilite";
 
 const STATUTS_SESSION = ["Planifiée", "En cours", "Terminée", "Annulée", "Complète"];
 
@@ -49,7 +49,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
   const isEdit = !!session;
 
   const [typeSession, setTypeSession] = useState<SessionType>(
-    (session?.typeSession as SessionType) ?? "initiale"
+    (session?.typeSession as SessionType) ?? "preparation"
   );
 
   // Type FCO sélectionné (pour sessions continue/mobilite)
@@ -60,7 +60,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
 
   // Durée auto selon type FCO
   const getAutoduree = (ts: SessionType, fcoType: string): string => {
-    if (ts === "initiale") return session?.dureeHeures ? String(session.dureeHeures) : "";
+    if (ts === "preparation") return session?.dureeHeures ? String(session.dureeHeures) : "";
     const found = FCO_TYPES_SESSION.find(t => t.value === fcoType);
     return found ? String(found.duree) : "14";
   };
@@ -131,7 +131,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     const payload = {
       titre: form.titre.trim(),
       typeSession,
-      typeFormation: typeSession !== "initiale" ? typeFormationFCO : (SESSION_TYPES.find(t => t.value === typeSession)?.label ?? typeSession),
+      typeFormation: typeSession !== "preparation" ? typeFormationFCO : (SESSION_TYPES.find(t => t.value === typeSession)?.label ?? typeSession),
       dateDebut: form.dateDebut,
       dateFin: form.dateFin,
       heureDebut: form.heureDebut || undefined,
@@ -166,7 +166,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
   if (!open) return null;
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
-  const isFCO = typeSession !== "initiale";
+  const isFCO = typeSession !== "preparation";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -219,7 +219,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
                   setForm(f => ({ ...f, titre: autoTitle }));
                 }
                 // Durée auto selon type
-                if (val !== "initiale") {
+                if (val !== "preparation") {
                   const autoduree = getAutoduree(val, typeFormationFCO);
                   setForm(f => ({ ...f, dureeHeures: autoduree }));
                 } else {

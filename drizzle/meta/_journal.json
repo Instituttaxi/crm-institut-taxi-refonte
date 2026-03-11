@@ -225,6 +225,13 @@
       "when": 1773261665620,
       "tag": "0031_sour_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "5",
+      "when": 1773262341466,
+      "tag": "0032_equal_tinkerer",
+      "breakpoints": true
     }
   ]
 }

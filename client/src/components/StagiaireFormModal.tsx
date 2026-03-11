@@ -42,7 +42,7 @@ interface StagiaireFormModalProps {
   /** Contexte session (optionnel) — si fourni, le stagiaire sera inscrit automatiquement */
   sessionId?: number;
   sessionTitre?: string;
-  typeSession?: "initiale" | "continue" | "mobilite";
+  typeSession?: "preparation" | "fco" | "mobilite";
   /** Callback appelé après création réussie (pour invalider les listes parentes) */
   onCreated?: () => void;
 }
@@ -103,7 +103,7 @@ export default function StagiaireFormModal({
   });
 
   // ── State session (hors contexte) ──
-  const [selectedTypeSession, setSelectedTypeSession] = useState<"initiale" | "continue" | "mobilite" | "">("");
+  const [selectedTypeSession, setSelectedTypeSession] = useState<"preparation" | "fco" | "mobilite" | "">("");
   const [selectedSessionId, setSelectedSessionId] = useState<number | "">("");
   const [selectedCreneau, setSelectedCreneau] = useState<"jour" | "soir" | "weekend" | "repassage" | "">("");
 
@@ -136,7 +136,7 @@ export default function StagiaireFormModal({
     if (form.montantTotal && isNaN(Number(form.montantTotal))) e.montantTotal = "Montant invalide";
     if (form.montantAcompte && isNaN(Number(form.montantAcompte))) e.montantAcompte = "Montant invalide";
     // Créneau obligatoire si session initiale
-    if (effectiveTypeSession === "initiale" && !selectedCreneau) e.creneau = "Le créneau est obligatoire";
+    if (effectiveTypeSession === "preparation" && !selectedCreneau) e.creneau = "Le créneau est obligatoire";
     // Session obligatoire si hors contexte
     if (!sessionId && !selectedSessionId) e.session = "Veuillez sélectionner une session";
     return e;
@@ -215,7 +215,7 @@ export default function StagiaireFormModal({
   };
 
   // ── Rendu ──
-  const typeSessionLabel = typeSession === "initiale" ? "Initiale" : typeSession === "continue" ? "Continue" : typeSession === "mobilite" ? "Mobilité" : null;
+  const typeSessionLabel = typeSession === "preparation" ? "Préparation" : typeSession === "fco" ? "FCO" : typeSession === "mobilite" ? "Mobilité" : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ backgroundColor: "oklch(0 0 0 / 0.45)" }}>
@@ -285,8 +285,8 @@ export default function StagiaireFormModal({
                       style={{ borderColor: errors.session ? "var(--color-danger)" : "var(--border)" }}
                     >
                       <option value="">Sélectionner un type</option>
-                      <option value="initiale">Initiale</option>
-                      <option value="continue">Continue</option>
+                      <option value="preparation">Préparation examen</option>
+                      <option value="fco">FCO</option>
                       <option value="mobilite">Mobilité</option>
                     </select>
                   </div>

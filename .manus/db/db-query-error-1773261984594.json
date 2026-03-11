@@ -1,0 +1,8 @@
+{
+  "query": "\n-- Étape 1 : modifier l'enum (MySQL nécessite de modifier la colonne)\nALTER TABLE sessions MODIFY COLUMN typeSession ENUM('preparation','fco','mobilite') DEFAULT 'preparation';\n\n-- Étape 2 : convertir les données existantes\nUPDATE sessions SET typeSession = 'preparation' WHERE typeSession = 'initiale';\nUPDATE sessions SET typeSession = 'fco' WHERE typeSession = 'continue';\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \n-- Étape 1 : modifier l'enum (MySQL nécessite de modifier la colonne)\nALTER TABLE sessions MODIFY COLUMN typeSession ENUM('preparation','fco','mobilite') DEFAULT 'preparation';\n\n-- Étape 2 : convertir les données existantes\nUPDATE sessions SET typeSession = 'preparation' WHERE typeSession = 'initiale';\nUPDATE sessions SET typeSession = 'fco' WHERE typeSession = 'continue';\n",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1265 (01000) at line 3: Data truncated for column 'typeSession', value is 'initiale'"
+  ]
+}
