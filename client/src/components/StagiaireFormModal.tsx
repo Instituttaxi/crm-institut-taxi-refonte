@@ -101,6 +101,16 @@ export default function StagiaireFormModal({
   const [selectedCategorie, setSelectedCategorie] = useState<"taxi" | "vtc">("taxi")
   const [selectedZone, setSelectedZone] = useState("")
 
+  // Déclarations déplacées avant useEffect pour éviter la TDZ (const ne hoist pas)
+  const effectiveTypeSession = typeSession ?? (selectedTypeSession || undefined);
+  const effectiveSessionId = sessionId ?? (selectedSessionId !== "" ? Number(selectedSessionId) : undefined);
+
+  // Helper set déclaré avant useEffect (utilisé dedans)
+  // Note: errors n'est pas encore déclaré ici, la gestion d'erreur est dans setWithError après
+  const set = (field: string, value: string) => {
+    setForm(f => ({ ...f, [field]: value }));
+  };
+
   // Pré-remplissage automatique typeFormationFCO selon catégorie + typeSession
   useEffect(() => {
     if (effectiveTypeSession === "fco" || effectiveTypeSession === "mobilite") {
@@ -115,15 +125,8 @@ export default function StagiaireFormModal({
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
-
   // ── Helpers ──
-  const set = (field: string, value: string) => {
-    setForm(f => ({ ...f, [field]: value }));
-    if (errors[field]) setErrors(e => { const n = { ...e }; delete n[field]; return n; });
-  };
 
-  const effectiveTypeSession = typeSession ?? (selectedTypeSession || undefined);
-  const effectiveSessionId = sessionId ?? (selectedSessionId !== "" ? Number(selectedSessionId) : undefined);
 
   const filteredSessions = allSessions.filter(s => {
     if (!selectedTypeSession) return true;
