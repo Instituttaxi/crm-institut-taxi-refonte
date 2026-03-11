@@ -127,6 +127,12 @@ const STATUT_COLORS: Record<string, string> = {
   "Inscrit": "#22c55e", "Perdu": "#ef4444", "Archivé": "#6b7280",
 };
 
+// ── Constantes Modal Inscription Rapide ────────────────────────────────────────────
+const EMAIL_DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "live.fr", "yahoo.fr"];
+const FORMATIONS_RAPIDE = FORMATIONS_ALL;
+const FORMULES = ["Jour", "Soir", "Week-end", "Repassage"] as const;
+// FINANCEMENTS_RAPIDE remplacé par getFinancementsByTypeSession
+
 function formatDateFr(dateStr: string) {
   const d = new Date(dateStr);
   return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
@@ -494,13 +500,6 @@ export default function Dashboard() {
     </div>
   );
 }
-
-// ── Modal Inscription Rapide ──────────────────────────────────────────────────
-
-const EMAIL_DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "live.fr", "yahoo.fr"];
-const FORMATIONS_RAPIDE = FORMATIONS_ALL;
-const FORMULES = ["Jour", "Soir", "Week-end", "Repassage"] as const;
-// FINANCEMENTS_RAPIDE remplacé par getFinancementsByTypeSession
 
 function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
   const utils = trpc.useUtils();

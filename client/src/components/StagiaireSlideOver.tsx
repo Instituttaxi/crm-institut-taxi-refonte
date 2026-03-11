@@ -81,6 +81,80 @@ interface StagiaireSlideOverProps {
   openedFromSessionId?: number;
 }
 
+
+// ── Onglet Documents ──────────────────────────────────────────────────────────
+
+// Documents pour sessions initiales
+const DOC_TYPES_INITIALE = [
+  { type: "bulletin_inscription", label: "Bulletin d'inscription", bloc: "inscription" },
+  { type: "convention", label: "Convention de formation", bloc: "inscription" },
+  { type: "contrat", label: "Contrat de formation", bloc: "inscription" },
+  { type: "convocation", label: "Convocation", bloc: "inscription" },
+  { type: "attestation_entree", label: "Attestation d'entrée en formation", bloc: "inscription" },
+  { type: "reglement_interieur", label: "Règlement intérieur", bloc: "inscription" },
+  { type: "livret_accueil", label: "Livret d'accueil", bloc: "inscription" },
+  { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
+  { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
+  { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
+  { type: "attestation_competences", label: "Attestation de compétences", bloc: "final" },
+  { type: "certificat_realisation", label: "Certificat de réalisation", bloc: "final" },
+  { type: "questionnaire_satisfaction", label: "Questionnaire de satisfaction", bloc: "final" },
+];
+
+// Documents pour sessions FCO / Mobilité
+const DOC_TYPES_FCO = [
+  { type: "convocation_fco", label: "Convocation FCO/Mobilité", bloc: "inscription" },
+  { type: "attestation_entree_fco", label: "Attestation d'entrée FCO", bloc: "inscription" },
+  { type: "emargement_fco", label: "Feuille d'émargement FCO", bloc: "intermediaire" },
+  { type: "attestation_fin_fco", label: "Attestation de fin FCO", bloc: "final" },
+  { type: "attestation_fco_taxi", label: "Attestation réglementaire FCO TAXI", bloc: "final" },
+  { type: "attestation_fco_vtc", label: "Attestation réglementaire FCO VTC", bloc: "final" },
+  { type: "attestation_mobilite_75", label: "Attestation réglementaire Mobilité 75", bloc: "final" },
+  { type: "attestation_mobilite_92", label: "Attestation réglementaire Mobilité 92", bloc: "final" },
+];
+
+function getDocTypesBySession(typeSession?: string | null, categorie?: string | null) {
+  if (typeSession === "fco" || typeSession === "mobilite") {
+    return DOC_TYPES_FCO.filter(d => {
+      if (d.type === "attestation_fco_taxi") return !categorie || categorie === "taxi";
+      if (d.type === "attestation_fco_vtc") return !categorie || categorie === "vtc";
+      if (d.type === "attestation_mobilite_75" || d.type === "attestation_mobilite_92") return !categorie || categorie === "taxi";
+      return true;
+    });
+  }
+  return DOC_TYPES_INITIALE;
+}
+
+// Alias global (non filtré) pour compatibilité avec les usages existants
+const DOC_TYPES_STAGIAIRE = [...DOC_TYPES_INITIALE, ...DOC_TYPES_FCO];
+
+const BLOC_LABELS: Record<string, string> = {
+  inscription: "Inscription",
+  intermediaire: "Intermédiaire",
+  final: "Final",
+};
+
+// ── Section Documents du dossier ──────────────────────────────────────────────
+
+const DOCS_REQUIS = [
+  { key: "permis_recto_verso", label: "Permis de conduire recto verso" },
+  { key: "piece_identite", label: "Pièce d'identité recto verso" },
+  { key: "photo_identite", label: "Photo d'identité" },
+  { key: "justificatif_domicile", label: "Justificatif de domicile (- de 3 mois)" },
+  { key: "signature", label: "Signature sur fond blanc" },
+] as const;
+
+// ── Règlement intérieur ────────────────────────────────────────────────────────
+const REGLEMENT_PDF_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663391740015/PafkoL9eWKaEitRqEwqZBm/reglement_interieur_institut_taxi_b62e4f48.pdf";
+
+type StatutRI = "Non remis" | "Remis" | "Signé";
+
+const riStatuts: { value: StatutRI; label: string; bg: string; color: string }[] = [
+  { value: "Non remis", label: "Non remis", bg: "oklch(0.93 0.06 25)", color: "oklch(0.40 0.18 25)" },
+  { value: "Remis", label: "Remis", bg: "oklch(0.93 0.06 70)", color: "oklch(0.45 0.18 70)" },
+  { value: "Signé", label: "Signé", bg: "oklch(0.93 0.06 145)", color: "oklch(0.35 0.15 145)" },
+];
+
 export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
   const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions" | "documents" | "rdv">("infos");
   const [showAddRdv, setShowAddRdv] = useState(false);
@@ -1502,57 +1576,6 @@ function FactureRapideModal({ stagiaire, onClose }: { stagiaire: Stagiaire; onCl
   );
 }
 
-// ── Onglet Documents ──────────────────────────────────────────────────────────
-
-// Documents pour sessions initiales
-const DOC_TYPES_INITIALE = [
-  { type: "bulletin_inscription", label: "Bulletin d'inscription", bloc: "inscription" },
-  { type: "convention", label: "Convention de formation", bloc: "inscription" },
-  { type: "contrat", label: "Contrat de formation", bloc: "inscription" },
-  { type: "convocation", label: "Convocation", bloc: "inscription" },
-  { type: "attestation_entree", label: "Attestation d'entrée en formation", bloc: "inscription" },
-  { type: "reglement_interieur", label: "Règlement intérieur", bloc: "inscription" },
-  { type: "livret_accueil", label: "Livret d'accueil", bloc: "inscription" },
-  { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
-  { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
-  { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
-  { type: "attestation_competences", label: "Attestation de compétences", bloc: "final" },
-  { type: "certificat_realisation", label: "Certificat de réalisation", bloc: "final" },
-  { type: "questionnaire_satisfaction", label: "Questionnaire de satisfaction", bloc: "final" },
-];
-
-// Documents pour sessions FCO / Mobilité
-const DOC_TYPES_FCO = [
-  { type: "convocation_fco", label: "Convocation FCO/Mobilité", bloc: "inscription" },
-  { type: "attestation_entree_fco", label: "Attestation d'entrée FCO", bloc: "inscription" },
-  { type: "emargement_fco", label: "Feuille d'émargement FCO", bloc: "intermediaire" },
-  { type: "attestation_fin_fco", label: "Attestation de fin FCO", bloc: "final" },
-  { type: "attestation_fco_taxi", label: "Attestation réglementaire FCO TAXI", bloc: "final" },
-  { type: "attestation_fco_vtc", label: "Attestation réglementaire FCO VTC", bloc: "final" },
-  { type: "attestation_mobilite_75", label: "Attestation réglementaire Mobilité 75", bloc: "final" },
-  { type: "attestation_mobilite_92", label: "Attestation réglementaire Mobilité 92", bloc: "final" },
-];
-
-function getDocTypesBySession(typeSession?: string | null, categorie?: string | null) {
-  if (typeSession === "fco" || typeSession === "mobilite") {
-    return DOC_TYPES_FCO.filter(d => {
-      if (d.type === "attestation_fco_taxi") return !categorie || categorie === "taxi";
-      if (d.type === "attestation_fco_vtc") return !categorie || categorie === "vtc";
-      if (d.type === "attestation_mobilite_75" || d.type === "attestation_mobilite_92") return !categorie || categorie === "taxi";
-      return true;
-    });
-  }
-  return DOC_TYPES_INITIALE;
-}
-
-// Alias global (non filtré) pour compatibilité avec les usages existants
-const DOC_TYPES_STAGIAIRE = [...DOC_TYPES_INITIALE, ...DOC_TYPES_FCO];
-
-const BLOC_LABELS: Record<string, string> = {
-  inscription: "Inscription",
-  intermediaire: "Intermédiaire",
-  final: "Final",
-};
 
 type SessionItem = { inscription: { id: number; sessionId: number; creneau?: string | null; categorie?: string | null; zone?: string | null; parcours?: string | null }; session: { id: number; titre: string; typeSession?: string | null } };
 
@@ -1922,15 +1945,6 @@ function DocumentsTab({
   );
 }
 
-// ── Section Documents du dossier ──────────────────────────────────────────────
-
-const DOCS_REQUIS = [
-  { key: "permis_recto_verso", label: "Permis de conduire recto verso" },
-  { key: "piece_identite", label: "Pièce d'identité recto verso" },
-  { key: "photo_identite", label: "Photo d'identité" },
-  { key: "justificatif_domicile", label: "Justificatif de domicile (- de 3 mois)" },
-  { key: "signature", label: "Signature sur fond blanc" },
-] as const;
 
 function DocumentsDossierSection({ stagiaireId, documentsDossier, onAfterMutation }: {
   stagiaireId: number;
@@ -2128,17 +2142,6 @@ function StagiaireAdresseEdit({ stagiaire, onUpdated }: { stagiaire: Stagiaire; 
     </div>
   );
 }
-
-// ── Règlement intérieur ────────────────────────────────────────────────────────
-const REGLEMENT_PDF_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663391740015/PafkoL9eWKaEitRqEwqZBm/reglement_interieur_institut_taxi_b62e4f48.pdf";
-
-type StatutRI = "Non remis" | "Remis" | "Signé";
-
-const riStatuts: { value: StatutRI; label: string; bg: string; color: string }[] = [
-  { value: "Non remis", label: "Non remis", bg: "oklch(0.93 0.06 25)", color: "oklch(0.40 0.18 25)" },
-  { value: "Remis", label: "Remis", bg: "oklch(0.93 0.06 70)", color: "oklch(0.45 0.18 70)" },
-  { value: "Signé", label: "Signé", bg: "oklch(0.93 0.06 145)", color: "oklch(0.35 0.15 145)" },
-];
 
 function ReglementInterieurSection({ stagiaireId, statut, onUpdated }: {
   stagiaireId: number;
