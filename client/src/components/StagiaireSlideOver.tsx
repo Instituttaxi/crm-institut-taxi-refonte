@@ -1484,7 +1484,8 @@ function FactureRapideModal({ stagiaire, onClose }: { stagiaire: Stagiaire; onCl
 
 // ── Onglet Documents ──────────────────────────────────────────────────────────
 
-const DOC_TYPES_STAGIAIRE = [
+// Documents pour sessions initiales
+const DOC_TYPES_INITIALE = [
   { type: "bulletin_inscription", label: "Bulletin d'inscription", bloc: "inscription" },
   { type: "convention", label: "Convention de formation", bloc: "inscription" },
   { type: "contrat", label: "Contrat de formation", bloc: "inscription" },
@@ -1492,18 +1493,33 @@ const DOC_TYPES_STAGIAIRE = [
   { type: "attestation_entree", label: "Attestation d'entrée en formation", bloc: "inscription" },
   { type: "reglement_interieur", label: "Règlement intérieur", bloc: "inscription" },
   { type: "livret_accueil", label: "Livret d'accueil", bloc: "inscription" },
-  // FCO / Mobilité
-  { type: "convocation_fco", label: "Convocation FCO/Mobilité", bloc: "inscription" },
-  { type: "attestation_entree_fco", label: "Attestation d'entrée FCO", bloc: "inscription" },
-  { type: "emargement_fco", label: "Feuille d'émargement FCO", bloc: "intermediaire" },
-  { type: "attestation_fin_fco", label: "Attestation de fin FCO", bloc: "final" },
   { type: "evaluation", label: "Évaluation intermédiaire", bloc: "intermediaire" },
   { type: "attestation_assiduite", label: "Attestation d'assiduité", bloc: "intermediaire" },
   { type: "attestation", label: "Attestation de fin de formation", bloc: "final" },
   { type: "attestation_competences", label: "Attestation de compétences", bloc: "final" },
   { type: "certificat_realisation", label: "Certificat de réalisation", bloc: "final" },
   { type: "questionnaire_satisfaction", label: "Questionnaire de satisfaction", bloc: "final" },
-] as const;
+];
+
+// Documents pour sessions FCO / Mobilité
+const DOC_TYPES_FCO = [
+  { type: "convocation_fco", label: "Convocation FCO/Mobilité", bloc: "inscription" },
+  { type: "attestation_entree_fco", label: "Attestation d'entrée FCO", bloc: "inscription" },
+  { type: "emargement_fco", label: "Feuille d'émargement FCO", bloc: "intermediaire" },
+  { type: "attestation_fin_fco", label: "Attestation de fin FCO", bloc: "final" },
+  { type: "attestation_fco_taxi", label: "Attestation réglementaire FCO TAXI", bloc: "final" },
+  { type: "attestation_fco_vtc", label: "Attestation réglementaire FCO VTC", bloc: "final" },
+  { type: "attestation_mobilite_75", label: "Attestation réglementaire Mobilité 75", bloc: "final" },
+  { type: "attestation_mobilite_92", label: "Attestation réglementaire Mobilité 92", bloc: "final" },
+];
+
+function getDocTypesBySession(typeSession?: string | null) {
+  if (typeSession === "continue" || typeSession === "mobilite") return DOC_TYPES_FCO;
+  return DOC_TYPES_INITIALE;
+}
+
+// Alias global (non filtré) pour compatibilité avec les usages existants
+const DOC_TYPES_STAGIAIRE = [...DOC_TYPES_INITIALE, ...DOC_TYPES_FCO];
 
 const BLOC_LABELS: Record<string, string> = {
   inscription: "Inscription",
@@ -1608,7 +1624,7 @@ function DocumentsTab({
 
   const handlePrintBloc = async (bloc: string) => {
     if (!selectedDocSession) { toast.error("Veuillez sélectionner une session"); return; }
-    const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+    const typesBloc = ACTIVE_DOC_TYPES.filter(d => d.bloc === bloc);
     setPrintingBloc(bloc);
     const urls: string[] = [];
     for (const d of typesBloc) {
@@ -1631,17 +1647,20 @@ function DocumentsTab({
     setPrintingBloc(null);
   };
 
-  const blocs = ["inscription", "intermediaire", "final"] as const;
-
+   const blocs = ["inscription", "intermediaire", "final"] as const;
   const [generatingBloc, setGeneratingBloc] = useState<string | null>(null);
   const [generatingBlocProgress, setGeneratingBlocProgress] = useState<{ current: number; total: number } | null>(null);
-
+  // Résoudre le typeSession de la session sélectionnée pour filtrer les documents
+  const selectedSessionTypeSession = selectedDocSession
+    ? sessions.find(s => s.session.id === selectedDocSession)?.session.typeSession
+    : null;
+  const ACTIVE_DOC_TYPES = getDocTypesBySession(selectedSessionTypeSession);
   const handleGenerateBloc = async (bloc: string) => {
     if (!selectedDocSession) {
       toast.error("Veuillez sélectionner une session");
       return;
     }
-    const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+    const typesBloc = ACTIVE_DOC_TYPES.filter(d => d.bloc === bloc);
     setGeneratingBloc(bloc);
     setGeneratingBlocProgress({ current: 0, total: typesBloc.length });
     let generated = 0;
@@ -1704,7 +1723,7 @@ function DocumentsTab({
 
       {/* Boutons de génération par bloc */}
       {blocs.map(bloc => {
-        const typesBloc = DOC_TYPES_STAGIAIRE.filter(d => d.bloc === bloc);
+        const typesBloc = ACTIVE_DOC_TYPES.filter(d => d.bloc === bloc);
         return (
           <div key={bloc}>
             <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{BLOC_LABELS[bloc]}</h5>

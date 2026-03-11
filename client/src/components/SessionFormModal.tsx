@@ -13,6 +13,14 @@ type SessionType = "initiale" | "continue" | "mobilite";
 
 const STATUTS_SESSION = ["Planifiée", "En cours", "Terminée", "Annulée", "Complète"];
 
+// Types FCO avec durée réglementaire automatique
+const FCO_TYPES_SESSION = [
+  { value: "FCO TAXI", label: "FCO TAXI", duree: 14 },
+  { value: "FCO VTC", label: "FCO VTC", duree: 14 },
+  { value: "Mobilité 75", label: "Mobilité 75", duree: 35 },
+  { value: "Mobilité 92", label: "Mobilité 92", duree: 14 },
+] as const;
+
 interface SessionFormModalProps {
   open: boolean;
   onClose: () => void;
@@ -44,6 +52,19 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     (session?.typeSession as SessionType) ?? "initiale"
   );
 
+  // Type FCO sélectionné (pour sessions continue/mobilite)
+  const initFCOType = session?.typeFormation && FCO_TYPES_SESSION.some(t => t.value === session.typeFormation)
+    ? session.typeFormation as typeof FCO_TYPES_SESSION[number]["value"]
+    : "FCO TAXI";
+  const [typeFormationFCO, setTypeFormationFCO] = useState<string>(initFCOType);
+
+  // Durée auto selon type FCO
+  const getAutoduree = (ts: SessionType, fcoType: string): string => {
+    if (ts === "initiale") return session?.dureeHeures ? String(session.dureeHeures) : "";
+    const found = FCO_TYPES_SESSION.find(t => t.value === fcoType);
+    return found ? String(found.duree) : "14";
+  };
+
   const [form, setForm] = useState({
     titre: session?.titre ?? "",
     dateDebut: session?.dateDebut ?? "",
@@ -52,7 +73,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     heureFin: session?.heureFin ?? "17:00",
     lieu: session?.lieu ?? "10 rue de la Sablière 92230 Gennevilliers",
     formateur: session?.formateur ?? "",
-    dureeHeures: session?.dureeHeures ? String(session.dureeHeures) : "",
+    dureeHeures: session?.dureeHeures ? String(session.dureeHeures) : getAutoduree(typeSession, initFCOType),
     statut: session?.statut ?? "Planifiée",
     notes: session?.notes ?? "",
   });
@@ -110,7 +131,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     const payload = {
       titre: form.titre.trim(),
       typeSession,
-      typeFormation: SESSION_TYPES.find(t => t.value === typeSession)?.label ?? typeSession,
+      typeFormation: typeSession !== "initiale" ? typeFormationFCO : (SESSION_TYPES.find(t => t.value === typeSession)?.label ?? typeSession),
       dateDebut: form.dateDebut,
       dateFin: form.dateFin,
       heureDebut: form.heureDebut || undefined,
@@ -145,6 +166,7 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
   if (!open) return null;
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
+  const isFCO = typeSession !== "initiale";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -196,6 +218,13 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
                 if (!form.titre.trim() || SESSION_TYPES.some(t => form.titre === generateAutoTitle(t.value as SessionType, form.dateDebut))) {
                   setForm(f => ({ ...f, titre: autoTitle }));
                 }
+                // Durée auto selon type
+                if (val !== "initiale") {
+                  const autoduree = getAutoduree(val, typeFormationFCO);
+                  setForm(f => ({ ...f, dureeHeures: autoduree }));
+                } else {
+                  setForm(f => ({ ...f, dureeHeures: "" }));
+                }
               }}
               required
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
@@ -207,6 +236,28 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
             </select>
             {errors.typeSession && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.typeSession}</p>}
           </div>
+
+          {/* Type FCO (visible uniquement pour continue/mobilite) */}
+          {isFCO && (
+            <div>
+              <label className="text-xs font-semibold text-foreground mb-1.5 block">Type de formation FCO *</label>
+              <select
+                value={typeFormationFCO}
+                onChange={e => {
+                  const val = e.target.value;
+                  setTypeFormationFCO(val);
+                  const found = FCO_TYPES_SESSION.find(t => t.value === val);
+                  if (found) setForm(f => ({ ...f, dureeHeures: String(found.duree) }));
+                }}
+                className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
+                style={{ borderColor: "var(--border)" }}
+              >
+                {FCO_TYPES_SESSION.map(t => (
+                  <option key={t.value} value={t.value}>{t.label} — {t.duree}h réglementaires</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Dates */}
           <div className="grid grid-cols-2 gap-3">
@@ -266,19 +317,24 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
             </div>
           </div>
 
-          {/* Durée */}
+          {/* Durée — lecture seule pour FCO */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" /> Durée (heures)
+              <Clock className="w-3.5 h-3.5" /> Durée (heures){isFCO && <span className="text-muted-foreground font-normal"> — réglementaire</span>}
             </label>
             <input
               type="number"
               min="0"
               value={form.dureeHeures}
-              onChange={e => set("dureeHeures", e.target.value)}
+              onChange={e => !isFCO && set("dureeHeures", e.target.value)}
+              readOnly={isFCO}
               placeholder="Ex: 35"
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-              style={{ borderColor: errors.dureeHeures ? "var(--color-danger)" : "var(--border)" }}
+              style={{
+                borderColor: errors.dureeHeures ? "var(--color-danger)" : "var(--border)",
+                backgroundColor: isFCO ? "var(--muted)" : undefined,
+                cursor: isFCO ? "not-allowed" : undefined,
+              }}
             />
             {errors.dureeHeures && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.dureeHeures}</p>}
           </div>
@@ -330,24 +386,30 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
             <textarea
               value={form.notes}
               onChange={e => set("notes", e.target.value)}
-              placeholder="Informations complémentaires..."
               rows={3}
+              placeholder="Informations complémentaires..."
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground resize-none"
               style={{ borderColor: "var(--border)" }}
             />
           </div>
 
-          {/* Actions */}
+          {/* Footer */}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl text-sm font-semibold border transition-colors"
-              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 text-sm font-semibold rounded-xl border transition-colors"
+              style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
+            >
               Annuler
             </button>
-            <button type="submit" disabled={isLoading}
-              className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-              style={{ backgroundColor: "var(--brand-navy)" }}>
-              {isLoading ? "Enregistrement..." : isEdit ? "Mettre à jour" : "Créer la session"}
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex-1 py-2.5 text-sm font-semibold rounded-xl text-white transition-opacity"
+              style={{ backgroundColor: "oklch(0.40 0.15 240)", opacity: isLoading ? 0.7 : 1 }}
+            >
+              {isLoading ? "Enregistrement..." : (isEdit ? "Enregistrer" : "Créer la session")}
             </button>
           </div>
         </form>

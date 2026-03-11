@@ -8,6 +8,14 @@ import AddressAutocomplete from "./AddressAutocomplete";
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
 const FINANCEMENTS = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
+const FINANCEMENTS_FCO = ["CB", "Chèque", "Espèces", "Virement", "—"];
+const financementFCOColors: Record<string, { color: string; bg: string }> = {
+  CB:        { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
+  "Chèque":  { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+  "Espèces": { color: "oklch(0.55 0.18 85)",  bg: "oklch(0.97 0.04 85)" },
+  Virement:  { color: "oklch(0.55 0.15 300)", bg: "oklch(0.96 0.04 300)" },
+  "—":       { color: "oklch(0.44 0 0)",      bg: "oklch(0.93 0 0)" },
+};
 const CMA_STATUTS = ["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"];
 const MODES_PAIEMENT = ["Virement", "CB", "Chèque", "Espèces", "CPF", "Prise en charge"];
 
@@ -529,9 +537,12 @@ export default function StagiaireFormModal({
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <CreditCard className="w-3.5 h-3.5" /> Financement
               </h3>
+              {(effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite") && (
+                <p className="text-xs text-muted-foreground mb-2 italic">Modes de paiement FCO/Mobilité uniquement</p>
+              )}
               <div className="flex flex-wrap gap-2 mb-3">
-                {FINANCEMENTS.map(f => {
-                  const cfg = financementColors[f] || financementColors["—"];
+                {(effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite" ? FINANCEMENTS_FCO : FINANCEMENTS).map(f => {
+                  const cfg = (effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite" ? financementFCOColors : financementColors)[f] || financementColors["—"];
                   return (
                     <button
                       key={f}

@@ -1375,7 +1375,11 @@ export type QualiopiDocType =
   | "attestation_entree_fco"   // FCO : attestation d'entrée
   | "attestation_fin_fco"      // FCO : attestation de fin
   | "convocation_fco"          // FCO : convocation
-  | "emargement_fco";          // FCO : feuille d'émargement
+  | "emargement_fco"           // FCO : feuille d'émargement
+  | "attestation_fco_taxi"     // FCO TAXI : attestation réglementaire
+  | "attestation_fco_vtc"      // FCO VTC : attestation réglementaire
+  | "attestation_mobilite_75"  // Mobilité 75 : attestation réglementaire
+  | "attestation_mobilite_92"; // Mobilité 92 : attestation réglementaire
 
 export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "inscription" | "intermediaire" | "final"; needsStagiaire: boolean }> = {
   bulletin_inscription:       { label: "Bulletin d'inscription",           bloc: "inscription",    needsStagiaire: true },
@@ -1397,6 +1401,10 @@ export const DOC_TYPE_INFO: Record<QualiopiDocType, { label: string; bloc: "insc
   attestation_fin_fco:         { label: "Attestation de fin FCO",                bloc: "final",          needsStagiaire: true },
   convocation_fco:             { label: "Convocation FCO/Mobilité",              bloc: "inscription",    needsStagiaire: true },
   emargement_fco:              { label: "Feuille d'émargement FCO",              bloc: "intermediaire",  needsStagiaire: false },
+  attestation_fco_taxi:        { label: "Attestation réglementaire FCO TAXI",    bloc: "final",          needsStagiaire: true },
+  attestation_fco_vtc:         { label: "Attestation réglementaire FCO VTC",     bloc: "final",          needsStagiaire: true },
+  attestation_mobilite_75:     { label: "Attestation réglementaire Mobilité 75", bloc: "final",          needsStagiaire: true },
+  attestation_mobilite_92:     { label: "Attestation réglementaire Mobilité 92", bloc: "final",          needsStagiaire: true },
 };
 
 export async function generateQualiopiDocument(
@@ -1446,6 +1454,14 @@ export async function generateQualiopiDocument(
       return generateConvocationFCO(stagiaire!, session, org);
     case "emargement_fco":
       return generateFeuilleEmargementFCO([], session, org);
+    case "attestation_fco_taxi":
+      return generateAttestationReglementaireFCO(stagiaire!, session, org, "FCO TAXI");
+    case "attestation_fco_vtc":
+      return generateAttestationReglementaireFCO(stagiaire!, session, org, "FCO VTC");
+    case "attestation_mobilite_75":
+      return generateAttestationReglementaireFCO(stagiaire!, session, org, "Mobilité 75");
+    case "attestation_mobilite_92":
+      return generateAttestationReglementaireFCO(stagiaire!, session, org, "Mobilité 92");
     default:
       throw new Error(`Type de document inconnu : ${type}`);
   }
@@ -1746,6 +1762,77 @@ export async function generateFeuilleEmargementFCO(
   doc.rect(250, y - 3, 295, 35).stroke(colors.navy);
   y += 45;
   drawFooter(doc, org, "Feuille d'émargement FCO — Conforme Qualiopi");
+  const bufferPromise = getBuffer();
+  doc.end();
+  return bufferPromise;
+}
+
+// ─── ATTESTATIONS RÉGLEMENTAIRES FCO ─────────────────────────────────────────
+// Attestation réglementaire spécifique par type (FCO TAXI, FCO VTC, Mobilité 75, Mobilité 92)
+export async function generateAttestationReglementaireFCO(
+  stagiaire: StagiaireData, session: SessionData, org: OrganismeData, typeFCO: string
+): Promise<Buffer> {
+  const logoBuffer = await loadOrganismeLogo(org as OrganismeTemplate);
+  const cachetBuffer = await loadOrganismeCachet(org as OrganismeTemplate);
+  const { doc, getBuffer } = createPdfDocument();
+  const colors = buildPdfColors(org as OrganismeTemplate);
+
+  // Durée réglementaire selon type
+  const dureeReglementaire = typeFCO === "Mobilité 75" ? 35 : 14;
+  const refReglementaire = typeFCO.startsWith("FCO") ? "Art. R.3314-6 du Code des transports" : "Art. R.3120-9 du Code des transports";
+
+  drawHeader(doc, org, `ATTESTATION\nRÉGLEMENTAIRE\n${typeFCO.toUpperCase()}`, logoBuffer);
+
+  let y = 125;
+  y = drawSectionTitle(doc, y, "IDENTIFICATION DU TITULAIRE");
+  y = drawInfoBox(doc, y, [
+    { label: "Nom", value: stagiaire.nom },
+    { label: "Prénom", value: stagiaire.prenom || "—" },
+    ...(stagiaire.dateNaissance ? [{ label: "Date de naissance", value: stagiaire.dateNaissance }] : []),
+    ...(stagiaire.lieuNaissance ? [{ label: "Lieu de naissance", value: stagiaire.lieuNaissance }] : []),
+    ...(stagiaire.numCarteProf ? [{ label: "N° carte professionnelle", value: stagiaire.numCarteProf }] : []),
+    ...(stagiaire.prefectureDelivrance ? [{ label: "Préfecture de délivrance", value: stagiaire.prefectureDelivrance }] : []),
+  ]);
+
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "FORMATION RÉALISÉE");
+  y = drawInfoBox(doc, y, [
+    { label: "Type de formation", value: typeFCO },
+    { label: "Intitulé de la session", value: session.titre },
+    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
+    { label: "Durée réglementaire", value: `${dureeReglementaire} heures` },
+    { label: "Lieu", value: session.lieu || "—" },
+    ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+    { label: "Référence réglementaire", value: refReglementaire },
+  ]);
+
+  y = checkPageBreak(doc, y, 80);
+  y = drawSectionTitle(doc, y, "ATTESTATION");
+  y += 5;
+  doc.fillColor("#111827").fontSize(9).font("Helvetica")
+    .text(
+      `Je soussigné(e), représentant(e) légal(e) de l'organisme de formation ${org.nom} (NDA : ${org.nda}), certifie que le titulaire désigné ci-dessus a suivi et validé la formation ${typeFCO} d'une durée de ${dureeReglementaire} heures, conformément aux dispositions réglementaires en vigueur.`,
+      50, y, { width: 495 }
+    );
+  y += 45;
+
+  const dateDelivrance = stagiaire.dateAttestationFCO || today();
+  y = drawInfoBox(doc, y, [
+    { label: "Date de délivrance", value: dateDelivrance },
+    { label: "Organisme", value: org.nom },
+    { label: "NDA", value: org.nda },
+  ]);
+
+  y = checkPageBreak(doc, y, 60);
+  y += 10;
+  y = ensureSignatureSpace(doc, y, org as OrganismeTemplate, `ATTESTATION\nRÉGLEMENTAIRE\n${typeFCO.toUpperCase()}`, `Attestation réglementaire ${typeFCO} — Conforme`, logoBuffer, cachetBuffer);
+  drawSignatureBlock(doc, y,
+    { title: "Signature du titulaire", name: fullName(stagiaire), mention: "(Lu et approuvé)" },
+    { title: "Cachet et signature de l'organisme", name: org.nom },
+    colors, cachetBuffer
+  );
+
+  drawFooter(doc, org, `Attestation réglementaire ${typeFCO} — Conforme aux exigences réglementaires`);
   const bufferPromise = getBuffer();
   doc.end();
   return bufferPromise;
