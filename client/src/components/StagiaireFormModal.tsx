@@ -36,6 +36,8 @@ interface StagiaireFormModalProps {
   typeSession?: "preparation" | "fco" | "mobilite";
   /** Callback appelé après création réussie (pour invalider les listes parentes) */
   onCreated?: () => void;
+  /** Formation pré-remplie (depuis un prospect converti) */
+  defaultFormation?: string;
 }
 
 //// ─── Composant ────────────────────────────────────────────────────────────────
@@ -47,6 +49,7 @@ export default function StagiaireFormModal({
   sessionTitre,
   typeSession,
   onCreated,
+  defaultFormation,
 }: StagiaireFormModalProps) {
   const utils = trpc.useUtils();
 
@@ -74,7 +77,7 @@ export default function StagiaireFormModal({
     adresse: "",
     codePostal: "",
     ville: "",
-    formation: "",
+    formation: defaultFormation ?? "",
     formule: "",
     dureePersonnalisee: "",
     financement: "—",
@@ -213,7 +216,7 @@ export default function StagiaireFormModal({
       toast.success(`✓ Stagiaire ${fullName} ajouté avec succès !`);
 
       // Reset
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: "", formule: "", dureePersonnalisee: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "", dateNaissance: "", lieuNaissance: "", numCarteProf: "", prefectureDelivrance: "", typeFormationFCO: "", dateAttestationFCO: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: defaultFormation ?? "", formule: "", dureePersonnalisee: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "", dateNaissance: "", lieuNaissance: "", numCarteProf: "", prefectureDelivrance: "", typeFormationFCO: "", dateAttestationFCO: "" });
       setSelectedTypeSession("");
       setSelectedSessionId("");
       setSelectedCreneau("");

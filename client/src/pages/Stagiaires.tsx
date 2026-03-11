@@ -2,7 +2,8 @@ import {
   Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Trash2,
   Phone, Mail, MapPin
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearch } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import SlideOver from "@/components/SlideOver";
@@ -72,9 +73,18 @@ export default function Stagiaires() {
   const [filterFormule, setFilterFormule] = useState("Tous");
   const [filterFCO, setFilterFCO] = useState("Tous");
   const [selectedStagiaireId, setSelectedStagiaireId] = useState<number | null>(null);
-  const [showFormModal, setShowFormModal] = useState(false);
-
+   const [showFormModal, setShowFormModal] = useState(false);
+  const [defaultFormation, setDefaultFormation] = useState<string | undefined>(undefined);
+  const searchStr = useSearch();
   const utils = trpc.useUtils();
+
+  // Pré-remplir la formation depuis l'URL (?formation=Initial+Taxi)
+  useEffect(() => {
+    if (!searchStr) return;
+    const params = new URLSearchParams(searchStr);
+    const f = params.get("formation");
+    if (f) { setDefaultFormation(decodeURIComponent(f)); setShowFormModal(true); }
+  }, [searchStr]);
 
   const { data: rawStagiaires = [], isLoading } = trpc.stagiaires.list.useQuery({ search: search || undefined });
 
@@ -526,8 +536,9 @@ export default function Stagiaires() {
       {/* Modal Nouveau Stagiaire */}
       <StagiaireFormModal
         open={showFormModal}
-        onClose={() => setShowFormModal(false)}
+        onClose={() => { setShowFormModal(false); setDefaultFormation(undefined); }}
         onCreated={() => utils.stagiaires.list.invalidate()}
+        defaultFormation={defaultFormation}
       />
 
       {/* SlideOver Stagiaire */}
