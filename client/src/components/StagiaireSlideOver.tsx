@@ -1285,9 +1285,14 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                     <label className="text-xs text-muted-foreground mb-1 block">Type formation FCO</label>
                     <select value={editTypeFormationFCO} onChange={e => setEditTypeFormationFCO(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
                       <option value="">— Sélectionner —</option>
-                      <option value="taxi">Taxi</option>
-                      <option value="vtc">VTC</option>
-                      <option value="mobilite">Mobilité</option>
+                      <optgroup label="FCO">
+                        <option value="FCO Taxi">FCO Taxi</option>
+                        <option value="FCO VTC">FCO VTC</option>
+                      </optgroup>
+                      <optgroup label="Mobilité">
+                        <option value="Mobilité Taxi">Mobilité Taxi</option>
+                        <option value="Mobilité VTC">Mobilité VTC</option>
+                      </optgroup>
                     </select>
                   </div>
                   <div>

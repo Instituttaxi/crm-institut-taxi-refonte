@@ -83,6 +83,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [filterCMA, setFilterCMA] = useState("Tous");
   const [filterPaiement, setFilterPaiement] = useState("Tous");
   const [filterTheorie, setFilterTheorie] = useState("Tous");
+  const [filterCategorie, setFilterCategorie] = useState("Tous");
   const [sortCol, setSortCol] = useState<string>("nom");
   const [sortAsc, setSortAsc] = useState(true);
   const [selectedStagiaire, setSelectedStagiaire] = useState<UIStagiaire | null>(null);
@@ -233,6 +234,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
     }
     if (filterTheorie !== "Tous") {
       filtered = filtered.filter(({ stagiaire }) => ((stagiaire as any).statutExamenTheorique ?? "en_attente") === filterTheorie);
+    }
+    if (filterCategorie !== "Tous") {
+      filtered = filtered.filter(({ inscription }) => (inscription as any).categorie === filterCategorie);
     }
     return [...filtered].sort((a, b) => {
       let va = "";
@@ -743,7 +747,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                     const paiOpts = ["Tous", "Non payé", "En cours", "Payé"];
                     const theorieOpts = [{ v: "Tous", l: "Tous" }, { v: "en_attente", l: "En attente" }, { v: "reussi", l: "Réussi" }, { v: "echoue", l: "Échoué" }];
                     const selCls = "px-2.5 py-1.5 rounded-lg text-xs border outline-none bg-background text-foreground cursor-pointer";
-                    const hasActiveFilters = filterFormation !== "Tous" || filterFormule !== "Tous" || filterCMA !== "Tous" || filterPaiement !== "Tous" || filterTheorie !== "Tous";
+                    const hasActiveFilters = filterFormation !== "Tous" || filterFormule !== "Tous" || filterCMA !== "Tous" || filterPaiement !== "Tous" || filterTheorie !== "Tous" || filterCategorie !== "Tous";
                     return (
                       <div className="space-y-2 mb-3">
                         <div className="flex items-center gap-2">
@@ -759,7 +763,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           </div>
                           {hasActiveFilters && (
                             <button
-                              onClick={() => { setFilterFormation("Tous"); setFilterFormule("Tous"); setFilterCMA("Tous"); setFilterPaiement("Tous"); setFilterTheorie("Tous"); }}
+                              onClick={() => { setFilterFormation("Tous"); setFilterFormule("Tous"); setFilterCMA("Tous"); setFilterPaiement("Tous"); setFilterTheorie("Tous"); setFilterCategorie("Tous"); }}
                               className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors"
                               style={{ borderColor: "var(--color-danger)", color: "var(--color-danger)", backgroundColor: "oklch(0.97 0.03 25)" }}
                             >
@@ -771,6 +775,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           {isInit && (
                             <select value={filterFormation} onChange={e => setFilterFormation(e.target.value)} className={selCls} style={{ borderColor: filterFormation !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterFormation !== "Tous" ? 600 : 400 }}>
                               {formations.map(f => <option key={f} value={f}>{f === "Tous" ? "Formation" : f}</option>)}
+                            </select>
+                          )}
+                          {!isInit && (
+                            <select value={filterCategorie} onChange={e => setFilterCategorie(e.target.value)} className={selCls} style={{ borderColor: filterCategorie !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterCategorie !== "Tous" ? 600 : 400 }}>
+                              <option value="Tous">Catégorie</option>
+                              <option value="taxi">Taxi</option>
+                              <option value="vtc">VTC</option>
                             </select>
                           )}
                           {isInit && (
