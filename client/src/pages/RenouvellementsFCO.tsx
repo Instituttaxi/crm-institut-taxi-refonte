@@ -22,8 +22,8 @@ function daysUntil(d: Date): number {
 type FCOStatut = "expire" | "urgent" | "proche" | "ok";
 
 function getStatut(dateAttestation: string, typeFormation: string): { expiration: Date; statut: FCOStatut; jours: number } {
-  // Durée de validité : 5 ans taxi, 3 ans VTC/mobilité
-  const duree = typeFormation?.toLowerCase().includes("vtc") ? 3 : 5;
+  // Durée de validité : 5 ans pour tous les types (Taxi, VTC, Mobilité)
+  const duree = 5;
   const expiration = addYears(dateAttestation, duree);
   const jours = daysUntil(expiration);
   let statut: FCOStatut;
