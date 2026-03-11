@@ -1,0 +1,9 @@
+{
+  "query": "DELETE FROM sessions WHERE titre LIKE '%Test Session Vitest%';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute DELETE FROM sessions WHERE titre LIKE '%Test Session Vitest%';",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 116
+}

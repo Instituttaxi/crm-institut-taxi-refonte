@@ -32,7 +32,6 @@ import {
   activityLog, InsertActivityLog, ActivityLog,
   rdvNotifications, InsertRdvNotification, RdvNotification,
   rdvStagiaires, InsertRdvStagiaire, RdvStagiaire,
-  documentNumerotation,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -191,7 +190,6 @@ export async function listPaiementsByStagiaire(stagiaireId: number) {
     .orderBy(desc(paiementsStagiaires.createdAt));
 }
 
-// `data` peut déjà contenir `inscriptionSessionId` (champ optionnel du type InsertPaiementStagiaire)
 export async function createPaiement(data: InsertPaiementStagiaire): Promise<{ id: number }> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -216,20 +214,6 @@ export async function sumPaiementsByStagiaire(stagiaireId: number): Promise<numb
   if (!db) return 0;
   const rows = await db.select().from(paiementsStagiaires).where(eq(paiementsStagiaires.stagiaireId, stagiaireId));
   return rows.reduce((sum, r) => sum + Number(r.montant), 0);
-}
-
-export async function listPaiements(options: { inscriptionSessionId?: number; stagiaireId?: number }) {
-  const db = await getDb();
-  if (!db) return [];
-  if (options.inscriptionSessionId) {
-    return db.select().from(paiementsStagiaires)
-      .where(eq(paiementsStagiaires.inscriptionSessionId, options.inscriptionSessionId))
-      .orderBy(desc(paiementsStagiaires.createdAt));
-  }
-  if (options.stagiaireId) {
-    return listPaiementsByStagiaire(options.stagiaireId);
-  }
-  return [];
 }
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
@@ -500,22 +484,6 @@ export async function getSessionById(id: number): Promise<Session | undefined> {
 
 // ─── Inscriptions Sessions ────────────────────────────────────────────────────
 
-export async function getInscriptionById(id: number) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select({
-    inscription: inscriptionsSessions,
-    stagiaire: stagiaires,
-    session: sessions,
-  })
-    .from(inscriptionsSessions)
-    .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
-    .innerJoin(sessions, eq(inscriptionsSessions.sessionId, sessions.id))
-    .where(eq(inscriptionsSessions.id, id))
-    .limit(1);
-  return rows[0];
-}
-
 export async function listInscriptionsBySession(sessionId: number) {
   const db = await getDb();
   if (!db) return [];
@@ -526,19 +494,6 @@ export async function listInscriptionsBySession(sessionId: number) {
     .from(inscriptionsSessions)
     .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
     .where(eq(inscriptionsSessions.sessionId, sessionId));
-}
-
-export async function listInscriptionsByStagiaire(stagiaireId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  return db.select({
-    inscription: inscriptionsSessions,
-    session: sessions,
-  })
-    .from(inscriptionsSessions)
-    .innerJoin(sessions, eq(inscriptionsSessions.sessionId, sessions.id))
-    .where(eq(inscriptionsSessions.stagiaireId, stagiaireId))
-    .orderBy(desc(sessions.dateDebut));
 }
 
 export async function inscrireStagiaire(data: InsertInscriptionSession): Promise<{ id: number }> {
@@ -578,19 +533,6 @@ export async function getSessionsByStagiaire(stagiaireId: number) {
     .innerJoin(sessions, eq(inscriptionsSessions.sessionId, sessions.id))
     .where(eq(inscriptionsSessions.stagiaireId, stagiaireId))
     .orderBy(desc(sessions.dateDebut));
-}
-
-export async function findInscriptionForStagiaireAndSession(stagiaireId: number, sessionId: number) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select()
-    .from(inscriptionsSessions)
-    .where(and(
-      eq(inscriptionsSessions.stagiaireId, stagiaireId),
-      eq(inscriptionsSessions.sessionId, sessionId),
-    ))
-    .limit(1);
-  return rows[0];
 }
 
 export async function listSessionsDisponibles(stagiaireId: number) {
@@ -668,27 +610,6 @@ export async function getNextNumeroFacture(type: "facture" | "devis"): Promise<s
   return `${prefix}-${year}-${String(lastNum + 1).padStart(3, "0")}`;
 }
 
-// ─── Numérotation universelle des documents ─────────────────────────────────────────────────────────────────────
-// Préfixes supportés : CTR, CONV, ENT, ATF, PROG, RI
-// Format : PREFIX-YYYY-XXXX (4 chiffres, persistant, non réutilisable)
-export async function getNextDocumentNumero(prefix: string): Promise<string> {
-  const db = await getDb();
-  const year = new Date().getFullYear();
-  if (!db) return `${prefix}-${year}-0001`;
-  // Upsert atomique : incrémente le compteur ou l'initialise à 1
-  await db.execute(sql`
-    INSERT INTO document_numerotation (prefix, annee, compteur)
-    VALUES (${prefix}, ${year}, 1)
-    ON DUPLICATE KEY UPDATE compteur = compteur + 1
-  `);
-  const rows = await db.select({ compteur: documentNumerotation.compteur })
-    .from(documentNumerotation)
-    .where(and(eq(documentNumerotation.prefix, prefix), eq(documentNumerotation.annee, year)))
-    .limit(1);
-  const num = rows[0]?.compteur ?? 1;
-  return `${prefix}-${year}-${String(num).padStart(4, "0")}`;
-}
-
 export async function getNextNumeroContrat(): Promise<string> {
   const db = await getDb();
   const year = new Date().getFullYear();
@@ -738,12 +659,10 @@ export async function upsertOrganismeSettings(data: Partial<InsertOrganismeSetti
 }
 
 // ─── Documents ────────────────────────────────────────────────────────────────
-export async function getDocuments(filters?: { inscriptionSessionId?: number; stagiaireId?: number; sessionId?: number; type?: string }) {
+export async function getDocuments(filters?: { stagiaireId?: number; sessionId?: number; type?: string }) {
   const db = await getDb();
   if (!db) return [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const conditions: any[] = [];
-  if (filters?.inscriptionSessionId) conditions.push(eq(documents.inscriptionSessionId, filters.inscriptionSessionId));
+  const conditions = [];
   if (filters?.stagiaireId) conditions.push(eq(documents.stagiaireId, filters.stagiaireId));
   if (filters?.sessionId) conditions.push(eq(documents.sessionId, filters.sessionId));
   if (filters?.type) conditions.push(eq(documents.type, filters.type as any));
@@ -751,7 +670,6 @@ export async function getDocuments(filters?: { inscriptionSessionId?: number; st
   return conditions.length > 0 ? query.where(and(...conditions)) : query;
 }
 
-// `data` peut déjà contenir `inscriptionSessionId` (champ optionnel dans le schéma)
 export async function createDocument(data: InsertDocument) {
   const db = await getDb();
   if (!db) throw new Error("DB not available");
@@ -833,20 +751,6 @@ export async function createSousFiche(data: InsertSousFicheStagiaire) {
   if (!db) throw new Error("DB not available");
   const [result] = await db.insert(sousFichesStagiaires).values(data);
   return result;
-}
-
-export async function getSousFiches(options: { inscriptionSessionId?: number; stagiaireId?: number }) {
-  const db = await getDb();
-  if (!db) return [];
-  if (options.inscriptionSessionId) {
-    return db.select().from(sousFichesStagiaires)
-      .where(eq(sousFichesStagiaires.inscriptionSessionId, options.inscriptionSessionId))
-      .orderBy(desc(sousFichesStagiaires.passedAt));
-  }
-  if (options.stagiaireId) {
-    return getSousFichesByStagiaire(options.stagiaireId);
-  }
-  return [];
 }
 
 // ─── Catalogue de formations ──────────────────────────────────────────────────
@@ -1536,7 +1440,6 @@ export async function deleteDocumentTemplate(id: number): Promise<void> {
 // ─── Documents générés (Qualiopi) ────────────────────────────────────────────
 
 export async function listGeneratedDocuments(filters?: {
-  inscriptionSessionId?: number;
   stagiaireId?: number;
   sessionId?: number;
   bloc?: "inscription" | "intermediaire" | "final";
@@ -1545,7 +1448,6 @@ export async function listGeneratedDocuments(filters?: {
   const db = await getDb();
   if (!db) throw new Error("DB not available");
   const conditions: any[] = [];
-  if (filters?.inscriptionSessionId) conditions.push(eq(documents.inscriptionSessionId, filters.inscriptionSessionId));
   if (filters?.stagiaireId) conditions.push(eq(documents.stagiaireId, filters.stagiaireId));
   if (filters?.sessionId) conditions.push(eq(documents.sessionId, filters.sessionId));
   if (filters?.bloc) conditions.push(eq(documents.bloc, filters.bloc));
@@ -1555,7 +1457,6 @@ export async function listGeneratedDocuments(filters?: {
   return db.select().from(documents).orderBy(desc(documents.createdAt));
 }
 
-// `data` peut déjà contenir `inscriptionSessionId` (champ optionnel dans le schéma)
 export async function createGeneratedDocument(data: InsertDocument): Promise<number> {
   const db = await getDb();
   if (!db) throw new Error("DB not available");

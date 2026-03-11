@@ -190,20 +190,6 @@
       "when": 1773067312673,
       "tag": "0026_tricky_spectrum",
       "breakpoints": true
-    },
-    {
-      "idx": 27,
-      "version": "5",
-      "when": 1773100507334,
-      "tag": "0027_watery_wallop",
-      "breakpoints": true
-    },
-    {
-      "idx": 28,
-      "version": "5",
-      "when": 1773155414829,
-      "tag": "0028_glorious_xavin",
-      "breakpoints": true
     }
   ]
 }

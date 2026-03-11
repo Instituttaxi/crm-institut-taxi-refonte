@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `agrementPrefectoral` varchar(100); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `organismeCertificateur` varchar(255); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `dateCertification` varchar(20); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `dateValiditeCertification` varchar(20); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `numeroCertificat` varchar(100); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `qualiopiActif` boolean DEFAULT false;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `agrementPrefectoral` varchar(100); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `organismeCertificateur` varchar(255); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `dateCertification` varchar(20); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `dateValiditeCertification` varchar(20); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `numeroCertificat` varchar(100); ALTER TABLE `organisme_settings` ADD COLUMN IF NOT EXISTS `qualiopiActif` boolean DEFAULT false;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1582
+}

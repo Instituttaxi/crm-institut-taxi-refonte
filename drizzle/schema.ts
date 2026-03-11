@@ -104,7 +104,6 @@ export type InsertStagiaire = typeof stagiaires.$inferInsert;
 
 export const paiementsStagiaires = mysqlTable("paiements_stagiaires", {
   id: int("id").autoincrement().primaryKey(),
-  inscriptionSessionId: int("inscriptionSessionId").references(() => inscriptionsSessions.id, { onDelete: "set null" }),
   stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
   date: varchar("date", { length: 32 }).notNull(),
   montant: decimal("montant", { precision: 10, scale: 2 }).notNull(),
@@ -152,14 +151,6 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   id: int("id").autoincrement().primaryKey(),
   sessionId: int("sessionId").notNull().references(() => sessions.id, { onDelete: "cascade" }),
   stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
-  // Pivot métier de l'inscription
-  typeCandidat: mysqlEnum("typeCandidat", ["FORMATION", "PASSERELLE", "REPASSAGE"]).default("FORMATION").notNull(),
-  formation: mysqlEnum("formation", ["TAXI", "PASSERELLE_TAXI", "VTC", "PASSERELLE_VTC", "FCO_TAXI", "FCO_VTC", "MOBILITE"]).default("TAXI").notNull(),
-  zoneTaxi: varchar("zoneTaxi", { length: 10 }),
-  formule: mysqlEnum("formuleInscription", ["JOUR", "SOIR", "WEEKEND"]).default("JOUR").notNull(),
-  financement: varchar("financement", { length: 64 }),
-  statutInscription: mysqlEnum("statutInscription", ["EN_ATTENTE", "CONFIRMEE", "TERMINEE", "ANNULEE"]).default("EN_ATTENTE").notNull(),
-  dateInscription: timestamp("dateInscription").defaultNow().notNull(),
   // Créneau (pour sessions initiales)
   creneau: mysqlEnum("creneau", ["jour", "soir", "weekend", "repassage"]).default("jour").notNull(),
   // Présence
@@ -180,7 +171,6 @@ export const factures = mysqlTable("factures", {
   type: mysqlEnum("type", ["devis", "facture"]).default("facture").notNull(),
   statut: varchar("statut", { length: 32 }).default("Brouillon").notNull(), // Brouillon, Envoyé, Payé, Annulé
   // Destinataire
-  inscriptionSessionId: int("inscriptionSessionId").references(() => inscriptionsSessions.id, { onDelete: "set null" }),
   stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
   nomClient: varchar("nomClient", { length: 256 }).notNull(),
   emailClient: varchar("emailClient", { length: 320 }),
@@ -272,7 +262,6 @@ export const documents = mysqlTable("documents", {
   templateId: int("templateId").references(() => documentTemplates.id, { onDelete: "set null" }),
   type: mysqlEnum("type", ["convention", "emargement", "attestation", "contrat", "bulletin_inscription", "convocation", "reglement_interieur", "programme", "livret_accueil", "evaluation", "attestation_assiduite", "attestation_competences", "certificat_realisation", "questionnaire_satisfaction", "bilan_pedagogique", "autre", "attestation_entree"]).notNull(),
   bloc: mysqlEnum("bloc", ["inscription", "intermediaire", "final"]).default("inscription").notNull(),
-  inscriptionSessionId: int("inscriptionSessionId").references(() => inscriptionsSessions.id, { onDelete: "set null" }),
   stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
   sessionId: int("sessionId").references(() => sessions.id, { onDelete: "set null" }),
   titre: varchar("titre", { length: 255 }).notNull(),
@@ -327,7 +316,6 @@ export type InsertQuestionQcm = typeof questionsQcm.$inferInsert;
 // ─── Sous-fiches stagiaires (résultats QCM + évaluations) ────────────────────
 export const sousFichesStagiaires = mysqlTable("sous_fiches_stagiaires", {
   id: int("id").autoincrement().primaryKey(),
-  inscriptionSessionId: int("inscriptionSessionId").references(() => inscriptionsSessions.id, { onDelete: "set null" }),
   stagiaireId: int("stagiaireId").notNull(),
   sessionId: int("sessionId"),
   type: mysqlEnum("type", ["positionnement", "evaluation_mi", "evaluation_fin", "satisfaction"]).notNull(),
@@ -471,7 +459,6 @@ export const creneauxPratiques = mysqlTable("creneaux_pratiques", {
   planningPratiqueId: int("planningPratiqueId").notNull().references(() => planningsPratiques.id, { onDelete: "cascade" }),
   heureDebut: varchar("heureDebut", { length: 8 }).notNull(), // "09:00"
   heureFin: varchar("heureFin", { length: 8 }).notNull(),     // "10:00"
-  inscriptionSessionId: int("inscriptionSessionId").references(() => inscriptionsSessions.id, { onDelete: "set null" }),
   stagiaireId: int("stagiaireId").references(() => stagiaires.id, { onDelete: "set null" }),
   stagiaireNom: varchar("stagiaireNom", { length: 256 }),   // dénormalisé pour affichage rapide
   stagiairePrenom: varchar("stagiairePrenom", { length: 256 }),
@@ -664,19 +651,3 @@ export const rdvStagiaires = mysqlTable("rdv_stagiaires", {
 });
 export type RdvStagiaire = typeof rdvStagiaires.$inferSelect;
 export type InsertRdvStagiaire = typeof rdvStagiaires.$inferInsert;
-
-// ─── Numérotation automatique des documents ───────────────────────────────────
-// Chaque préfixe a son propre compteur indépendant, persistant, non réutilisable.
-// Formats : CTR-YYYY-XXXX, CONV-YYYY-XXXX, ENT-YYYY-XXXX, ATF-YYYY-XXXX,
-//           PROG-YYYY-XXXX, RI-YYYY-XXXX, FAC-YYYY-XXXX, DEV-YYYY-XXXX
-export const documentNumerotation = mysqlTable("document_numerotation", {
-  id: int("id").autoincrement().primaryKey(),
-  prefix: varchar("prefix", { length: 16 }).notNull(),  // "CTR", "CONV", "ENT", "ATF", "PROG", "RI", "FAC", "DEV"
-  annee: int("annee").notNull(),                         // 2026
-  compteur: int("compteur").notNull().default(0),        // dernier numéro utilisé
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-}, (t) => ({
-  uniqPrefixAnnee: { columns: [t.prefix, t.annee] },
-}));
-export type DocumentNumerotation = typeof documentNumerotation.$inferSelect;
-export type InsertDocumentNumerotation = typeof documentNumerotation.$inferInsert;

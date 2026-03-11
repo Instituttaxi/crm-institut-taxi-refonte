@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE prospects ADD COLUMN adresse TEXT DEFAULT NULL; ALTER TABLE prospects ADD COLUMN codePostal VARCHAR(10) DEFAULT NULL; ALTER TABLE stagiaires ADD COLUMN adresse TEXT DEFAULT NULL; ALTER TABLE stagiaires ADD COLUMN codePostal VARCHAR(10) DEFAULT NULL;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute ALTER TABLE prospects ADD COLUMN adresse TEXT DEFAULT NULL; ALTER TABLE prospects ADD COLUMN codePostal VARCHAR(10) DEFAULT NULL; ALTER TABLE stagiaires ADD COLUMN adresse TEXT DEFAULT NULL; ALTER TABLE stagiaires ADD COLUMN codePostal VARCHAR(10) DEFAULT NULL;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1908
+}

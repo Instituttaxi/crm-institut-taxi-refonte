@@ -1,9 +1,0 @@
-{
-  "query": "\nALTER TABLE `paiements_stagiaires` ADD COLUMN IF NOT EXISTS `inscriptionSessionId` int NULL;\nALTER TABLE `factures` ADD COLUMN IF NOT EXISTS `inscriptionSessionId` int NULL;\nALTER TABLE `creneaux_pratiques` ADD COLUMN IF NOT EXISTS `inscriptionSessionId` int NULL;\n",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nALTER TABLE `paiements_stagiaires` ADD COLUMN IF NOT EXISTS `inscriptionSessionId` int NULL;\nALTER TABLE `factures` ADD COLUMN IF NOT EXISTS `inscriptionSessionId` int NULL;\nALTER TABLE `creneaux_pratiques` ADD COLUMN IF NOT EXISTS `inscriptionSessionId` int NULL;\n",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 1164
-}

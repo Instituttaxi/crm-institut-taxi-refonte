@@ -12,7 +12,7 @@ import {
   listInscriptionsBySession, inscrireStagiaire, updatePresence, desinscrireStagiaire, countInscriptionsBySession,
   getSessionsByStagiaire, listSessionsDisponibles,
   getDashboardStats, getRecentActivity, getProspectsParStatut, getStagiairesParFinancement, getProspectsSansRelance,
-  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl, getNextNumeroContrat, getNextDocumentNumero,
+  listFactures, getFactureById, createFacture, updateFactureStatut, deleteFacture, getNextNumeroFacture, getFactureStats, updateFacturePdfUrl, getNextNumeroContrat,
   getOrganismeSettings, upsertOrganismeSettings,
   getDocuments, createDocument, updateDocumentStatut,
   getProgrammesBySession, createProgramme, updateProgramme, deleteProgramme,
@@ -591,7 +591,6 @@ export const appRouter = router({
         mode: z.string(),
         ref: z.string().optional(),
         sendRecu: z.boolean().optional().default(true),
-        inscriptionSessionId: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
         const { montant, sendRecu, ...rest } = input;
@@ -2401,7 +2400,6 @@ export const appRouter = router({
         type: z.string(),
         stagiaireId: z.number().optional(),
         sessionId: z.number(),
-        inscriptionSessionId: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
         const docType = input.type as QualiopiDocType;
@@ -2505,7 +2503,6 @@ export const appRouter = router({
         type: z.string(),
         stagiaireId: z.number().optional(),
         sessionId: z.number(),
-        inscriptionSessionId: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
         const docType = input.type as QualiopiDocType;
