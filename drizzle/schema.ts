@@ -62,9 +62,8 @@ export const stagiaires = mysqlTable("stagiaires", {
   adresse: text("adresse"),
   codePostal: varchar("codePostal", { length: 10 }),
   ville: varchar("ville", { length: 128 }),
-  // Formation & financement
+  // Formation
   formation: varchar("formation", { length: 128 }),
-  financement: varchar("financement", { length: 64 }).default("—").notNull(),
   montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),
   // CMA
   statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié").notNull(),

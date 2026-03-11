@@ -302,7 +302,7 @@ export async function getRecentActivity(limit = 10) {
       id: s.id,
       type: "stagiaire" as const,
       name: `${s.prenom ?? ""} ${s.nom}`.trim(),
-      detail: s.financement,
+      detail: s.formation ?? "—",
       statut: s.statutCMA ?? "Non initié",
       date: s.createdAt,
     })),
@@ -330,7 +330,7 @@ export async function getStagiairesParFinancement() {
   const rows = await db.select().from(stagiaires);
   const counts: Record<string, number> = {};
   for (const s of rows) {
-    const f = s.financement ?? "—";
+    const f = s.formation ?? "—";
     counts[f] = (counts[f] ?? 0) + 1;
   }
   return Object.entries(counts).map(([financement, count]) => ({ financement, count }));
@@ -930,7 +930,7 @@ export async function listArchived(): Promise<{
       entity: "stagiaire",
       id: s.id,
       label: `${s.prenom ?? ""} ${s.nom}`.trim(),
-      detail: `Formation: ${s.formation ?? "—"} | Financement: ${s.financement}`,
+      detail: `Formation: ${s.formation ?? "—"}`,
       archivedAt: s.archivedAt!,
     });
   }

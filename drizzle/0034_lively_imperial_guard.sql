@@ -1,0 +1,1 @@
+ALTER TABLE `stagiaires` DROP COLUMN `financement`;

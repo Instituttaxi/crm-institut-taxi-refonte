@@ -1,0 +1,9 @@
+{
+  "query": "\nUPDATE inscriptions_sessions ins\nJOIN stagiaires s ON ins.stagiaireId = s.id\nSET ins.financement = s.financement\nWHERE ins.financement IS NULL AND s.financement IS NOT NULL AND s.financement != '—' AND s.financement != '';\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nUPDATE inscriptions_sessions ins\nJOIN stagiaires s ON ins.stagiaireId = s.id\nSET ins.financement = s.financement\nWHERE ins.financement IS NULL AND s.financement IS NOT NULL AND s.financement != '—' AND s.financement != '';\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 368
+}

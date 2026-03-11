@@ -83,7 +83,6 @@ const stagiaireCreateSchema = z.object({
   formation: z.string().optional(),
   formule: z.string().optional(),
   dureePersonnalisee: z.number().int().positive().optional(),
-  financement: z.string().default("—"),
   montantTotal: z.number().min(0).default(0),
   statutCMA: z.string().default("Non initié"),
   numeroCMA: z.string().optional(),
@@ -286,7 +285,6 @@ export const appRouter = router({
             codePostal: prospect.codePostal ?? null,
             ville: prospect.ville ?? null,
             formation: prospect.formation ?? null,
-            financement: "\u2014",
             montantTotal: "0",
             statutCMA: "Non initié",
             notes: prospect.notes ?? null,
@@ -759,7 +757,7 @@ export const appRouter = router({
           codePostal: stagiaire.codePostal ?? null,
           ville: stagiaire.ville ?? null,
           formation: stagiaire.formation ?? null,
-          financement: stagiaire.financement ?? null,
+          
           montantTotal: stagiaire.montantTotal ?? null,
         };
         const sessData: SessionData = {
@@ -1010,7 +1008,7 @@ export const appRouter = router({
           nom: i.stagiaire.nom,
           prenom: i.stagiaire.prenom ?? null,
           formation: i.stagiaire.formation ?? null,
-          financement: i.stagiaire.financement ?? null,
+          
         }));
         const pdfBuffer = await generateEmargementPdf(
           {
@@ -1192,7 +1190,7 @@ export const appRouter = router({
             name: `${s.prenom ?? ""} ${s.nom}`.trim(),
             phone: s.phone,
             email: s.email ?? "",
-            subtitle: `${s.financement} · ${s.formation ?? "—"}`,
+            subtitle: `${s.formation ?? "—"}`,
             badge: s.statutCMA ?? "Non initié",
             badgeColor: cma.color,
             badgeBg: cma.bg,
@@ -2496,7 +2494,6 @@ export const appRouter = router({
             codePostal: stagiaire.codePostal ?? null,
             ville: stagiaire.ville,
             formation: stagiaire.formation,
-            financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
             numeroCMA: stagiaire.numeroCMA ?? undefined,
             dateInscription: (stagiaire as any).dateInscription || undefined,
@@ -2597,7 +2594,6 @@ export const appRouter = router({
             codePostal: stagiaire.codePostal ?? null,
             ville: stagiaire.ville,
             formation: stagiaire.formation,
-            financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
             numeroCMA: stagiaire.numeroCMA ?? undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
@@ -2702,7 +2698,6 @@ export const appRouter = router({
             codePostal: stagiaire.codePostal ?? null,
             ville: stagiaire.ville,
             formation: stagiaire.formation,
-            financement: stagiaire.financement,
             montantTotal: stagiaire.montantTotal,
             numeroCMA: stagiaire.numeroCMA ?? undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
@@ -3065,20 +3060,20 @@ export const appRouter = router({
   migration: router({
     exportProspects: protectedProcedure.query(async () => {
       const prospects = await listProspects();
-      const headers = ["Nom", "Pr\u00e9nom", "Email", "T\u00e9l\u00e9phone", "Type Formation", "Financement", "Statut", "Source", "Date Cr\u00e9ation"];
+      const headers = ["Nom", "Pr\u00e9nom", "Email", "T\u00e9l\u00e9phone", "Type Formation", "Statut", "Source", "Date Cr\u00e9ation"];
       const rows = prospects.map((p: any) => [
         p.nom || "", p.prenom || "", p.email || "", p.telephone || "",
-        p.typeFormation || "", p.financement || "", p.statut || "", p.source || "",
+        p.typeFormation || "", p.statut || "", p.source || "",
         p.createdAt ? new Date(p.createdAt).toLocaleDateString("fr-FR") : "",
       ]);
       return { headers, rows, count: rows.length };
     }),
     exportStagiaires: protectedProcedure.query(async () => {
       const stagiaires = await listStagiaires();
-      const headers = ["Nom", "Pr\u00e9nom", "Email", "T\u00e9l\u00e9phone", "Type Formation", "Financement", "Statut", "Date Naissance", "Adresse", "Date Cr\u00e9ation"];
+      const headers = ["Nom", "Pr\u00e9nom", "Email", "T\u00e9l\u00e9phone", "Type Formation", "Statut", "Date Naissance", "Adresse", "Date Cr\u00e9ation"];
       const rows = stagiaires.map((s: any) => [
         s.nom || "", s.prenom || "", s.email || "", s.telephone || "",
-        s.typeFormation || "", s.financement || "", s.statut || "",
+        s.typeFormation || "", s.statut || "",
         s.dateNaissance ? new Date(s.dateNaissance).toLocaleDateString("fr-FR") : "",
         s.adresse || "",
         s.createdAt ? new Date(s.createdAt).toLocaleDateString("fr-FR") : "",
@@ -3114,7 +3109,6 @@ export const appRouter = router({
               nom: row.nom, prenom: row.prenom || "",
               email: row.email || "", telephone: row.telephone || "",
               typeFormation: row.typeFormation || "Initiale Taxi",
-              financement: row.financement || "Personnel",
               source: row.source || "Import CSV",
               statut: "Nouveau",
               notes: "Import\u00e9 via CSV",
@@ -3144,7 +3138,6 @@ export const appRouter = router({
               nom: row.nom, prenom: row.prenom || "",
               email: row.email || "", telephone: row.telephone || "",
               typeFormation: row.typeFormation || "Initiale Taxi",
-              financement: row.financement || "Personnel",
               dateNaissance: row.dateNaissance || null,
               adresse: row.adresse || "",
               statut: "Actif",

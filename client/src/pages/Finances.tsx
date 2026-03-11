@@ -1,4 +1,4 @@
-import { TrendingUp, Euro, AlertCircle, CheckCircle2, CreditCard } from "lucide-react";
+import { TrendingUp, Euro, AlertCircle, CheckCircle2, CreditCard, Download } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell,
@@ -40,8 +40,17 @@ function getColor(type: string, index: number) {
 
 export default function Finances() {
   const { data: statsFinancement, isLoading } = trpc.finances.statsFinancement.useQuery();
-
+  const { data: factureStats } = trpc.factures.stats.useQuery();
   const totalFinancement = statsFinancement?.reduce((s, r) => s + r.montant, 0) ?? 0;
+
+  function handleExportCSV() {
+    if (!statsFinancement) return;
+    const rows = [["Type de financement", "Nb inscriptions", "Montant encaissé (€)"],
+      ...statsFinancement.map(r => [r.type, String(r.count), r.montant.toFixed(2)])];
+    const csv = rows.map(r => r.join(";")).join("\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = "rapport-financement.csv"; a.click(); URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -58,10 +67,10 @@ export default function Finances() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "CA encaissé", value: "9 590 €", icon: CheckCircle2, color: "var(--color-success)", bg: "var(--color-success-bg)", trend: "+9 590 €" },
-          { label: "Facturation totale", value: "15 439 €", icon: Euro, color: "var(--brand-navy)", bg: "oklch(0.96 0.02 255)", trend: "+15 439 €" },
-          { label: "Impayés", value: "2 661 €", icon: AlertCircle, color: "var(--color-danger)", bg: "var(--color-danger-bg)", trend: "3 dossiers" },
-          { label: "CA potentiel", value: "39 000 €", icon: TrendingUp, color: "var(--brand-gold)", bg: "oklch(0.97 0.04 85)", trend: "Objectif" },
+          { label: "CA encaissé", value: factureStats ? `${Math.round(factureStats.totalEncaisse).toLocaleString("fr-FR")} €` : "—", icon: CheckCircle2, color: "var(--color-success)", bg: "var(--color-success-bg)", trend: factureStats ? `Factures payées` : "" },
+          { label: "Facturation totale", value: factureStats ? `${Math.round(factureStats.totalFacture).toLocaleString("fr-FR")} €` : "—", icon: Euro, color: "var(--brand-navy)", bg: "oklch(0.96 0.02 255)", trend: factureStats ? `TTC toutes factures` : "" },
+          { label: "Impayés", value: factureStats ? `${Math.round(factureStats.totalEnAttente).toLocaleString("fr-FR")} €` : "—", icon: AlertCircle, color: "var(--color-danger)", bg: "var(--color-danger-bg)", trend: factureStats ? `${Math.round(factureStats.totalEnRetard).toLocaleString("fr-FR")} € en retard` : "" },
+          { label: "Reste à encaisser", value: factureStats ? `${Math.round(factureStats.totalFacture - factureStats.totalEncaisse).toLocaleString("fr-FR")} €` : "—", icon: TrendingUp, color: "var(--brand-gold)", bg: "oklch(0.97 0.04 85)", trend: "En attente" },
         ].map((k) => {
           const Icon = k.icon;
           return (
@@ -132,7 +141,9 @@ export default function Finances() {
         <div className="flex items-center gap-2 mb-4">
           <CreditCard className="w-4 h-4 text-muted-foreground" />
           <h3 className="font-semibold text-sm text-foreground">Répartition par type de financement</h3>
-          <span className="ml-auto text-xs text-muted-foreground">Données réelles — inscriptions</span>
+          <button onClick={handleExportCSV} disabled={!statsFinancement || statsFinancement.length === 0} className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40">
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </button>
         </div>
         {isLoading ? (
           <div className="h-32 flex items-center justify-center text-xs text-muted-foreground">Chargement…</div>

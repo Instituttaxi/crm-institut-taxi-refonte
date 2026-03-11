@@ -1,0 +1,15 @@
+{
+  "query": "\nSELECT COUNT(*) as total_inscriptions, \n       SUM(CASE WHEN financement IS NOT NULL THEN 1 ELSE 0 END) as avec_financement,\n       SUM(CASE WHEN financement IS NULL THEN 1 ELSE 0 END) as sans_financement\nFROM inscriptions_sessions;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nSELECT COUNT(*) as total_inscriptions, \n       SUM(CASE WHEN financement IS NOT NULL THEN 1 ELSE 0 END) as avec_financement,\n       SUM(CASE WHEN financement IS NULL THEN 1 ELSE 0 END) as sans_financement\nFROM inscriptions_sessions;\n",
+  "rows": [
+    {
+      "total_inscriptions": "6",
+      "avec_financement": "3",
+      "sans_financement": "3"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_inscriptions\tavec_financement\tsans_financement\n6\t3\t3\n",
+  "stderr": "",
+  "execution_time_ms": 358
+}
