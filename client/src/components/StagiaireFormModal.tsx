@@ -103,9 +103,12 @@ export default function StagiaireFormModal({
   });
 
   // ── State session (hors contexte) ──
-  const [selectedTypeSession, setSelectedTypeSession] = useState<"preparation" | "fco" | "mobilite" | "">("");
-  const [selectedSessionId, setSelectedSessionId] = useState<number | "">("");
-  const [selectedCreneau, setSelectedCreneau] = useState<"jour" | "soir" | "weekend" | "repassage" | "">("");
+   const [selectedTypeSession, setSelectedTypeSession] = useState<"preparation" | "fco" | "mobilite" | "">("")
+  const [selectedSessionId, setSelectedSessionId] = useState<number | "">("")
+  const [selectedCreneau, setSelectedCreneau] = useState<"jour" | "soir" | "weekend" | "repassage" | "">("")
+  const [selectedParcours, setSelectedParcours] = useState<"initiale" | "passerelle" | "repassage">("initiale")
+  const [selectedCategorie, setSelectedCategorie] = useState<"taxi" | "vtc">("taxi")
+  const [selectedZone, setSelectedZone] = useState("")
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -190,7 +193,12 @@ export default function StagiaireFormModal({
           sessionId: effectiveSessionId,
           stagiaireId: newStagiaireId,
           creneau: selectedCreneau || undefined,
-        });
+          ...(effectiveTypeSession !== "preparation" ? {
+            parcours: selectedParcours,
+            categorie: selectedCategorie,
+            zone: selectedCategorie === "taxi" && selectedZone ? selectedZone : undefined,
+          } : {}),
+        } as any);
         utils.sessions.getById.invalidate({ id: effectiveSessionId });
       }
 
@@ -205,6 +213,9 @@ export default function StagiaireFormModal({
       setSelectedTypeSession("");
       setSelectedSessionId("");
       setSelectedCreneau("");
+      setSelectedParcours("initiale");
+      setSelectedCategorie("taxi");
+      setSelectedZone("");
       setErrors({});
       onClose();
     } catch (err: any) {
@@ -312,6 +323,42 @@ export default function StagiaireFormModal({
                         ))}
                       </select>
                       {errors.session && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.session}</p>}
+                    </div>
+                  )}
+                  {/* Parcours / Catégorie / Zone — FCO et Mobilité uniquement */}
+                  {(selectedTypeSession === "fco" || selectedTypeSession === "mobilite") && (
+                    <div className="space-y-3 p-3 rounded-xl" style={{ backgroundColor: "var(--muted)", border: "1px solid var(--border)" }}>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Détails inscription</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-foreground mb-1">Parcours</label>
+                          <select value={selectedParcours} onChange={e => setSelectedParcours(e.target.value as any)}
+                            className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                            style={{ borderColor: "var(--border)" }}>
+                            <option value="initiale">Initiale</option>
+                            <option value="passerelle">Passerelle</option>
+                            <option value="repassage">Repassage</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-foreground mb-1">Catégorie</label>
+                          <select value={selectedCategorie} onChange={e => setSelectedCategorie(e.target.value as any)}
+                            className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                            style={{ borderColor: "var(--border)" }}>
+                            <option value="taxi">Taxi</option>
+                            <option value="vtc">VTC</option>
+                          </select>
+                        </div>
+                      </div>
+                      {selectedCategorie === "taxi" && (
+                        <div>
+                          <label className="block text-xs font-medium text-foreground mb-1">Zone / Département</label>
+                          <input type="text" value={selectedZone} onChange={e => setSelectedZone(e.target.value)}
+                            placeholder="Ex: 75, 93, 94..."
+                            className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                            style={{ borderColor: "var(--border)" }} />
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

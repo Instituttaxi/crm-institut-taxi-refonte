@@ -509,7 +509,12 @@ function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
     nom: "", prenom: "", phone: "", email: "",
     formation: "VTC", formule: "Jour" as typeof FORMULES[number],
     financement: "CPF", sessionId: "",
+    parcours: "initiale" as "initiale" | "passerelle" | "repassage",
+    categorie: "taxi" as "taxi" | "vtc",
+    zone: "",
   });
+  const selectedSession = sessions.find(s => String(s.id) === form.sessionId);
+  const sessionType = selectedSession?.typeSession ?? null;
   const [emailSuggestions, setEmailSuggestions] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -553,7 +558,12 @@ function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
           stagiaireId: id,
           sessionId: Number(form.sessionId),
           creneau: form.formule.toLowerCase().replace("-", "") as any,
-        });
+          ...(sessionType !== "preparation" ? {
+            parcours: form.parcours,
+            categorie: form.categorie,
+            zone: form.categorie === "taxi" && form.zone ? form.zone : undefined,
+          } : {}),
+        } as any);
         toast.success("Stagiaire inscrit à la session !");
       } else {
         toast.success("Stagiaire créé !");
@@ -688,10 +698,48 @@ function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
             >
               <option value="">— Aucune session —</option>
               {sessions.filter(s => s.statut !== "Terminée" && s.statut !== "Annulée").map(s => (
-                <option key={s.id} value={s.id}>{s.titre}</option>
+                <option key={s.id} value={s.id}>
+                  {s.titre}{s.typeSession === "fco" ? " (FCO)" : s.typeSession === "mobilite" ? " (Mobilité)" : ""}
+                </option>
               ))}
             </select>
           </div>
+          {/* Parcours / Catégorie / Zone — uniquement si session FCO ou Mobilité */}
+          {form.sessionId && sessionType && sessionType !== "preparation" && (
+            <div className="space-y-3 p-3 rounded-xl" style={{ backgroundColor: "var(--muted)", border: "1px solid var(--border)" }}>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Détails inscription</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Parcours</label>
+                  <select value={form.parcours} onChange={e => set("parcours", e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}>
+                    <option value="initiale">Initiale</option>
+                    <option value="passerelle">Passerelle</option>
+                    <option value="repassage">Repassage</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Catégorie</label>
+                  <select value={form.categorie} onChange={e => set("categorie", e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }}>
+                    <option value="taxi">Taxi</option>
+                    <option value="vtc">VTC</option>
+                  </select>
+                </div>
+              </div>
+              {form.categorie === "taxi" && (
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Zone / Département</label>
+                  <input type="text" value={form.zone} onChange={e => set("zone", e.target.value)}
+                    placeholder="Ex: 75, 93, 94..."
+                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                    style={{ borderColor: "var(--border)" }} />
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}

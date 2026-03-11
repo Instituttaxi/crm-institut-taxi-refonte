@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import {
   Calendar, Plus, Search, Users, MapPin, Clock,
-  CheckCircle2, AlertCircle, PlayCircle, XCircle, PauseCircle,
+  CheckCircle2, AlertCircle, PlayCircle, XCircle, PauseCircle, GraduationCap,
 } from "lucide-react";
 import SessionFormModal from "@/components/SessionFormModal";
 
@@ -52,6 +52,9 @@ export default function Sessions() {
   const enCours = sessions?.filter(s => s.statut === "En cours").length ?? 0;
   const terminees = sessions?.filter(s => s.statut === "Terminée").length ?? 0;
   const totalInscrits = sessions?.reduce((sum, s) => sum + (s.nbInscrits ?? 0), 0) ?? 0;
+  const nbPreparation = sessions?.filter(s => s.typeSession === "preparation").length ?? 0;
+  const nbFco = sessions?.filter(s => s.typeSession === "fco").length ?? 0;
+  const nbMobilite = sessions?.filter(s => s.typeSession === "mobilite").length ?? 0;
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 max-w-screen-xl mx-auto">
@@ -73,7 +76,7 @@ export default function Sessions() {
         </button>
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI Cards — statuts */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "Total sessions", value: total, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
@@ -89,6 +92,26 @@ export default function Sessions() {
             </div>
             <div>
               <div className="text-base sm:text-xl font-bold text-foreground">{kpi.value}</div>
+              <div className="text-xs text-muted-foreground">{kpi.label}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* KPI Cards — types */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {[
+          { label: "Préparation examen", value: nbPreparation, color: "oklch(0.40 0.15 240)", bg: "oklch(0.94 0.05 240)" },
+          { label: "FCO", value: nbFco, color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
+          { label: "Mobilité", value: nbMobilite, color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+        ].map(kpi => (
+          <div key={kpi.label} className="rounded-2xl p-3 flex items-center gap-3"
+            style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}>
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: kpi.bg }}>
+              <GraduationCap className="w-4 h-4" style={{ color: kpi.color }} />
+            </div>
+            <div>
+              <div className="text-base font-bold text-foreground">{kpi.value}</div>
               <div className="text-xs text-muted-foreground">{kpi.label}</div>
             </div>
           </div>
