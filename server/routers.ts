@@ -960,8 +960,20 @@ export const appRouter = router({
       }),
 
     inscrire: protectedProcedure
-      .input(z.object({ sessionId: z.number(), stagiaireId: z.number(), creneau: z.enum(["jour", "soir", "weekend", "repassage"]).optional() }))
-      .mutation(async ({ input }) => inscrireStagiaire({ ...input, creneau: input.creneau ?? "jour", present: false, statutPresence: "Inscrit" })),
+      .input(z.object({
+        sessionId: z.number(),
+        stagiaireId: z.number(),
+        creneau: z.enum(["jour", "soir", "weekend", "repassage"]).optional(),
+        parcours: z.enum(["initiale", "passerelle", "repassage"]).optional(),
+        categorie: z.enum(["taxi", "vtc"]).optional(),
+        zone: z.string().max(8).optional(),
+      }))
+      .mutation(async ({ input }) => inscrireStagiaire({
+        ...input,
+        creneau: input.creneau ?? "jour",
+        present: false,
+        statutPresence: "Inscrit",
+      })),
 
     marquerPresence: protectedProcedure
       .input(z.object({ inscriptionId: z.number(), present: z.boolean(), statutPresence: z.string() }))

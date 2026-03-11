@@ -218,6 +218,13 @@
       "when": 1773248567921,
       "tag": "0030_next_golden_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1773261665620,
+      "tag": "0031_sour_gravity",
+      "breakpoints": true
     }
   ]
 }

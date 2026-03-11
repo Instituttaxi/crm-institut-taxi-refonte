@@ -73,6 +73,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [creneauTouched, setCreneauTouched] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("all");
   const [selectedCreneau, setSelectedCreneau] = useState<string>("");
+  const [selectedParcours, setSelectedParcours] = useState<"initiale" | "passerelle" | "repassage">("initiale");
+  const [selectedCategorie, setSelectedCategorie] = useState<"taxi" | "vtc">("taxi");
+  const [selectedZone, setSelectedZone] = useState<string>("");
   // Desktop table state
   const [tableSearch, setTableSearch] = useState("");
   const [filterFormation, setFilterFormation] = useState("Tous");
@@ -557,6 +560,36 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           <option value="repassage">Repassage</option>
                         </select>
                       )}
+                      {/* Parcours (initiale / passerelle / repassage) */}
+                      <select
+                        value={selectedParcours}
+                        onChange={e => setSelectedParcours(e.target.value as "initiale" | "passerelle" | "repassage")}
+                        className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
+                        style={{ borderColor: "var(--border)" }}>
+                        <option value="initiale">Initiale</option>
+                        <option value="passerelle">Passerelle</option>
+                        <option value="repassage">Repassage</option>
+                      </select>
+                      {/* Catégorie taxi / VTC */}
+                      <select
+                        value={selectedCategorie}
+                        onChange={e => { setSelectedCategorie(e.target.value as "taxi" | "vtc"); if (e.target.value === "vtc") setSelectedZone(""); }}
+                        className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
+                        style={{ borderColor: "var(--border)" }}>
+                        <option value="taxi">Taxi</option>
+                        <option value="vtc">VTC</option>
+                      </select>
+                      {/* Zone / département (taxi uniquement) */}
+                      {selectedCategorie === "taxi" && (
+                        <input
+                          type="text"
+                          value={selectedZone}
+                          onChange={e => setSelectedZone(e.target.value)}
+                          placeholder="Zone / Département (ex: 75, 93)"
+                          maxLength={8}
+                          className="w-full px-3 py-2 rounded-lg text-sm border outline-none bg-background text-foreground"
+                          style={{ borderColor: "var(--border)" }} />
+                      )}
                     </div>
                     {dropdownOpen && (
                     <div className="max-h-60 overflow-y-auto z-10 rounded-md shadow-md">
@@ -588,6 +621,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                               ...(session.typeSession === "initiale" && selectedCreneau
                                 ? { creneau: selectedCreneau as "jour" | "soir" | "weekend" | "repassage" }
                                 : {}),
+                              parcours: selectedParcours,
+                              categorie: selectedCategorie,
+                              ...(selectedCategorie === "taxi" && selectedZone ? { zone: selectedZone } : {}),
                             });
                           }}
                           disabled={inscrireMutation.isPending || dejaInscrit}

@@ -153,6 +153,10 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
   // Créneau (pour sessions initiales)
   creneau: mysqlEnum("creneau", ["jour", "soir", "weekend", "repassage"]).default("jour").notNull(),
+  // Logique métier : entité pivot
+  parcours: mysqlEnum("parcours", ["initiale", "passerelle", "repassage"]).default("initiale"),
+  categorie: mysqlEnum("categorie", ["taxi", "vtc"]).default("taxi"),
+  zone: varchar("zone", { length: 8 }), // département ex: "75", "93" (taxi uniquement)
   // Présence
   present: boolean("present").default(false).notNull(),
   statutPresence: varchar("statutPresence", { length: 64 }).default("Inscrit").notNull(),
