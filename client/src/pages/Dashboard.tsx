@@ -1,6 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { FORMATIONS_ALL } from "@shared/formations";
+import { getFinancementsByTypeSession } from "@/shared/financement";
 import { useState, useMemo } from "react";
 import {
   Users, TrendingUp, Award, AlertTriangle,
@@ -499,7 +500,7 @@ export default function Dashboard() {
 const EMAIL_DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "live.fr", "yahoo.fr"];
 const FORMATIONS_RAPIDE = FORMATIONS_ALL;
 const FORMULES = ["Jour", "Soir", "Week-end", "Repassage"] as const;
-const FINANCEMENTS_RAPIDE = ["CPF", "Autofinancement", "Pôle Emploi", "OPCO"];
+// FINANCEMENTS_RAPIDE remplacé par getFinancementsByTypeSession
 
 function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
   const utils = trpc.useUtils();
@@ -684,7 +685,7 @@ function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
               className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
               style={{ borderColor: "var(--border)" }}
             >
-              {FINANCEMENTS_RAPIDE.map(f => <option key={f} value={f}>{f}</option>)}
+              {getFinancementsByTypeSession(sessionType ?? undefined).map(f => <option key={f} value={f}>{f}</option>)}
             </select>
           </div>
 

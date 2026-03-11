@@ -1,0 +1,1 @@
+ALTER TABLE `inscriptions_sessions` ADD `financement` varchar(64);

@@ -2,6 +2,20 @@
  * Calcule le statut de paiement d'un stagiaire à partir de son montant total et du montant payé.
  * Source de vérité unique — ne pas dupliquer cette logique dans les composants.
  */
+
+// ─── Listes de financement normalisées ──────────────────────────────────────
+export const FINANCEMENTS_PREPARATION = [
+  "CPF", "ALMA", "CB", "Virement", "Chèque", "Espèce", "Financement entreprise", "Pôle emploi",
+] as const;
+
+export const FINANCEMENTS_FCO_MOBILITE = [
+  "CB", "Virement", "Chèque", "Espèce", "Financement entreprise",
+] as const;
+
+export function getFinancementsByTypeSession(typeSession?: string | null): readonly string[] {
+  if (typeSession === "fco" || typeSession === "mobilite") return FINANCEMENTS_FCO_MOBILITE;
+  return FINANCEMENTS_PREPARATION;
+}
 export type StatutPaiement = "Non payé" | "En cours" | "Payé";
 
 export function calcStatutPaiement(totalFormation: number, totalPaye: number): StatutPaiement {

@@ -232,6 +232,13 @@
       "when": 1773262341466,
       "tag": "0032_equal_tinkerer",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "5",
+      "when": 1773268692694,
+      "tag": "0033_tan_maestro",
+      "breakpoints": true
     }
   ]
 }

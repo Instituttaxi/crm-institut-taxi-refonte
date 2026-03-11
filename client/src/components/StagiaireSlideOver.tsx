@@ -11,11 +11,11 @@ import { useLocation, Link } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
-import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
+import { calcStatutPaiement, STATUT_PAIEMENT_CFG, getFinancementsByTypeSession } from "@/shared/financement";
 import { FORMATIONS_ALL } from "@shared/formations";
 
 const FORMULES_LIST = ["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"];
-const FINANCEMENTS_LIST = ["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"];
+// FINANCEMENTS_LIST remplacé par getFinancementsByTypeSession
 
 export interface Stagiaire {
   id: number;
@@ -1255,7 +1255,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">Financement</label>
                     <select value={editFinancement} onChange={e => setEditFinancement(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-                      {FINANCEMENTS_LIST.map(f => <option key={f} value={f}>{f}</option>)}
+                      {getFinancementsByTypeSession(stagiaire?.typeFormationFCO ? "fco" : "preparation").map(f => <option key={f} value={f}>{f}</option>)}
                     </select>
                   </div>
                 </div>
