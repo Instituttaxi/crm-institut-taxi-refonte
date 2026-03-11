@@ -29,6 +29,7 @@ const FILTRES_STATUT = ["Tous", "Planifiée", "En cours", "Terminée", "Annulée
 export default function Sessions() {
   const [search, setSearch] = useState("");
   const [filtreStatut, setFiltreStatut] = useState("Tous");
+  const [filtreType, setFiltreType] = useState("Tous");
   const [showCreate, setShowCreate] = useState(false);
   const [, navigate] = useLocation();
 
@@ -42,7 +43,8 @@ export default function Sessions() {
       (s.lieu ?? "").toLowerCase().includes(search.toLowerCase()) ||
       (s.formateur ?? "").toLowerCase().includes(search.toLowerCase());
     const matchStatut = filtreStatut === "Tous" || s.statut === filtreStatut;
-    return matchSearch && matchStatut;
+    const matchType = filtreType === "Tous" || s.typeSession === filtreType;
+    return matchSearch && matchStatut && matchType;
   });
 
   const total = sessions?.length ?? 0;
@@ -104,6 +106,28 @@ export default function Sessions() {
             className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
             style={{ borderColor: "var(--border)" }}
           />
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {(["Tous", "preparation", "fco", "mobilite"] as const).map(f => {
+            const labels: Record<string, string> = { Tous: "Tous types", preparation: "Préparation", fco: "FCO", mobilite: "Mobilité" };
+            const typeColors: Record<string, { bg: string; color: string }> = {
+              preparation: { bg: "oklch(0.94 0.05 240)", color: "oklch(0.40 0.15 240)" },
+              fco: { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
+              mobilite: { bg: "oklch(0.94 0.05 70)", color: "oklch(0.45 0.12 70)" },
+            };
+            const isActiveType = filtreType === f;
+            return (
+              <button key={f} onClick={() => setFiltreType(f)}
+                className="px-3 py-2 rounded-xl text-xs font-semibold transition-all border"
+                style={{
+                  backgroundColor: isActiveType ? (typeColors[f]?.bg ?? "var(--brand-navy)") : "transparent",
+                  color: isActiveType ? (typeColors[f]?.color ?? "var(--brand-navy)") : "var(--muted-foreground)",
+                  borderColor: isActiveType ? (typeColors[f]?.color ?? "var(--brand-navy)") : "var(--border)",
+                }}>
+                {labels[f]}
+              </button>
+            );
+          })}
         </div>
         <div className="flex gap-2 flex-wrap">
           {FILTRES_STATUT.map(f => {

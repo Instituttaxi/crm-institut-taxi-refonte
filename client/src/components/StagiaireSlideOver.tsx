@@ -441,8 +441,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
       <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
          {(["infos", "cma", "financement", "sessions", "documents", "rdv"] as const).filter(tab => {
             if (tab !== "cma") return true;
-            const f = (stagiaire?.formation ?? "").toLowerCase();
-            return !f.includes("fco") && !f.includes("mobilit");
+            // CMA uniquement pour les stagiaires sans typeFormationFCO (= sessions préparation)
+            return !(stagiaire as any)?.typeFormationFCO;
           }).map((tab) => (
           <button
             key={tab}
@@ -515,7 +515,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         )}
 
         {/* ── CMA ── */}
-        {activeTab === "cma" && !((stagiaire?.formation ?? "").toLowerCase().includes("fco") || (stagiaire?.formation ?? "").toLowerCase().includes("mobilit")) && (
+        {activeTab === "cma" && !(stagiaire as any)?.typeFormationFCO && (
           <>
             <div className="bg-muted/40 rounded-xl p-4">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Statut CMA</h4>
@@ -962,6 +962,26 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                       ) : inscription.creneau ? (
                         <div className="mt-2 text-xs text-muted-foreground">Créneau : <span className="font-medium text-foreground">{inscription.creneau}</span></div>
                       ) : null}
+                      {/* Parcours / Catégorie / Zone pour sessions FCO/Mobilité */}
+                      {session.typeSession !== "preparation" && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {(inscription as any).parcours && (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 240)", color: "oklch(0.40 0.15 240)" }}>
+                              {(inscription as any).parcours === "initiale" ? "Initiale" : (inscription as any).parcours === "passerelle" ? "Passerelle" : "Repassage"}
+                            </span>
+                          )}
+                          {(inscription as any).categorie && (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: (inscription as any).categorie === "taxi" ? "oklch(0.94 0.05 70)" : "oklch(0.94 0.05 290)", color: (inscription as any).categorie === "taxi" ? "oklch(0.45 0.12 70)" : "oklch(0.35 0.15 290)" }}>
+                              {(inscription as any).categorie === "taxi" ? "Taxi" : "VTC"}
+                            </span>
+                          )}
+                          {(inscription as any).zone && (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0 0)", color: "oklch(0.40 0 0)" }}>
+                              Zone {(inscription as any).zone}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
