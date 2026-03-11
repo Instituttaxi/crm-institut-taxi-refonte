@@ -1,8 +1,9 @@
-import { TrendingUp, Euro, AlertCircle, CheckCircle2, Clock, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { TrendingUp, Euro, AlertCircle, CheckCircle2, CreditCard } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  PieChart, Pie, Cell,
 } from "recharts";
+import { trpc } from "@/lib/trpc";
 
 const caData = [
   { mois: "Sep", encaisse: 0, facture: 0 },
@@ -21,7 +22,27 @@ const repartitionData = [
   { name: "Autres", value: 2894, color: "oklch(0.65 0.17 70)" },
 ];
 
+const FINANCEMENT_COLORS: Record<string, string> = {
+  "CPF": "oklch(0.27 0.08 255)",
+  "ALMA": "oklch(0.55 0.15 145)",
+  "CB": "oklch(0.78 0.16 85)",
+  "Virement": "oklch(0.55 0.15 240)",
+  "Chèque": "oklch(0.65 0.17 70)",
+  "Espèce": "oklch(0.65 0.17 30)",
+  "Financement entreprise": "oklch(0.55 0.15 310)",
+  "Pôle emploi": "oklch(0.65 0.17 190)",
+  "Non renseigné": "oklch(0.80 0 0)",
+};
+
+function getColor(type: string, index: number) {
+  return FINANCEMENT_COLORS[type] ?? `oklch(0.65 0.15 ${(index * 47) % 360})`;
+}
+
 export default function Finances() {
+  const { data: statsFinancement, isLoading } = trpc.finances.statsFinancement.useQuery();
+
+  const totalFinancement = statsFinancement?.reduce((s, r) => s + r.montant, 0) ?? 0;
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center gap-3">
@@ -104,6 +125,59 @@ export default function Finances() {
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Rapport par type de financement */}
+      <div className="bg-card rounded-xl border border-border p-5" style={{ boxShadow: "0 1px 3px oklch(0 0 0 / 0.06)" }}>
+        <div className="flex items-center gap-2 mb-4">
+          <CreditCard className="w-4 h-4 text-muted-foreground" />
+          <h3 className="font-semibold text-sm text-foreground">Répartition par type de financement</h3>
+          <span className="ml-auto text-xs text-muted-foreground">Données réelles — inscriptions</span>
+        </div>
+        {isLoading ? (
+          <div className="h-32 flex items-center justify-center text-xs text-muted-foreground">Chargement…</div>
+        ) : !statsFinancement || statsFinancement.length === 0 ? (
+          <div className="h-32 flex items-center justify-center text-xs text-muted-foreground">Aucune inscription avec financement renseigné</div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Graphique */}
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie data={statsFinancement} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="count">
+                  {statsFinancement.map((entry, index) => (
+                    <Cell key={index} fill={getColor(entry.type, index)} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{ backgroundColor: "white", border: "1px solid oklch(0.93 0 0)", borderRadius: "8px", fontSize: "12px" }}
+                  formatter={(v: number, name: string) => [`${v} inscription${v > 1 ? "s" : ""}`, name]}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            {/* Tableau */}
+            <div className="space-y-2">
+              {statsFinancement.map((row, index) => {
+                const pct = totalFinancement > 0 ? Math.round((row.montant / totalFinancement) * 100) : 0;
+                const color = getColor(row.type, index);
+                return (
+                  <div key={row.type} className="flex items-center gap-3">
+                    <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between text-xs mb-0.5">
+                        <span className="font-medium text-foreground truncate">{row.type}</span>
+                        <span className="text-muted-foreground ml-2 flex-shrink-0">{row.count} inscr. · {row.montant.toLocaleString("fr-FR")} €</span>
+                      </div>
+                      <div className="w-full bg-muted rounded-full h-1.5">
+                        <div className="h-1.5 rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
+                      </div>
+                    </div>
+                    <span className="text-xs font-semibold text-muted-foreground w-8 text-right flex-shrink-0">{pct}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1252,12 +1252,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                       {FORMULES_LIST.map(f => <option key={f} value={f}>{f}</option>)}
                     </select>
                   </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Financement</label>
-                    <select value={editFinancement} onChange={e => setEditFinancement(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-                      {getFinancementsByTypeSession(stagiaire?.typeFormationFCO ? "fco" : "preparation").map(f => <option key={f} value={f}>{f}</option>)}
-                    </select>
-                  </div>
+                  {/* Financement géré au niveau de l'inscription — non modifiable ici */}
                 </div>
               </div>
 

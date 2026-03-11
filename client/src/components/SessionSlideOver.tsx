@@ -848,6 +848,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Parcours</th>}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Catégorie</th>}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Zone</th>}
+                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Financement</th>}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Attestation FCO</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
@@ -1032,6 +1033,16 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     {!isInitiale && (
                                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
                                         {inscription.zone ?? "—"}
+                                      </td>
+                                    )}
+                                    {/* Financement (non-initiale) */}
+                                    {!isInitiale && (
+                                      <td className="px-3 py-2 whitespace-nowrap">
+                                        {(inscription as any).financement ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
+                                            {(inscription as any).financement}
+                                          </span>
+                                        ) : <span className="text-xs text-muted-foreground">—</span>}
                                       </td>
                                     )}
                                     {/* Carte pro (non-initiale) */}

@@ -2383,6 +2383,34 @@ export const appRouter = router({
   }),
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // FINANCES — Statistiques et rapports financiers
+  // ═══════════════════════════════════════════════════════════════════════════
+  finances: router({
+    statsFinancement: protectedProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const { inscriptionsSessions, stagiaires } = await import("../drizzle/schema");
+      const { eq } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return [];
+      const inscriptions = await db.select({
+        financement: inscriptionsSessions.financement,
+        montantPaye: stagiaires.montantPaye,
+      }).from(inscriptionsSessions)
+        .leftJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id));
+      const map: Record<string, { count: number; montant: number }> = {};
+      for (const row of inscriptions) {
+        const key = row.financement ?? "Non renseigné";
+        if (!map[key]) map[key] = { count: 0, montant: 0 };
+        map[key].count++;
+        map[key].montant += Number(row.montantPaye ?? 0);
+      }
+      return Object.entries(map)
+        .map(([type, data]) => ({ type, ...data }))
+        .sort((a, b) => b.montant - a.montant);
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // DOCUMENTS QUALIOPI — Génération individuelle et en masse
   // ═══════════════════════════════════════════════════════════════════════════
   qualiopiDocs: router({
