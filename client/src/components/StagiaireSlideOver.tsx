@@ -412,6 +412,15 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     },
     onError: () => toast.error("Erreur lors de l'inscription"),
   });
+  const desinscrireMutation = trpc.sessions.desinscrire.useMutation({
+    onSuccess: () => {
+      toast.success("Stagiaire désinscrit de la session.");
+      refetchSessions();
+      utils.stagiaires.list.invalidate();
+      invalidateParentSession();
+    },
+    onError: () => toast.error("Erreur lors de la désinscription"),
+  });
 
    if (!stagiaire) return null;
   const montantTotal = prixFormation;
@@ -995,6 +1004,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                         <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>CMA</th>
                         <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Statut</th>
                         <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Date</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1011,7 +1021,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                           <tr key={inscription.id} style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
                             <td className="px-3 py-2 whitespace-nowrap font-medium text-foreground">{session.typeFormation ?? "—"}</td>
                             <td className="px-3 py-2 whitespace-nowrap">
-                              <span className="text-foreground font-semibold cursor-pointer hover:underline" onClick={() => navigate("/sessions")}>{session.titre}</span>
+                              <span className="text-foreground font-semibold cursor-pointer hover:underline" onClick={() => navigate(`/sessions/${session.id}`)}>{session.titre}</span>
                             </td>
                             <td className="px-3 py-2 whitespace-nowrap">
                               {(inscription as any).zone ? (
@@ -1041,6 +1051,20 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                             </td>
                             <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                               {(inscription as any).createdAt ? new Date((inscription as any).createdAt).toLocaleDateString("fr-FR") : "—"}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <button
+                                onClick={() => {
+                                  if (window.confirm(`Désinscrire ce stagiaire de "${session.titre}" ?`)) {
+                                    desinscrireMutation.mutate({ inscriptionId: inscription.id });
+                                  }
+                                }}
+                                disabled={desinscrireMutation.isPending}
+                                className="w-6 h-6 rounded flex items-center justify-center hover:bg-red-50 transition-colors disabled:opacity-50"
+                                title="Désinscrire"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                              </button>
                             </td>
                           </tr>
                         );
