@@ -863,10 +863,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           <table className="w-full text-sm">
                             <thead style={{ backgroundColor: "var(--muted)" }}>
                               <tr>
-                                <Th col="nom" label="Nom" />
+                                <Th col="nom" label="Stagiaire" />
                                 {isInitiale && <Th col="formation" label="Formation" />}
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dept Taxi</th>}
                                 {isInitiale && <Th col="creneau" label="Formule" />}
+                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Financement</th>}
                                 {isInitiale && <Th col="cma" label="CMA" />}
+                                <Th col="paye" label="Total" />
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
                                 {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Parcours</th>}
@@ -920,10 +923,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 return (
                                   <tr key={inscription.id}
                                     style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
-                                    {/* Nom */}
+                                    {/* Nom (sans initiales) */}
                                     <td className="px-3 py-2">
-                                      <div
-                                        className="flex items-center gap-2 cursor-pointer group"
+                                      <span
+                                        className="font-semibold text-foreground whitespace-nowrap cursor-pointer hover:underline hover:opacity-80 transition-opacity"
                                         onClick={() => setSelectedStagiaire({
                                           id: stagiaire.id,
                                           initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
@@ -942,17 +945,23 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           montantPaye: Number((stagiaire as any).montantPaye ?? 0),
                                           notes: stagiaire.notes ?? undefined,
                                         })}>
-                                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
-                                          style={{ backgroundColor: "var(--brand-navy)" }}>
-                                          {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
-                                        </div>
-                                        <span className="font-semibold text-foreground whitespace-nowrap group-hover:underline group-hover:opacity-80 transition-opacity">{stagiaire.prenom} {stagiaire.nom}</span>
-                                      </div>
+                                        {stagiaire.prenom} {stagiaire.nom}
+                                      </span>
                                     </td>
                                     {/* Formation (initiale only) */}
                                     {isInitiale && (
                                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
                                         {stagiaire.formation ?? "—"}
+                                      </td>
+                                    )}
+                                    {/* Dept Taxi (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap">
+                                        {inscription.zone ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                                            {inscription.zone}
+                                          </span>
+                                        ) : <span className="text-muted-foreground">—</span>}
                                       </td>
                                     )}
                                     {/* Créneau inline select (initiale only) */}
@@ -1012,21 +1021,28 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         </td>
                                       );
                                     })()}
-                                    {/* Payé + statut paiement */}
+                                    {/* Financement (initiale only) */}
+                                    {isInitiale && (
+                                      <td className="px-3 py-2 whitespace-nowrap">
+                                        {(inscription as any).financement ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
+                                            {(inscription as any).financement}
+                                          </span>
+                                        ) : <span className="text-xs text-muted-foreground">—</span>}
+                                      </td>
+                                    )}
+                                    {/* Total */}
+                                    <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap text-foreground">
+                                      {montantTotal > 0 ? `${montantTotal.toFixed(0)} €` : "—"}
+                                    </td>
+                                    {/* Payé */}
                                     <td className="px-3 py-2 whitespace-nowrap">
                                       <div className="flex flex-col gap-0.5">
-                                        <span className="text-xs font-semibold text-foreground">
-                                          {montantPaye.toFixed(0)} €{montantTotal > 0 ? ` / ${montantTotal.toFixed(0)} €` : ""}
-                                        </span>
-                                        {montantTotal > 0 && (
-                                          <div className="h-1 w-16 rounded-full bg-muted overflow-hidden">
-                                            <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.round((montantPaye / montantTotal) * 100))}%`, backgroundColor: montantPaye >= montantTotal ? "var(--color-success)" : "var(--brand-gold)" }} />
-                                          </div>
-                                        )}
+                                        <span className="text-xs font-semibold text-foreground">{montantPaye.toFixed(0)} €</span>
                                         <span className="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold" style={{ backgroundColor: paiCfg.bg, color: paiCfg.color }}>{statutPaiement}</span>
                                       </div>
                                     </td>
-                                    {/* Reste (initiale only) */}
+                                    {/* Reste */}
                                     {isInitiale && (
                                       <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap"
                                         style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>

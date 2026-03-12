@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import SessionSlideOver, { DocumentsSection, FlyerSection } from "@/components/SessionSlideOver";
+import SessionSlideOver from "@/components/SessionSlideOver";
 import { PlanningTheoriqueTab, PlanningPratiqueTab } from "@/pages/Plannings";
-import { ArrowLeft, Users, BookOpen, Car, FileText } from "lucide-react";
+import { ArrowLeft, Users, BookOpen, Car } from "lucide-react";
 
-type Tab = "stagiaires" | "theorique" | "pratique" | "documents";
+type Tab = "stagiaires" | "theorique" | "pratique";
 
 const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
-  { key: "stagiaires", label: "Stagiaires", icon: Users },
+  { key: "stagiaires", label: "Inscriptions", icon: Users },
   { key: "theorique", label: "Théorie", icon: BookOpen },
   { key: "pratique", label: "Conduite", icon: Car },
-  { key: "documents", label: "Documents", icon: FileText },
 ];
 
 export default function SessionPage() {
@@ -100,16 +99,7 @@ export default function SessionPage() {
           </div>
         )}
 
-        {activeTab === "documents" && (
-          <div className="p-4 max-w-3xl space-y-4">
-            <FlyerSection
-              sessionId={sessionId}
-              flyerUrl={session?.flyerUrl}
-              onUpdate={() => utils.sessions.getById.invalidate({ id: sessionId! })}
-            />
-            <DocumentsSection sessionId={sessionId} />
-          </div>
-        )}
+
       </div>
     </div>
   );

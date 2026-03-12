@@ -1,7 +1,7 @@
 import {
   Phone, Mail, MapPin, CreditCard, Wallet, FileCheck, Clock,
-  Plus, Edit2, Check, X, ChevronDown, ChevronRight, AlertCircle, History,
-  CalendarDays, MapPinIcon, User, CheckCircle2, XCircle, Loader2, Receipt,
+  Plus, Edit2, Check, X, ChevronDown, AlertCircle, History,
+  CalendarDays, User, CheckCircle2, XCircle, Loader2, Receipt,
   FileText, Download, Trash2, Eye, ScanEye, Printer
 } from "lucide-react";
 import PdfPreviewModal from "./PdfPreviewModal";
@@ -979,102 +979,75 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 <p className="text-xs text-muted-foreground mt-1">Ce stagiaire n'est inscrit à aucune session.</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {sessionsDuStagiaire.map(({ inscription, session }) => {
-                  const statutColor = inscription.present
-                    ? "oklch(0.40 0.15 145)"
-                    : inscription.statutPresence === "Absent"
-                    ? "oklch(0.45 0.20 25)"
-                    : "oklch(0.40 0.15 240)";
-                  const statutBg = inscription.present
-                    ? "oklch(0.96 0.04 145)"
-                    : inscription.statutPresence === "Absent"
-                    ? "oklch(0.97 0.04 25)"
-                    : "oklch(0.96 0.04 240)";
-                  return (
-                    <div key={inscription.id} className="bg-muted/40 rounded-xl p-4 cursor-pointer hover:bg-muted/60 transition-colors" onClick={() => navigate("/sessions")}>
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-foreground truncate">{session.titre}</p>
-                          <p className="text-xs text-muted-foreground">{session.typeFormation}</p>
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                          <span
-                            className="px-2 py-0.5 rounded-full text-xs font-semibold"
-                            style={{ backgroundColor: statutBg, color: statutColor }}
-                          >
-                            {inscription.statutPresence || "Inscrit"}
-                          </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground opacity-60" />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <CalendarDays className="w-3 h-3" />
-                          {new Date(session.dateDebut).toLocaleDateString("fr-FR")} → {new Date(session.dateFin).toLocaleDateString("fr-FR")}
-                        </span>
-                        {session.lieu && (
-                          <span className="flex items-center gap-1">
-                            <MapPinIcon className="w-3 h-3" />
-                            {session.lieu}
-                          </span>
-                        )}
-                        {session.formateur && (
-                          <span className="flex items-center gap-1">
-                            <User className="w-3 h-3" />
-                            {session.formateur}
-                          </span>
-                        )}
-                      </div>
-                      {/* Créneau — modifiable uniquement si session initiale */}
-                      {session.typeSession === "preparation" ? (
-                        <div className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                          <span className="text-xs text-muted-foreground">Créneau :</span>
-                          <div className="relative flex items-center gap-1">
-                            <select
-                              value={inscription.creneau ?? "jour"}
-                              disabled={updateCreneauMutation.isPending}
-                              onChange={e => updateCreneauMutation.mutate({ inscriptionId: inscription.id, creneau: e.target.value as "jour" | "soir" | "weekend" | "repassage" })}
-                              className="text-xs font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-                              style={{
-                                backgroundColor: inscription.creneau === "soir" ? "oklch(0.96 0.04 145)" : inscription.creneau === "weekend" ? "oklch(0.96 0.04 300)" : inscription.creneau === "repassage" ? "oklch(0.97 0.04 70)" : "oklch(0.96 0.04 240)",
-                                color: inscription.creneau === "soir" ? "oklch(0.40 0.15 145)" : inscription.creneau === "weekend" ? "oklch(0.40 0.15 300)" : inscription.creneau === "repassage" ? "oklch(0.45 0.12 70)" : "oklch(0.40 0.15 240)",
-                              }}
-                            >
-                              <option value="jour">Jour</option>
-                              <option value="soir">Soir</option>
-                              <option value="weekend">Week-end</option>
-                              <option value="repassage">Repassage</option>
-                            </select>
-                            {updateCreneauMutation.isPending && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
-                          </div>
-                        </div>
-                      ) : inscription.creneau ? (
-                        <div className="mt-2 text-xs text-muted-foreground">Créneau : <span className="font-medium text-foreground">{inscription.creneau}</span></div>
-                      ) : null}
-                      {/* Parcours / Catégorie / Zone pour sessions FCO/Mobilité */}
-                      {session.typeSession !== "preparation" && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {(inscription as any).parcours && (
-                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 240)", color: "oklch(0.40 0.15 240)" }}>
-                              {(inscription as any).parcours === "initiale" ? "Initiale" : (inscription as any).parcours === "passerelle" ? "Passerelle" : "Repassage"}
-                            </span>
-                          )}
-                          {(inscription as any).categorie && (
-                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: (inscription as any).categorie === "taxi" ? "oklch(0.94 0.05 70)" : "oklch(0.94 0.05 290)", color: (inscription as any).categorie === "taxi" ? "oklch(0.45 0.12 70)" : "oklch(0.35 0.15 290)" }}>
-                              {(inscription as any).categorie === "taxi" ? "Taxi" : "VTC"}
-                            </span>
-                          )}
-                          {(inscription as any).zone && (
-                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0 0)", color: "oklch(0.40 0 0)" }}>
-                              Zone {(inscription as any).zone}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead style={{ backgroundColor: "var(--muted)" }}>
+                      <tr>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Formation</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Session</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Dept</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Formule</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Financement</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Total</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Payé</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Reste</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>CMA</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Statut</th>
+                        <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sessionsDuStagiaire.map(({ inscription, session }, idx) => {
+                        const montantTotal = Number(stagiaire.montantTotal ?? 0);
+                        const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+                        const reste = Math.max(0, montantTotal - montantPaye);
+                        const statutColor = inscription.present ? "oklch(0.40 0.15 145)" : inscription.statutPresence === "Absent" ? "oklch(0.45 0.20 25)" : "oklch(0.40 0.15 240)";
+                        const statutBg = inscription.present ? "oklch(0.96 0.04 145)" : inscription.statutPresence === "Absent" ? "oklch(0.97 0.04 25)" : "oklch(0.96 0.04 240)";
+                        const cmaVal = stagiaire.statutCMA ?? "Non initié";
+                        const cmaBg: Record<string, string> = { "Validé CMA": "oklch(0.94 0.05 145)", "En cours": "oklch(0.97 0.04 70)", "Payé traitement": "oklch(0.96 0.04 240)", "Non initié": "oklch(0.97 0.03 25)", "En attente": "oklch(0.97 0.01 0)" };
+                        const cmaColor: Record<string, string> = { "Validé CMA": "oklch(0.40 0.15 145)", "En cours": "oklch(0.45 0.12 70)", "Payé traitement": "oklch(0.40 0.15 240)", "Non initié": "oklch(0.45 0.20 25)", "En attente": "oklch(0.50 0.00 0)" };
+                        return (
+                          <tr key={inscription.id} style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
+                            <td className="px-3 py-2 whitespace-nowrap font-medium text-foreground">{session.typeFormation ?? "—"}</td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <span className="text-foreground font-semibold cursor-pointer hover:underline" onClick={() => navigate("/sessions")}>{session.titre}</span>
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {(inscription as any).zone ? (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>{(inscription as any).zone}</span>
+                              ) : <span className="text-muted-foreground">—</span>}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {inscription.creneau ? (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: inscription.creneau === "soir" ? "oklch(0.94 0.05 145)" : inscription.creneau === "weekend" ? "oklch(0.93 0.06 290)" : inscription.creneau === "repassage" ? "oklch(0.97 0.04 70)" : "oklch(0.96 0.04 240)", color: inscription.creneau === "soir" ? "oklch(0.40 0.15 145)" : inscription.creneau === "weekend" ? "oklch(0.35 0.15 290)" : inscription.creneau === "repassage" ? "oklch(0.45 0.12 70)" : "oklch(0.40 0.15 240)" }}>{inscription.creneau === "jour" ? "Jour" : inscription.creneau === "soir" ? "Soir" : inscription.creneau === "weekend" ? "Week-end" : "Repassage"}</span>
+                              ) : <span className="text-muted-foreground">—</span>}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {(inscription as any).financement ? (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>{(inscription as any).financement}</span>
+                              ) : <span className="text-muted-foreground">—</span>}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap font-semibold text-foreground">{montantTotal > 0 ? `${montantTotal.toFixed(0)} €` : "—"}</td>
+                            <td className="px-3 py-2 whitespace-nowrap font-semibold" style={{ color: montantPaye >= montantTotal && montantTotal > 0 ? "oklch(0.40 0.15 145)" : "var(--foreground)" }}>{montantPaye.toFixed(0)} €</td>
+                            <td className="px-3 py-2 whitespace-nowrap font-semibold" style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>{reste.toFixed(0)} €</td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {session.typeSession === "preparation" ? (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: cmaBg[cmaVal] ?? "oklch(0.97 0.01 0)", color: cmaColor[cmaVal] ?? "oklch(0.50 0.00 0)" }}>{cmaVal}</span>
+                              ) : <span className="text-muted-foreground">—</span>}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: statutBg, color: statutColor }}>{inscription.statutPresence || "Inscrit"}</span>
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                              {(inscription as any).createdAt ? new Date((inscription as any).createdAt).toLocaleDateString("fr-FR") : "—"}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
