@@ -497,7 +497,7 @@ export const appRouter = router({
         // Enrichir avec paiements + inscription (sessionId, sessionTitre, financement)
         const { getDb } = await import("./db");
         const { inscriptionsSessions: insc, sessions: sess } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
+        const { eq, desc } = await import("drizzle-orm");
         const db = await getDb();
         const enriched = await Promise.all(rows.map(async (s) => {
           const paiements = await listPaiementsByStagiaire(s.id);
@@ -511,15 +511,24 @@ export const appRouter = router({
               sessionId: insc.sessionId,
               financement: insc.financement,
               sessionTitre: sess.titre,
+              sessionTypeFormation: sess.typeFormation,
+              creneau: insc.creneau,
+              statutPresence: insc.statutPresence,
+              dateInscription: insc.createdAt,
             })
             .from(insc)
             .innerJoin(sess, eq(insc.sessionId, sess.id))
             .where(eq(insc.stagiaireId, s.id))
+            .orderBy(desc(insc.createdAt))
             .limit(1);
             if (inscriptions.length > 0) {
               sessionId = inscriptions[0].sessionId;
               sessionTitre = inscriptions[0].sessionTitre;
               inscriptionFinancement = inscriptions[0].financement ?? null;
+              (s as any)._inscriptionCreneau = inscriptions[0].creneau;
+              (s as any)._sessionTypeFormation = inscriptions[0].sessionTypeFormation;
+              (s as any)._statutPresence = inscriptions[0].statutPresence;
+              (s as any)._dateInscription = inscriptions[0].dateInscription;
             }
           }
           return {
@@ -534,6 +543,10 @@ export const appRouter = router({
             sessionId,
             sessionTitre,
             inscriptionFinancement,
+            inscriptionCreneau: (s as any)._inscriptionCreneau ?? null,
+            sessionTypeFormation: (s as any)._sessionTypeFormation ?? null,
+            statutPresence: (s as any)._statutPresence ?? null,
+            dateInscription: (s as any)._dateInscription ?? null,
           };
         }));
         return enriched;

@@ -38,15 +38,20 @@ function toUIStagiaire(s: any): UIStagiaire {
     name: `${s.prenom ?? ""} ${s.nom}`.trim(),
     nom: s.nom ?? "",
     prenom: s.prenom ?? "",
-    formation: s.formation ?? "",
+    // Formation : priorité session.typeFormation > stagiaire.formation
+    formation: (s as any).sessionTypeFormation ?? s.formation ?? "",
     phone: s.phone,
     email: s.email ?? "",
     adresse: s.adresse ?? "",
     codePostal: s.codePostal ?? "",
     ville: s.ville ?? "",
-    financement: s.financement ?? "—",
-    formations: s.formation ? 1 : 0,
-    inscrit: s.createdAt ? new Date(s.createdAt).toLocaleDateString("fr-FR") : "",
+    // Financement : priorité inscription.financement > stagiaire.financement
+    financement: (s as any).inscriptionFinancement ?? s.financement ?? "—",
+    formations: ((s as any).sessionTypeFormation ?? s.formation) ? 1 : 0,
+    // Date inscription : priorité inscription.createdAt > stagiaire.createdAt
+    inscrit: (s as any).dateInscription
+      ? new Date((s as any).dateInscription).toLocaleDateString("fr-FR")
+      : s.createdAt ? new Date(s.createdAt).toLocaleDateString("fr-FR") : "",
     statutCMA: s.statutCMA ?? "Non initié",
     numeroCMA: s.numeroCMA ?? undefined,
     datePaiementCMA: s.datePaiementCMA ?? undefined,
@@ -57,7 +62,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     paiements: s.paiements ?? [],
     notes: s.notes ?? "",
     customFields: (s.customFields as any) ?? [],
-    formule: s.formule ?? null,
+    // Formule : priorité inscription.creneau > stagiaire.formule
+    formule: (s as any).inscriptionCreneau ?? s.formule ?? null,
     dureePersonnalisee: s.dureePersonnalisee ?? null,
     prospectId: s.prospectId ?? null,
     prospectNom: s.prospectNom ?? null,
@@ -396,7 +402,7 @@ export default function Stagiaires() {
             <table className="w-full">
               <thead>
                 <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                  {["Stagiaire", "Contact", "Formule", "Financement", "CMA", "Paiement", "Inscrit le", ""].map(h => (
+                  {["Stagiaire", "Contact", "Formation", "Formule", "Financement", "CMA", "Paiement", "Inscrit le", ""].map(h => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -430,6 +436,13 @@ export default function Stagiaires() {
                       <td className="px-4 py-3">
                         <div className="text-sm text-foreground">{s.phone}</div>
                         <div className="text-xs text-muted-foreground truncate max-w-32">{s.email || "—"}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        {s.formation ? (
+                          <span className="text-xs font-medium text-foreground">{s.formation}</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {(s as any).formule ? (
