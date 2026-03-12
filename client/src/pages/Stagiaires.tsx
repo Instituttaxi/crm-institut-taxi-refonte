@@ -38,8 +38,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     name: `${s.prenom ?? ""} ${s.nom}`.trim(),
     nom: s.nom ?? "",
     prenom: s.prenom ?? "",
-    // Formation : priorité session.typeFormation > stagiaire.formation
-    formation: (s as any).sessionTypeFormation ?? s.formation ?? "",
+    // Formation : priorité sessionTitre > sessionTypeFormation > stagiaire.formation
+    formation: (s as any).sessionTitre ?? (s as any).sessionTypeFormation ?? s.formation ?? "",
     phone: s.phone,
     email: s.email ?? "",
     adresse: s.adresse ?? "",
@@ -47,7 +47,7 @@ function toUIStagiaire(s: any): UIStagiaire {
     ville: s.ville ?? "",
     // Financement : priorité inscription.financement > stagiaire.financement
     financement: (s as any).inscriptionFinancement ?? s.financement ?? "—",
-    formations: ((s as any).sessionTypeFormation ?? s.formation) ? 1 : 0,
+    formations: ((s as any).sessionTitre ?? (s as any).sessionTypeFormation ?? s.formation) ? 1 : 0,
     // Date inscription : priorité inscription.createdAt > stagiaire.createdAt
     inscrit: (s as any).dateInscription
       ? new Date((s as any).dateInscription).toLocaleDateString("fr-FR")
