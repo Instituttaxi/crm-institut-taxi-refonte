@@ -1819,6 +1819,7 @@ function InscriptionRapideSessionModal({
         stagiaireId: id,
         sessionId: session.id,
         creneau: form.formule.toLowerCase().replace("-", "").replace("week-end", "weekend") as any,
+        financement: form.financement || undefined,
         ...(sessionType !== "preparation" ? {
           parcours: form.parcours,
           categorie: form.categorie,

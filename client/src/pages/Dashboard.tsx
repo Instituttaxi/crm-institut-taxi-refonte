@@ -586,6 +586,7 @@ function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
           stagiaireId: id,
           sessionId: Number(form.sessionId),
           creneau: form.formule.toLowerCase().replace("-", "") as any,
+          financement: form.financement || undefined,
           ...(sessionType !== "preparation" ? {
             parcours: form.parcours,
             categorie: form.categorie,

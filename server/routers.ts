@@ -1032,12 +1032,14 @@ export const appRouter = router({
         parcours: z.enum(["initiale", "passerelle", "repassage"]).optional(),
         categorie: z.enum(["taxi", "vtc"]).optional(),
         zone: z.string().max(8).optional(),
+        financement: z.string().optional(),
       }))
       .mutation(async ({ input }) => inscrireStagiaire({
         ...input,
         creneau: input.creneau ?? "jour",
         present: false,
         statutPresence: "Inscrit",
+        financement: input.financement ?? undefined,
       })),
 
     marquerPresence: protectedProcedure
