@@ -34,7 +34,7 @@ import {
   updateSessionFlyer, getSessionFlyer,
   listDocumentTemplates, getDocumentTemplate, createDocumentTemplate, updateDocumentTemplate, deleteDocumentTemplate,
   listGeneratedDocuments, createGeneratedDocument, deleteGeneratedDocument, getGeneratedDocument,
-  getSessionsParSemaine, getRendezVousSemaine,
+  getSessionsParSemaine, getRendezVousSemaine, getTopFormations,
   listRdvByStagiaire, createRdvStagiaire, updateRdvStagiaire, deleteRdvStagiaire, listRdvStagiairesWeek,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
@@ -879,6 +879,9 @@ export const appRouter = router({
     stagiairesParFinancement: protectedProcedure.query(async () => getStagiairesParFinancement()),
     alertesRelances: protectedProcedure.query(async () => getProspectsSansRelance()),
     sessionsParSemaine: protectedProcedure.query(async () => getSessionsParSemaine()),
+    topFormations: protectedProcedure
+      .input(z.object({ period: z.enum(["day", "week", "month"]).optional() }))
+      .query(async ({ input }) => getTopFormations(input.period ?? "month")),
     rendezVousSemaine: protectedProcedure.query(async () => {
       const [rdvProspects, rdvStagiairesWeek] = await Promise.all([
         getRendezVousSemaine().then(r => r.rdvProspects),

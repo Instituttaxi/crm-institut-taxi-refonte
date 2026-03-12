@@ -7,12 +7,12 @@ import {
   Users, TrendingUp, AlertTriangle,
   ArrowUpRight, ArrowDownRight, Minus, UserPlus, GraduationCap,
   Phone, Calendar, UserCheck, ChevronLeft, ChevronRight, MapPin,
-  Clock, BarChart3, Plus, Zap, X, Loader2, Mail, User,
+  Clock, Plus, Zap, X, Loader2, Mail, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+  PieChart, Pie, Cell,
+  Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 
 function formatEuro(n: number) {
@@ -155,7 +155,7 @@ export default function Dashboard() {
   const { data: stats, isLoading: loadingStats } = trpc.dashboard.stats.useQuery({ period });
   const { data: activity, isLoading: loadingActivity } = trpc.dashboard.recentActivity.useQuery({ limit: 8 });
   const { data: prospectsStatut } = trpc.dashboard.prospectsParStatut.useQuery();
-  const { data: sessionsParSemaine } = trpc.dashboard.sessionsParSemaine.useQuery();
+  const { data: topFormations } = trpc.dashboard.topFormations.useQuery({ period });
   const { data: alertes } = trpc.dashboard.alertesRelances.useQuery();
   const { data: rendezVousData, refetch: refetchRdv } = trpc.dashboard.rendezVousSemaine.useQuery();
   const rdvProspects = rendezVousData?.rdvProspects;
@@ -285,34 +285,38 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Sessions par semaine */}
+        {/* Top formations */}
         <div style={{ backgroundColor: "var(--card)", borderRadius: "20px", padding: "16px 16px 12px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", border: "1px solid var(--border)" }}>
           <div className="flex items-center gap-2 mb-3">
-            <BarChart3 className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
-            <h2 className="text-sm font-semibold text-foreground">Sessions par semaine</h2>
+            <GraduationCap className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+            <h2 className="text-sm font-semibold text-foreground">Top formations</h2>
+            <span className="ml-auto text-xs text-muted-foreground">{periodLabel}</span>
           </div>
-          {sessionsParSemaine && sessionsParSemaine.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={sessionsParSemaine} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "12px", fontSize: "12px" }}
-                  formatter={(value: number) => [`${value} session${value > 1 ? "s" : ""}`, "Sessions"]}
-                />
-                <Line
-                  type="monotone" dataKey="count" name="Sessions"
-                  stroke="var(--brand-navy)" strokeWidth={2.5}
-                  dot={{ fill: "var(--brand-navy)", r: 4 }}
-                  activeDot={{ r: 6, fill: "var(--brand-gold)" }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          {topFormations && topFormations.length > 0 ? (
+            <div className="space-y-2">
+              {topFormations.map((f, idx) => (
+                <div
+                  key={f.formation}
+                  onClick={() => navigate(`/sessions?formation=${encodeURIComponent(f.formation)}`)}
+                  className="flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer transition-colors hover:opacity-80"
+                  style={idx === 0
+                    ? { backgroundColor: "oklch(0.94 0.05 145)", border: "1px solid oklch(0.85 0.08 145)" }
+                    : { backgroundColor: "var(--muted)", border: "1px solid transparent" }
+                  }
+                >
+                  <span className="text-sm font-medium text-foreground">
+                    {idx === 0 ? "🥇 " : ""}{f.formation}
+                  </span>
+                  <span className="text-xs font-bold" style={{ color: idx === 0 ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
+                    {f.count} inscription{f.count > 1 ? "s" : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="h-[200px] flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Calendar className="w-8 h-8 opacity-20" />
-              Aucune session planifiée
+              <GraduationCap className="w-8 h-8 opacity-20" />
+              Aucune inscription sur cette période
             </div>
           )}
         </div>

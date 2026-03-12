@@ -1741,3 +1741,37 @@ export async function listRdvStagiairesWeek(startDate: string, endDate: string):
     .where(and(gte(rdvStagiaires.date, startDate), lte(rdvStagiaires.date, endDate)));
   return rows as any;
 }
+
+export async function getTopFormations(period: "day" | "week" | "month" = "month") {
+  const db = await getDb();
+  if (!db) return [];
+  const now = new Date();
+  let periodStart: Date;
+  if (period === "day") {
+    periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  } else if (period === "week") {
+    const dayOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1;
+    periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek, 0, 0, 0);
+  } else {
+    periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+  const rows = await db
+    .select({
+      typeFormation: sessions.typeFormation,
+      createdAt: inscriptionsSessions.createdAt,
+    })
+    .from(inscriptionsSessions)
+    .innerJoin(sessions, eq(inscriptionsSessions.sessionId, sessions.id))
+    .where(gte(inscriptionsSessions.createdAt, periodStart));
+  const counts: Record<string, number> = {};
+  for (const row of rows) {
+    const formations = (row.typeFormation ?? "").split(",").map((f: string) => f.trim()).filter(Boolean);
+    for (const f of formations) {
+      counts[f] = (counts[f] ?? 0) + 1;
+    }
+  }
+  return Object.entries(counts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5)
+    .map(([formation, count]) => ({ formation, count }));
+}
