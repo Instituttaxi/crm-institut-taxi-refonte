@@ -1775,3 +1775,78 @@ export async function getTopFormations(period: "day" | "week" | "month" = "month
     .slice(0, 5)
     .map(([formation, count]) => ({ formation, count }));
 }
+
+
+// Inscriptions globales
+
+export async function listAllInscriptions(filters?: {
+  formation?: string;
+  sessionId?: number;
+  financement?: string;
+  statut?: string;
+  statutCMA?: string;
+}) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      id: inscriptionsSessions.id,
+      sessionId: inscriptionsSessions.sessionId,
+      stagiaireId: inscriptionsSessions.stagiaireId,
+      creneau: inscriptionsSessions.creneau,
+      zone: inscriptionsSessions.zone,
+      financement: inscriptionsSessions.financement,
+      present: inscriptionsSessions.present,
+      statutPresence: inscriptionsSessions.statutPresence,
+      statut: inscriptionsSessions.statut,
+      montantTotal: inscriptionsSessions.montantTotal,
+      montantPaye: inscriptionsSessions.montantPaye,
+      notes: inscriptionsSessions.notes,
+      createdAt: inscriptionsSessions.createdAt,
+      stagiaireNom: stagiaires.nom,
+      stagiairePrenom: stagiaires.prenom,
+      stagiairePhone: stagiaires.phone,
+      stagiaireEmail: stagiaires.email,
+      statutCMA: stagiaires.statutCMA,
+      sessionTitre: sessions.titre,
+      sessionTypeFormation: sessions.typeFormation,
+      sessionDateDebut: sessions.dateDebut,
+      sessionDateFin: sessions.dateFin,
+    })
+    .from(inscriptionsSessions)
+    .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
+    .innerJoin(sessions, eq(inscriptionsSessions.sessionId, sessions.id))
+    .orderBy(desc(inscriptionsSessions.createdAt));
+
+  let result = rows;
+  if (filters?.sessionId) result = result.filter(r => r.sessionId === filters.sessionId);
+  if (filters?.financement) result = result.filter(r => r.financement === filters.financement);
+  if (filters?.statut) result = result.filter(r => r.statut === filters.statut);
+  if (filters?.statutCMA) result = result.filter(r => r.statutCMA === filters.statutCMA);
+  return result;
+}
+
+export async function getSessionKpi(sessionId: number) {
+  const db = await getDb();
+  if (!db) return { nbInscrits: 0, financementsValides: 0, dossiersComplets: 0, paiementsManquants: 0 };
+  const rows = await db
+    .select({
+      financement: inscriptionsSessions.financement,
+      statut: inscriptionsSessions.statut,
+      montantTotal: inscriptionsSessions.montantTotal,
+      montantPaye: inscriptionsSessions.montantPaye,
+      documentsDossier: stagiaires.documentsDossier,
+    })
+    .from(inscriptionsSessions)
+    .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
+    .where(eq(inscriptionsSessions.sessionId, sessionId));
+
+  const nbInscrits = rows.length;
+  const financementsValides = rows.filter(r => r.financement && r.financement !== "" && r.financement !== "Non defini").length;
+  const dossiersComplets = rows.filter(r => {
+    const docs = typeof r.documentsDossier === "string" ? JSON.parse(r.documentsDossier as string) : r.documentsDossier;
+    return docs && Object.values(docs as Record<string, unknown>).every(Boolean);
+  }).length;
+  const paiementsManquants = rows.filter(r => Number(r.montantTotal ?? 0) > 0 && Number(r.montantPaye ?? 0) < Number(r.montantTotal ?? 0)).length;
+  return { nbInscrits, financementsValides, dossiersComplets, paiementsManquants };
+}

@@ -18,6 +18,7 @@ import Dashboard from "./pages/Dashboard";
 import Organisme from "./pages/Organisme";
 import Prospects from "./pages/Prospects";
 import Stagiaires from "./pages/Stagiaires";
+import Inscriptions from "./pages/Inscriptions";
 import Sessions from "./pages/Sessions";
 import SessionPage from "./pages/SessionPage";
 import Finances from "./pages/Finances";
@@ -77,6 +78,7 @@ function AppRoutes() {
           <Route path="/" component={Dashboard} />
           <Route path="/organisme" component={Organisme} />
           <Route path="/prospects" component={Prospects} />
+          <Route path="/inscriptions" component={Inscriptions} />
           <Route path="/stagiaires" component={Stagiaires} />
           <Route path="/sessions" component={Sessions} />
           <Route path="/sessions/:id">

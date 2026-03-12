@@ -1364,28 +1364,6 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 </div>
               </div>
 
-              {/* Formation */}
-              <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Formation</h4>
-                <div className="space-y-2">
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Formation visée</label>
-                    <select value={editFormation} onChange={e => setEditFormation(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-                      <option value="">Non définie</option>
-                      {FORMATIONS_ALL.map(f => <option key={f} value={f}>{f}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Formule</label>
-                    <select value={editFormule} onChange={e => setEditFormule(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-                      <option value="">Non définie</option>
-                      {FORMULES_LIST.map(f => <option key={f} value={f}>{f}</option>)}
-                    </select>
-                  </div>
-                  {/* Financement géré au niveau de l'inscription — non modifiable ici */}
-                </div>
-              </div>
-
               {/* FCO / Mobilité */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Informations FCO / Mobilité</h4>

@@ -195,13 +195,16 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
     );
   });
 
-  // ─── KPI computations ───────────────────────────────────────────────────────
+  // ─── KPI temps réel depuis le backend ─────────────────────────────────────
+  const { data: kpiData } = trpc.sessions.kpi.useQuery(
+    { sessionId: session?.id ?? 0 },
+    { enabled: !!session?.id }
+  );
   const kpiInscrits = session?.inscrits ?? [];
-  const kpiTotalEncaisse = kpiInscrits.reduce((sum, { stagiaire }) => sum + Number((stagiaire as any).montantPaye ?? 0), 0);
-  const kpiTotalDu = kpiInscrits.reduce((sum, { stagiaire }) => sum + Number(stagiaire.montantTotal ?? 0), 0);
-  const kpiResteGlobal = Math.max(0, kpiTotalDu - kpiTotalEncaisse);
-  const kpiCmaNonValides = kpiInscrits.filter(({ stagiaire }) => !stagiaire.statutCMA || stagiaire.statutCMA === "Non initié" || stagiaire.statutCMA === "En cours").length;
-  const kpiPctEncaissement = kpiTotalDu > 0 ? Math.round((kpiTotalEncaisse / kpiTotalDu) * 100) : 0;
+  const nbKpiInscrits = kpiData?.nbInscrits ?? kpiInscrits.length;
+  const kpiFinancementsValides = kpiData?.financementsValides ?? 0;
+  const kpiDossiersComplets = kpiData?.dossiersComplets ?? 0;
+  const kpiPaiementsManquants = kpiData?.paiementsManquants ?? 0;
   const isSessionInitiale = session?.typeSession === "preparation";
 
   // ─── Desktop table helpers ───────────────────────────────────────────────────
@@ -450,21 +453,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
             </div>
           ) : session ? (
             <>
-              {/* ─── KPI BAR ──────────────────────────────────────────────── */}
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              {/* ─── KPI BAR (temps réel) ───────────────────────────────────────────── */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
-                  { label: "Total inscrits", value: String(nbInscrits), sub: undefined },
-                  { label: "Total encaissé", value: `${kpiTotalEncaisse.toFixed(0)} €`, sub: undefined },
-                  { label: "Reste global", value: `${kpiResteGlobal.toFixed(0)} €`, danger: kpiResteGlobal > 0 },
-                  ...(isSessionInitiale ? [{ label: "CMA non validés", value: String(kpiCmaNonValides), danger: kpiCmaNonValides > 0 }] : []),
-                  { label: "% encaissement", value: `${kpiPctEncaissement} %`, sub: undefined },
+                  { label: "Inscrits", value: String(nbKpiInscrits) },
+                  { label: "Financements validés", value: String(kpiFinancementsValides) },
+                  { label: "Dossiers complets", value: String(kpiDossiersComplets) },
+                  { label: "Paiements manquants", value: String(kpiPaiementsManquants), danger: kpiPaiementsManquants > 0 },
                 ].map(kpi => (
                   <div key={kpi.label} className="rounded-xl p-3 border" style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
                     <div className="text-[10px] text-muted-foreground mb-1">{kpi.label}</div>
-                    <div className="text-lg font-bold" style={{ color: kpi.danger ? "var(--color-danger)" : "var(--foreground)" }}>
+                    <div className="text-lg font-bold" style={{ color: (kpi as any).danger ? "oklch(0.55 0.18 30)" : "var(--foreground)" }}>
                       {kpi.value}
                     </div>
-                    {kpi.sub && <div className="text-[10px] text-muted-foreground">{kpi.sub}</div>}
                   </div>
                 ))}
               </div>

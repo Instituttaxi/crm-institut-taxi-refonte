@@ -36,6 +36,7 @@ import {
   listGeneratedDocuments, createGeneratedDocument, deleteGeneratedDocument, getGeneratedDocument,
   getSessionsParSemaine, getRendezVousSemaine, getTopFormations,
   listRdvByStagiaire, createRdvStagiaire, updateRdvStagiaire, deleteRdvStagiaire, listRdvStagiairesWeek,
+  listAllInscriptions, getSessionKpi,
 } from "./db";
 import { generateFacturePdf, generateEmargementPdf, generatePartenairesPdf, generatePlanningTheoriquePdf, generatePlanningPratiquePdf } from "./pdfService";
 import { generateQualiopiDocument, generateSituationFinanciere, DOC_TYPE_INFO, type QualiopiDocType, type OrganismeData, type StagiaireData, type SessionData, type PaiementData } from "./qualiopiDocService";
@@ -1084,6 +1085,11 @@ export const appRouter = router({
         const { eq } = await import("drizzle-orm");
         await db.update(is).set({ montantTotal: String(input.montantTotal), montantPaye: String(input.montantPaye) }).where(eq(is.id, input.inscriptionId));
         return { success: true };
+      }),
+    kpi: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        return getSessionKpi(input.sessionId);
       }),
     generateEmargement: protectedProcedure
       .input(z.object({ sessionId: z.number() }))
@@ -3238,6 +3244,46 @@ export const appRouter = router({
           }
         }
         return { imported, errors, total: input.rows.length };
+      }),
+  }),
+  inscriptions: router({
+    list: protectedProcedure
+      .input(z.object({
+        formation: z.string().optional(),
+        sessionId: z.number().optional(),
+        financement: z.string().optional(),
+        statut: z.string().optional(),
+        statutCMA: z.string().optional(),
+      }).optional())
+      .query(async ({ input }) => {
+        return listAllInscriptions(input ?? {});
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        inscriptionId: z.number(),
+        financement: z.string().optional(),
+        creneau: z.enum(["jour", "soir", "weekend", "repassage"]).optional(),
+        zone: z.string().optional(),
+        montantTotal: z.number().min(0).optional(),
+        montantPaye: z.number().min(0).optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        const { inscriptionId, ...data } = input;
+        const updateData: Record<string, unknown> = {};
+        if (data.financement !== undefined) updateData.financement = data.financement;
+        if (data.creneau !== undefined) updateData.creneau = data.creneau;
+        if (data.zone !== undefined) updateData.zone = data.zone;
+        if (data.montantTotal !== undefined) updateData.montantTotal = String(data.montantTotal);
+        if (data.montantPaye !== undefined) updateData.montantPaye = String(data.montantPaye);
+        if (data.notes !== undefined) updateData.notes = data.notes;
+        await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
+        return { success: true };
       }),
   }),
 });

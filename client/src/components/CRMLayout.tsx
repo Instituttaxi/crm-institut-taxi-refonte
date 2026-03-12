@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Settings,
   RotateCcw,
+  ClipboardList,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -58,6 +59,7 @@ const navGroups: NavGroup[] = [
     title: "Gestion",
     items: [
       { label: "Prospects", href: "/prospects", icon: UserSearch },
+      { label: "Inscriptions", href: "/inscriptions", icon: ClipboardList },
       { label: "Stagiaires", href: "/stagiaires", icon: Users },
       { label: "Sessions", href: "/sessions", icon: CalendarDays },
       { label: "Plannings", href: "/plannings", icon: Calendar },
