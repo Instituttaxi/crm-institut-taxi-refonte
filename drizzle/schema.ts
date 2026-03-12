@@ -220,6 +220,7 @@ export const organismeSettings = mysqlTable("organisme_settings", {
   signatureUrl: text("signatureUrl"),
   cachetUrl: text("cachetUrl"),
   tvaIntracommunautaire: varchar("tvaIntracommunautaire", { length: 30 }),
+  exoneréTVA: boolean("exoneréTVA").default(false),
   iban: varchar("iban", { length: 50 }),
   bic: varchar("bic", { length: 20 }),
   mentionsLegales: text("mentionsLegales"),

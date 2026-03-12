@@ -45,6 +45,8 @@ export interface OrganismeTemplate {
   mentionsLegales?: string | null;
   /** Couleur principale personnalisée (format hex, ex: "#2e4a8c"). Si null, utilise la couleur par défaut. */
   couleurPrincipale?: string | null;
+  /** Exonération TVA (article 261-4-4° du CGI) */
+  exoneréTVA?: boolean | null;
 }
 
 // ─── Palette de couleurs par défaut ──────────────────────────────────────────

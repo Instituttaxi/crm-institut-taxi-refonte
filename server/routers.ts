@@ -1489,6 +1489,7 @@ export const appRouter = router({
         numeroCertificat: z.string().optional(),
         qualiopiActif: z.boolean().optional(),
         couleurPrincipale: z.string().optional(),
+        exoneréTVA: z.boolean().optional(),
       }))
       .mutation(async ({ input }) => {
         await upsertOrganismeSettings(input);

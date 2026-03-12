@@ -148,6 +148,7 @@ export default function Organisme() {
     email: "",
     siteWeb: "",
     tvaIntracommunautaire: "",
+    exoneréTVA: false,
     iban: "",
     bic: "",
     mentionsLegales: "",
@@ -178,6 +179,7 @@ export default function Organisme() {
         siteWeb: orgData.siteWeb ?? "",
         couleurPrincipale: orgData.couleurPrincipale ?? "",
         tvaIntracommunautaire: orgData.tvaIntracommunautaire ?? "",
+        exoneréTVA: (orgData as any).exoneréTVA ?? false,
         iban: orgData.iban ?? "",
         bic: orgData.bic ?? "",
         mentionsLegales: orgData.mentionsLegales ?? "",
@@ -210,6 +212,7 @@ export default function Organisme() {
         siteWeb: orgData.siteWeb ?? "",
         couleurPrincipale: orgData.couleurPrincipale ?? "",
         tvaIntracommunautaire: orgData.tvaIntracommunautaire ?? "",
+        exoneréTVA: (orgData as any).exoneréTVA ?? false,
         iban: orgData.iban ?? "",
         bic: orgData.bic ?? "",
         mentionsLegales: orgData.mentionsLegales ?? "",
@@ -431,14 +434,37 @@ export default function Organisme() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">N° TVA Intracommunautaire</label>
-                <input
-                  value={form.tvaIntracommunautaire}
-                  onChange={(e) => handleChange("tvaIntracommunautaire", e.target.value)}
-                  placeholder="Ex : FR12345678901"
-                  className={inputClass}
-                  style={{ borderColor: "var(--border)" }}
-                />
+                <label className="block text-xs font-medium text-muted-foreground mb-2">TVA</label>
+                <div className="flex items-center gap-3 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => handleChange("exoneréTVA", !form.exoneréTVA)}
+                    className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0"
+                    style={{ backgroundColor: form.exoneréTVA ? "var(--brand-navy)" : "oklch(0.80 0 0)" }}
+                    aria-checked={form.exoneréTVA}
+                    role="switch"
+                  >
+                    <span
+                      className="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+                      style={{ transform: form.exoneréTVA ? "translateX(18px)" : "translateX(2px)" }}
+                    />
+                  </button>
+                  <span className="text-sm text-foreground">
+                    {form.exoneréTVA
+                      ? <span className="font-medium text-green-700">Exonéré de TVA <span className="font-normal text-xs text-muted-foreground">(article 261-4-4° du CGI)</span></span>
+                      : <span className="text-muted-foreground">Assujetti à la TVA</span>
+                    }
+                  </span>
+                </div>
+                {!form.exoneréTVA && (
+                  <input
+                    value={form.tvaIntracommunautaire}
+                    onChange={(e) => handleChange("tvaIntracommunautaire", e.target.value)}
+                    placeholder="Ex : FR12345678901"
+                    className={inputClass}
+                    style={{ borderColor: "var(--border)" }}
+                  />
+                )}
               </div>
             </div>
           </div>

@@ -1,0 +1,1 @@
+ALTER TABLE `organisme_settings` ADD `exoneréTVA` boolean DEFAULT false;

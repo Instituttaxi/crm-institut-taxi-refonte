@@ -74,29 +74,35 @@ function PeriodSelector({ period, onChange, onPrev, onNext }: {
   );
 }
 
-function KpiCard({ icon: Icon, label, value, sub, trend, color, bg, progress, onClick }: {
+function KpiCard({ icon: Icon, label, value, sub, trend, color, bg, progress, onClick, kpiStyle = "arrondi" }: {
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   label: string; value: string | number; sub?: string;
   trend?: "up" | "down" | "flat"; color: string; bg: string;
-  progress?: number; // 0-100
+  progress?: number;
   onClick?: () => void;
+  kpiStyle?: string;
 }) {
   const TrendIcon = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : Minus;
   const trendColor = trend === "up" ? "oklch(0.40 0.15 145)" : trend === "down" ? "oklch(0.45 0.20 25)" : "oklch(0.55 0 0)";
+
+  // Styles selon kpiStyle
+  const styleMap: Record<string, React.CSSProperties> = {
+    arrondi: { backgroundColor: "var(--card)", borderRadius: "24px", padding: "18px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", border: "1px solid var(--border)" },
+    compact: { backgroundColor: "var(--card)", borderRadius: "10px", padding: "12px 14px", boxShadow: "0 2px 8px rgba(0,0,0,0.06)", border: "1px solid var(--border)" },
+    compteur: { backgroundColor: "var(--card)", borderRadius: "16px", padding: "16px", boxShadow: "0 4px 16px rgba(0,0,0,0.08)", border: `2px solid ${color}` },
+    minimal: { backgroundColor: "transparent", borderRadius: "8px", padding: "14px", boxShadow: "none", border: "1px solid var(--border)" },
+    gradient: { background: `linear-gradient(135deg, ${bg} 0%, var(--card) 100%)`, borderRadius: "20px", padding: "16px", boxShadow: "0 8px 24px rgba(0,0,0,0.10)", border: "1px solid var(--border)" },
+  };
+  const cardStyle = styleMap[kpiStyle] ?? styleMap.arrondi;
+
   return (
     <div
       className={`flex flex-col gap-2 transition-all ${onClick ? "cursor-pointer active:scale-[0.98]" : ""}`}
-      style={{
-        backgroundColor: "var(--card)",
-        borderRadius: "20px",
-        padding: "16px",
-        boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
-        border: "1px solid var(--border)",
-      }}
+      style={cardStyle}
       onClick={onClick}
     >
       <div className="flex items-center justify-between">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: kpiStyle === "minimal" ? "transparent" : bg }}>
           <Icon className="w-5 h-5" style={{ color }} />
         </div>
         {trend && sub && (
@@ -107,7 +113,7 @@ function KpiCard({ icon: Icon, label, value, sub, trend, color, bg, progress, on
         )}
       </div>
       <div>
-        <div className="text-2xl font-bold text-foreground leading-tight">{value}</div>
+        <div className={`font-bold text-foreground leading-tight ${kpiStyle === "compact" ? "text-xl" : "text-2xl"}`}>{value}</div>
         <div className="text-xs text-muted-foreground mt-0.5 leading-tight">{label}</div>
       </div>
       {progress !== undefined && (
@@ -150,6 +156,10 @@ export default function Dashboard() {
   const [period, setPeriod] = useState<Period>("week");
   const [_offset, setOffset] = useState(0);
   const [showInscriptionRapide, setShowInscriptionRapide] = useState(false);
+
+  // Préférences utilisateur (kpiStyle)
+  const { data: prefs } = trpc.preferences.get.useQuery();
+  const kpiStyle = prefs?.kpiStyle ?? "arrondi";
 
   // Pass period to stats query so KPIs update on period change
   const { data: stats, isLoading: loadingStats } = trpc.dashboard.stats.useQuery({ period });
@@ -217,17 +227,17 @@ export default function Dashboard() {
           <KpiCard icon={Users} label="Prospects actifs" value={stats?.prospectsActifs ?? 0}
             sub={`+${stats?.nouveauxProspectsMois ?? 0} ${periodLabel.toLowerCase()}`} trend="up"
             color="oklch(0.40 0.15 240)" bg="oklch(0.96 0.04 240)"
-            progress={prospectsProgress}
+            progress={prospectsProgress} kpiStyle={kpiStyle}
             onClick={() => navigate("/prospects")} />
           <KpiCard icon={GraduationCap} label="Stagiaires en formation" value={stats?.stagiairesEnFormation ?? 0}
             sub="Sessions en cours" trend="up"
             color="oklch(0.40 0.15 145)" bg="oklch(0.94 0.05 145)"
-            progress={stagiaireProgress}
+            progress={stagiaireProgress} kpiStyle={kpiStyle}
             onClick={() => navigate("/sessions?statut=En+cours")} />
           <KpiCard icon={TrendingUp} label="Inscriptions" value={stats?.inscriptionsPeriode ?? 0}
             sub={periodLabel} trend="up"
             color="oklch(0.50 0.17 70)" bg="oklch(0.97 0.04 70)"
-            progress={inscriptionsProgress}
+            progress={inscriptionsProgress} kpiStyle={kpiStyle}
             onClick={() => navigate("/sessions")} />
           <div
             onClick={() => navigate("/prospects")}

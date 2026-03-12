@@ -244,10 +244,17 @@ export async function generateFacturePdf(
     let infoBlockY = totauxY + 28;
     doc.rect(50, infoBlockY, 495, 1).fill(colors.border);
     infoBlockY += 6;
-    doc.fillColor(colors.gray).fontSize(7).font("Helvetica-Oblique")
-      .text("TVA non applicable \u2013 article 261-4-4\u00b0 du CGI. Organisme de formation exon\u00e9r\u00e9 de TVA.",
-        50, infoBlockY, { width: 495, lineBreak: false });
-    infoBlockY += 14;
+    if (organisme?.exoneréTVA !== false) {
+      doc.fillColor(colors.gray).fontSize(7).font("Helvetica-Oblique")
+        .text("TVA non applicable \u2013 article 261-4-4\u00b0 du CGI. Organisme de formation exon\u00e9r\u00e9 de TVA.",
+          50, infoBlockY, { width: 495, lineBreak: false });
+      infoBlockY += 14;
+    } else if (organisme?.tvaIntracommunautaire) {
+      doc.fillColor(colors.gray).fontSize(7).font("Helvetica-Oblique")
+        .text(`TVA Intracommunautaire : ${organisme.tvaIntracommunautaire}`,
+          50, infoBlockY, { width: 495, lineBreak: false });
+      infoBlockY += 14;
+    }
 
     // Coordonn\u00e9es bancaires sous les totaux
     if (organisme?.iban || organisme?.bic) {
