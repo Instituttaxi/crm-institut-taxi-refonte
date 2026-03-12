@@ -150,18 +150,16 @@ export default function Stagiaires() {
             <p className="text-xs text-muted-foreground">{filtered.length} stagiaire{filtered.length > 1 ? "s" : ""}</p>
           </div>
         </div>
-        <Button onClick={() => setShowFormModal(true)} className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
-          <Plus className="w-4 h-4" /> Nouveau stagiaire
-        </Button>
+
       </div>
 
       {/* KPI */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "Total stagiaires", value: stagiaires.length, icon: Users, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
-          { label: "CPF", value: stagiaires.filter(s => s.financement === "CPF").length, icon: CreditCard, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
-          { label: "CMA validés", value: stagiaires.filter(s => s.statutCMA === "Validé CMA").length, icon: FileCheck, color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-          { label: "CMA en attente", value: stagiaires.filter(s => s.statutCMA === "En attente").length, icon: FileCheck, color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+          { label: "Actifs (en formation)", value: stagiaires.filter(s => !(s as any).archivedAt).length, icon: GraduationCap, color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
+          { label: "Examens réussis", value: stagiaires.filter(s => (s as any).statutExamenTheorique === "reussi").length, icon: FileCheck, color: "oklch(0.45 0.18 145)", bg: "oklch(0.96 0.04 145)" },
+          { label: "Anciens stagiaires", value: stagiaires.filter(s => !!(s as any).archivedAt).length, icon: FileCheck, color: "oklch(0.50 0.10 60)", bg: "oklch(0.97 0.04 60)" },
         ].map(({ label, value, icon: Icon, color, bg }) => (
           <div key={label} className="bg-card rounded-xl p-4 flex items-center gap-3" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)" }}>
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: bg }}>
@@ -320,9 +318,6 @@ export default function Stagiaires() {
             <div className="text-center py-16">
               <GraduationCap className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-30" />
               <p className="text-sm text-muted-foreground">Aucun stagiaire trouvé</p>
-              <button onClick={() => setShowFormModal(true)} className="mt-3 text-xs font-semibold" style={{ color: "var(--brand-navy)" }}>
-                + Ajouter le premier stagiaire
-              </button>
             </div>
           ) : (
             filtered.map((s) => {
@@ -419,9 +414,6 @@ export default function Stagiaires() {
             <div className="text-center py-16">
               <GraduationCap className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-30" />
               <p className="text-sm text-muted-foreground">Aucun stagiaire trouvé</p>
-              <button onClick={() => setShowFormModal(true)} className="mt-3 text-xs font-semibold" style={{ color: "var(--brand-navy)" }}>
-                + Ajouter le premier stagiaire
-              </button>
             </div>
           ) : (
             <table className="w-full">
