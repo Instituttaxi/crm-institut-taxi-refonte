@@ -12,16 +12,15 @@ import { trpc } from "@/lib/trpc";
 import { FORMATIONS_ALL as FORMATIONS } from "@shared/formations";
 
 const statusOptions = [
-  { value: "Nouveau", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
-  { value: "Contacté", color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
-  { value: "Intéressé", color: "oklch(0.55 0.15 300)", bg: "oklch(0.96 0.04 300)" },
-  { value: "Accord verbal", color: "oklch(0.40 0.12 270)", bg: "oklch(0.96 0.04 270)" },
-  { value: "Docs en attente", color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
-  { value: "Docs reçus", color: "oklch(0.45 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-  { value: "Inscrit", color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
-  { value: "Silencieux", color: "oklch(0.44 0 0)", bg: "oklch(0.87 0 0)" },
-  { value: "Perdu", color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.04 25)" },
-  { value: "Archivé", color: "oklch(0.44 0 0)", bg: "oklch(0.93 0 0)" },
+  { value: "Nouveau",     color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)" },
+  { value: "Contacté",    color: "oklch(0.40 0.15 240)",   bg: "oklch(0.96 0.04 240)" },
+  { value: "Rendez-vous", color: "oklch(0.40 0.12 270)",   bg: "oklch(0.96 0.04 270)" },
+  { value: "Intéressé",   color: "oklch(0.40 0.12 200)",   bg: "oklch(0.96 0.04 200)" },
+  { value: "A inscrire",  color: "oklch(0.45 0.15 145)",   bg: "oklch(0.96 0.04 145)" },
+  { value: "Perdu",       color: "oklch(0.45 0.20 25)",    bg: "oklch(0.97 0.04 25)" },
+  // Statuts post-conversion (lecture seule)
+  { value: "Inscrit",     color: "oklch(0.40 0.15 145)",   bg: "oklch(0.94 0.05 145)" },
+  { value: "Archivé",     color: "oklch(0.44 0 0)",        bg: "oklch(0.87 0 0)" },
 ];
 
 const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
@@ -56,6 +55,7 @@ export interface Prospect {
   notes?: string;
   dateCreation?: string;
   customFields?: { key: string; label: string; value: string }[];
+  archivedAt?: string | null;
 }
 
 interface ProspectSlideOverProps {

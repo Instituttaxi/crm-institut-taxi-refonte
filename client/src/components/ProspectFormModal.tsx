@@ -13,7 +13,7 @@ const PRIORITES = [
   { value: "moyenne", label: "Moyenne", color: "oklch(0.60 0.17 70)", bg: "oklch(0.97 0.04 70)" },
   { value: "basse", label: "Basse", color: "oklch(0.55 0.15 145)", bg: "oklch(0.96 0.04 145)" },
 ];
-const STATUTS = ["Nouveau", "Contacté", "Intéressé", "Accord verbal", "Docs en attente", "Docs reçus"];
+const STATUTS = ["Nouveau", "Contacté", "Rendez-vous", "Intéressé", "A inscrire", "Perdu"];
 
 interface ProspectFormModalProps {
   open: boolean;
@@ -40,7 +40,7 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
     zone: "",
     priorite: "moyenne",
     statut: "Nouveau",
-    relance: "J+1",
+    relance: "J+2",
     notes: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -93,7 +93,7 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
       toast.success(`✓ Prospect ${fullName} ajouté avec succès !`);
       setSubmitting(false);
       onClose();
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", source: "", commercial: "Institut Admin", formation: "", zone: "", priorite: "moyenne", statut: "Nouveau", relance: "J+1", notes: "" });
+      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", source: "", commercial: "Institut Admin", formation: "", zone: "", priorite: "moyenne", statut: "Nouveau", relance: "J+2", notes: "" });
     }, 400);
   };
 

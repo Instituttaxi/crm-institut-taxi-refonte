@@ -12,15 +12,15 @@ import ProspectFormModal from "@/components/ProspectFormModal";
 import { trpc } from "@/lib/trpc";
 
 const statusConfig: Record<string, { color: string; bg: string; dot: string }> = {
-  "Nouveau":         { color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)",       dot: "oklch(0.60 0 0)" },
-  "Contacté":        { color: "oklch(0.40 0.15 240)",   bg: "oklch(0.96 0.04 240)",  dot: "oklch(0.55 0.15 240)" },
-  "Intéressé":       { color: "oklch(0.40 0.12 270)",   bg: "oklch(0.96 0.04 270)",  dot: "oklch(0.55 0.12 270)" },
-  "Accord verbal":   { color: "oklch(0.40 0.12 270)",   bg: "oklch(0.94 0.05 270)",  dot: "oklch(0.50 0.15 270)" },
-  "Docs en attente": { color: "oklch(0.50 0.17 70)",    bg: "oklch(0.97 0.04 70)",   dot: "oklch(0.60 0.17 70)" },
-  "Docs reçus":      { color: "oklch(0.45 0.15 145)",   bg: "oklch(0.96 0.04 145)",  dot: "oklch(0.55 0.15 145)" },
-  "Inscrit":         { color: "oklch(0.40 0.15 145)",   bg: "oklch(0.94 0.05 145)",  dot: "oklch(0.50 0.15 145)" },
-  "Silencieux":      { color: "oklch(0.44 0 0)",        bg: "oklch(0.87 0 0)",       dot: "oklch(0.55 0 0)" },
-  "Perdu":           { color: "oklch(0.45 0.20 25)",    bg: "oklch(0.97 0.04 25)",   dot: "oklch(0.55 0.20 25)" },
+  "Nouveau":      { color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)",       dot: "oklch(0.60 0 0)" },
+  "Contacté":     { color: "oklch(0.40 0.15 240)",   bg: "oklch(0.96 0.04 240)",  dot: "oklch(0.55 0.15 240)" },
+  "Rendez-vous":  { color: "oklch(0.40 0.12 270)",   bg: "oklch(0.96 0.04 270)",  dot: "oklch(0.55 0.12 270)" },
+  "Intéressé":    { color: "oklch(0.40 0.12 200)",   bg: "oklch(0.96 0.04 200)",  dot: "oklch(0.50 0.15 200)" },
+  "A inscrire":   { color: "oklch(0.45 0.15 145)",   bg: "oklch(0.96 0.04 145)",  dot: "oklch(0.55 0.15 145)" },
+  "Perdu":        { color: "oklch(0.45 0.20 25)",    bg: "oklch(0.97 0.04 25)",   dot: "oklch(0.55 0.20 25)" },
+  // Statuts post-conversion (archivés, non affichés dans le pipeline actif)
+  "Inscrit":      { color: "oklch(0.40 0.15 145)",   bg: "oklch(0.94 0.05 145)",  dot: "oklch(0.50 0.15 145)" },
+  "Archivé":      { color: "oklch(0.44 0 0)",        bg: "oklch(0.87 0 0)",       dot: "oklch(0.55 0 0)" },
 };
 
 const prioriteConfig: Record<string, string> = {
@@ -29,7 +29,7 @@ const prioriteConfig: Record<string, string> = {
   basse:   "oklch(0.55 0.15 145)",
 };
 
-const kanbanColumns = ["Nouveau", "Contacté", "Intéressé", "Accord verbal", "Docs en attente", "Docs reçus", "Inscrit"];
+const kanbanColumns = ["Nouveau", "Contacté", "Rendez-vous", "Intéressé", "A inscrire", "Perdu"];
 
 function getInitials(name: string) {
   return name.trim().split(/\s+/).map(w => w[0]?.toUpperCase() || "").slice(0, 2).join("");
@@ -58,6 +58,7 @@ function toUIProspect(p: any): UIProspect {
     notes: p.notes ?? "",
     customFields: (p.customFields as any) ?? [],
     dateCreation: p.createdAt ? new Date(p.createdAt).toLocaleDateString("fr-FR") : "",
+    archivedAt: p.archivedAt ?? null,
   };
 }
 
@@ -125,7 +126,9 @@ export default function Prospects() {
     setFilterRelances(params.get("relances") === "today");
   }, [searchStr]);
 
-  const filtered = prospects.filter(p => {
+  // Exclure les prospects archivés/inscrits du pipeline actif (sauf si filtre explicite)
+  const activeProspects = prospects.filter(p => !p.archivedAt && p.status !== "Inscrit" && p.status !== "Archivé");
+  const filtered = activeProspects.filter(p => {
     const matchStatus = filterStatus === "Tous" || p.status === filterStatus;
     const matchRelances = !filterRelances || p.relance === "Aujourd'hui";
     return matchStatus && matchRelances;

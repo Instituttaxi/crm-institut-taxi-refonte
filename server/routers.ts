@@ -304,8 +304,21 @@ export const appRouter = router({
           statutPresence: "Inscrit",
         });
 
-        // Mettre à jour le statut du prospect
+        // Archiver le prospect (retrait du pipeline actif) et noter la conversion
         await updateProspect(input.prospectId, { statut: "Inscrit" });
+        await archiveEntity("prospect", input.prospectId);
+
+        // Historique automatique : enregistrer la conversion dans relance_history
+        const { addRelance } = await import("./db");
+        const session = await getSessionById(input.sessionId);
+        await addRelance({
+          prospectId: input.prospectId,
+          type: "conversion",
+          motif: "conversion_stagiaire",
+          notes: `Prospect converti en stagiaire${session ? ` — Session : ${session.nom ?? ("#" + session.id)}` : ""}`,
+          resultat: "converti",
+          auteur: "Système",
+        });
 
         return { stagiaireId, success: true, wasExisting: !!alreadyExists };
       }),

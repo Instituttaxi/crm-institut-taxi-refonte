@@ -194,14 +194,7 @@ export default function Dashboard() {
               <Zap className="w-4 h-4" />
               Inscription rapide
             </button>
-            <button
-              onClick={() => navigate("/stagiaires")}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "var(--brand-navy)" }}
-            >
-              <UserPlus className="w-4 h-4" />
-              + Nouveau stagiaire
-            </button>
+
           </div>
         </div>
       </div>

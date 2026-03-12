@@ -3,22 +3,19 @@
 // InscriptionRapideModal (Dashboard) et filtres Sessions.
 
 export const FORMATIONS_INITIALE = [
-  "Taxi 75",
-  "Taxi 93",
-  "VTC",
-  "Passerelle Taxi 75",
-  "Passerelle Taxi 93",
+  "Initial Taxi",
+  "Initial VTC",
+  "Passerelle Taxi",
   "Passerelle VTC",
 ] as const;
 
 export const FORMATIONS_CONTINUE = [
-  "Continue Taxi",
-  "Continue VTC",
+  "FCO Taxi",
+  "FCO VTC",
 ] as const;
 
 export const FORMATIONS_MOBILITE = [
-  "Mobilité Taxi 75",
-  "Mobilité Taxi 93",
+  "Mobilité Taxi",
 ] as const;
 
 export const FORMATIONS_ALL = [
@@ -29,9 +26,19 @@ export const FORMATIONS_ALL = [
 
 export type Formation = typeof FORMATIONS_ALL[number];
 
-export function getFormationsForType(type?: "initiale" | "continue" | "mobilite"): readonly string[] {
-  if (type === "initiale") return FORMATIONS_INITIALE;
-  if (type === "continue") return FORMATIONS_CONTINUE;
+/** Retourne true si la formation concerne la catégorie Taxi */
+export function isTaxiFormation(formation: string): boolean {
+  return formation.toLowerCase().includes("taxi");
+}
+
+/** Retourne true si la formation concerne la catégorie VTC */
+export function isVtcFormation(formation: string): boolean {
+  return formation.toLowerCase().includes("vtc");
+}
+
+export function getFormationsForType(type?: "preparation" | "fco" | "mobilite"): readonly string[] {
+  if (type === "fco") return FORMATIONS_CONTINUE;
   if (type === "mobilite") return FORMATIONS_MOBILITE;
+  if (type === "preparation") return FORMATIONS_INITIALE;
   return FORMATIONS_ALL;
 }
