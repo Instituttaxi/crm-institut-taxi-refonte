@@ -70,10 +70,10 @@ function toUIStagiaire(s: any): UIStagiaire {
 
 export default function Stagiaires() {
   const [search, setSearch] = useState("");
+  const [filterStatut, setFilterStatut] = useState("Tous");
+  const [filterFormation, setFilterFormation] = useState("Tous");
+  const [filterSession, setFilterSession] = useState("Tous");
   const [filterFinancement, setFilterFinancement] = useState("Tous");
-  const [filterCMA, setFilterCMA] = useState("Tous");
-  const [filterFormule, setFilterFormule] = useState("Tous");
-  const [filterFCO, setFilterFCO] = useState("Tous");
   const [selectedStagiaireId, setSelectedStagiaireId] = useState<number | null>(null);
    const [showFormModal, setShowFormModal] = useState(false);
   const [defaultFormation, setDefaultFormation] = useState<string | undefined>(undefined);
@@ -89,6 +89,11 @@ export default function Stagiaires() {
   }, [searchStr]);
 
   const { data: rawStagiaires = [], isLoading } = trpc.stagiaires.list.useQuery({ search: search || undefined });
+  const { data: sessionsData = [] } = trpc.sessions.list.useQuery();
+  const sessionOptions = (sessionsData as any[]).map((s: any) => ({ id: s.id, titre: s.titre }));
+  const financementsDisponibles = Array.from(new Set(
+    (rawStagiaires as any[]).map((s: any) => s.inscriptionFinancement).filter(Boolean)
+  )) as string[];
 
   const createMutation = trpc.stagiaires.create.useMutation({
     onSuccess: () => { utils.stagiaires.list.invalidate(); },
@@ -100,16 +105,34 @@ export default function Stagiaires() {
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
-  const stagiaires = rawStagiaires.map(toUIStagiaire);
+  const stagiaires = (rawStagiaires as any[]).map(toUIStagiaire);
   const selectedStagiaire = stagiaires.find(s => s.id === selectedStagiaireId) ?? null;
 
-  const filtered = stagiaires.filter(s => {
-    const matchFinancement = filterFinancement === "Tous" || s.financement === filterFinancement;
-    const matchCMA = filterCMA === "Tous" || s.statutCMA === filterCMA;
-    const matchFormule = filterFormule === "Tous" || (s as any).formule === filterFormule;
-    const matchFCO = filterFCO === "Tous" || s.typeFormationFCO === filterFCO;
-    return matchFinancement && matchCMA && matchFormule && matchFCO;
-  });
+  // Calcul des ensembles de sessions en cours / terminées
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const sessionsEnCours = new Set(
+    (sessionsData as any[]).filter((s: any) => s.dateDebut <= todayStr && s.dateFin >= todayStr).map((s: any) => s.id)
+  );
+  const sessionsTerminees = new Set(
+    (sessionsData as any[]).filter((s: any) => s.dateFin < todayStr).map((s: any) => s.id)
+  );
+
+  const filtered = (rawStagiaires as any[]).filter((s: any) => {
+    if (filterStatut !== "Tous") {
+      if (filterStatut === "En formation" && !sessionsEnCours.has(s.sessionId)) return false;
+      if (filterStatut === "Formation terminée" && !sessionsTerminees.has(s.sessionId)) return false;
+      if (filterStatut === "Examen réussi" && s.statutExamenTheorique !== "reussi") return false;
+      if (filterStatut === "Examen échoué" && s.statutExamenTheorique !== "echoue") return false;
+    }
+    if (filterFormation !== "Tous") {
+      const sess = (sessionsData as any[]).find((ss: any) => ss.id === s.sessionId);
+      const tf = (sess?.typeFormation ?? s.formation ?? "").toLowerCase();
+      if (!tf.includes(filterFormation.toLowerCase())) return false;
+    }
+    if (filterSession !== "Tous" && String(s.sessionId) !== filterSession) return false;
+    if (filterFinancement !== "Tous" && s.inscriptionFinancement !== filterFinancement) return false;
+    return true;
+  }).map(toUIStagiaire);
 
   const handleAddStagiaire = async (data: Omit<UIStagiaire, "id">) => {
     const nameParts = data.name.trim().split(/\s+/);
@@ -189,116 +212,68 @@ export default function Stagiaires() {
             style={{ borderColor: "var(--border)" }}
           />
         </div>
-
         {/* Desktop selects (≥ 768px) */}
         <div className="hidden md:flex items-center gap-3">
-          <select
-            value={filterFinancement}
-            onChange={e => setFilterFinancement(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <option>Tous</option>
-            {["CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"].map(f => <option key={f}>{f}</option>)}
+          <select value={filterStatut} onChange={e => setFilterStatut(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+            <option value="Tous">Statut</option>
+            {["En formation", "Formation terminée", "Examen réussi", "Examen échoué"].map(s => <option key={s}>{s}</option>)}
           </select>
-          <select
-            value={filterCMA}
-            onChange={e => setFilterCMA(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <option>Tous</option>
-            {["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => <option key={s}>{s}</option>)}
+          <select value={filterFormation} onChange={e => setFilterFormation(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+            <option value="Tous">Formation</option>
+            {["Taxi", "VTC", "Mobilité", "FCO Taxi"].map(f => <option key={f}>{f}</option>)}
           </select>
-          <select
-            value={filterFormule}
-            onChange={e => setFilterFormule(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <option value="Tous">Formule</option>
-            {["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => <option key={f}>{f}</option>)}
+          <select value={filterSession} onChange={e => setFilterSession(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+            <option value="Tous">Session</option>
+            {sessionOptions.map((s: any) => <option key={s.id} value={String(s.id)}>{s.titre}</option>)}
           </select>
-          <select
-            value={filterFCO}
-            onChange={e => setFilterFCO(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <option value="Tous">Type FCO</option>
-            <option value="taxi">Taxi</option>
-            <option value="vtc">VTC</option>
-            <option value="mobilite">Mobilité</option>
+          <select value={filterFinancement} onChange={e => setFilterFinancement(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+            <option value="Tous">Financement</option>
+            {financementsDisponibles.map((f: string) => <option key={f}>{f}</option>)}
           </select>
         </div>
-
         {/* Mobile chips (< 768px) */}
         <div className="md:hidden flex flex-col gap-1.5">
+          {/* Statut chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {["Tous", "En formation", "Formation terminée", "Examen réussi", "Examen échoué"].map(s => (
+              <button key={s} onClick={() => setFilterStatut(s)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{ borderRadius: "20px", backgroundColor: filterStatut === s ? "var(--brand-navy)" : "oklch(0.93 0 0)", color: filterStatut === s ? "white" : "oklch(0.44 0 0)" }}>
+                {s === "Tous" ? "Statut" : s}
+              </button>
+            ))}
+          </div>
+          {/* Formation chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {["Tous", "Taxi", "VTC", "Mobilité", "FCO Taxi"].map(f => (
+              <button key={f} onClick={() => setFilterFormation(f)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{ borderRadius: "20px", backgroundColor: filterFormation === f ? "var(--brand-navy)" : "oklch(0.93 0 0)", color: filterFormation === f ? "white" : "oklch(0.44 0 0)" }}>
+                {f === "Tous" ? "Formation" : f}
+              </button>
+            ))}
+          </div>
+          {/* Session chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            {[{ id: "Tous", titre: "Session" }, ...sessionOptions.map((s: any) => ({ id: String(s.id), titre: s.titre }))].map(s => (
+              <button key={s.id} onClick={() => setFilterSession(s.id)}
+                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
+                style={{ borderRadius: "20px", backgroundColor: filterSession === s.id ? "oklch(0.35 0.12 250)" : "oklch(0.93 0 0)", color: filterSession === s.id ? "white" : "oklch(0.44 0 0)" }}>
+                {s.titre}
+              </button>
+            ))}
+          </div>
           {/* Financement chips */}
           <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {["Tous", "CPF", "Pôle Emploi", "Autofinancement", "OPCO", "—"].map(f => (
-              <button
-                key={f}
-                onClick={() => setFilterFinancement(f)}
+            {["Tous", ...financementsDisponibles].map((f: string) => (
+              <button key={f} onClick={() => setFilterFinancement(f)}
                 className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
-                style={{
-                  borderRadius: "20px",
-                  backgroundColor: filterFinancement === f ? "var(--brand-navy)" : "oklch(0.93 0 0)",
-                  color: filterFinancement === f ? "white" : "oklch(0.44 0 0)",
-                }}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          {/* CMA chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {["Tous", "Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"].map(s => (
-              <button
-                key={s}
-                onClick={() => setFilterCMA(s)}
-                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
-                style={{
-                  borderRadius: "20px",
-                  backgroundColor: filterCMA === s ? "var(--brand-navy)" : "oklch(0.93 0 0)",
-                  color: filterCMA === s ? "white" : "oklch(0.44 0 0)",
-                }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          {/* Formule chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {["Tous", "Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => (
-              <button
-                key={f}
-                onClick={() => setFilterFormule(f)}
-                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
-                style={{
-                  borderRadius: "20px",
-                  backgroundColor: filterFormule === f ? "oklch(0.35 0.12 250)" : "oklch(0.93 0 0)",
-                  color: filterFormule === f ? "white" : "oklch(0.44 0 0)",
-                }}
-              >
-                {f === "Tous" ? "Formule" : f}
-              </button>
-            ))}
-          </div>
-          {/* FCO chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {["Tous", "taxi", "vtc", "mobilite"].map(f => (
-              <button
-                key={f}
-                onClick={() => setFilterFCO(f)}
-                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
-                style={{
-                  borderRadius: "20px",
-                  backgroundColor: filterFCO === f ? "oklch(0.40 0.15 25)" : "oklch(0.93 0 0)",
-                  color: filterFCO === f ? "white" : "oklch(0.44 0 0)",
-                }}
-              >
-                {f === "Tous" ? "Type FCO" : f === "taxi" ? "Taxi" : f === "vtc" ? "VTC" : "Mobilité"}
+                style={{ borderRadius: "20px", backgroundColor: filterFinancement === f ? "oklch(0.40 0.15 25)" : "oklch(0.93 0 0)", color: filterFinancement === f ? "white" : "oklch(0.44 0 0)" }}>
+                {f === "Tous" ? "Financement" : f}
               </button>
             ))}
           </div>

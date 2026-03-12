@@ -494,10 +494,34 @@ export const appRouter = router({
       .input(z.object({ search: z.string().optional() }).optional())
       .query(async ({ input }) => {
         const rows = await listStagiaires(input?.search);
-        // Enrichir avec les paiements
+        // Enrichir avec paiements + inscription (sessionId, sessionTitre, financement)
+        const { getDb } = await import("./db");
+        const { inscriptionsSessions: insc, sessions: sess } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
         const enriched = await Promise.all(rows.map(async (s) => {
           const paiements = await listPaiementsByStagiaire(s.id);
           const montantPaye = paiements.reduce((sum, p) => sum + Number(p.montant), 0);
+          // Dernière inscription
+          let sessionId: number | null = null;
+          let sessionTitre: string | null = null;
+          let inscriptionFinancement: string | null = null;
+          if (db) {
+            const inscriptions = await db.select({
+              sessionId: insc.sessionId,
+              financement: insc.financement,
+              sessionTitre: sess.titre,
+            })
+            .from(insc)
+            .innerJoin(sess, eq(insc.sessionId, sess.id))
+            .where(eq(insc.stagiaireId, s.id))
+            .limit(1);
+            if (inscriptions.length > 0) {
+              sessionId = inscriptions[0].sessionId;
+              sessionTitre = inscriptions[0].sessionTitre;
+              inscriptionFinancement = inscriptions[0].financement ?? null;
+            }
+          }
           return {
             ...s,
             paiements: paiements.map(p => ({
@@ -507,6 +531,9 @@ export const appRouter = router({
               ref: p.ref ?? "",
             })),
             montantPaye,
+            sessionId,
+            sessionTitre,
+            inscriptionFinancement,
           };
         }));
         return enriched;
