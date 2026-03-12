@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE inscriptions_sessions ADD COLUMN statutFinancement ENUM('en_attente','valide','refuse') NOT NULL DEFAULT 'en_attente'; ALTER TABLE inscriptions_sessions ADD COLUMN statutCMA VARCHAR(64) DEFAULT 'Non initié'; ALTER TABLE inscriptions_sessions ADD COLUMN statutDossier ENUM('incomplet','complet','en_cours') NOT NULL DEFAULT 'incomplet';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute ALTER TABLE inscriptions_sessions ADD COLUMN statutFinancement ENUM('en_attente','valide','refuse') NOT NULL DEFAULT 'en_attente'; ALTER TABLE inscriptions_sessions ADD COLUMN statutCMA VARCHAR(64) DEFAULT 'Non initié'; ALTER TABLE inscriptions_sessions ADD COLUMN statutDossier ENUM('incomplet','complet','en_cours') NOT NULL DEFAULT 'incomplet';",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 2159
+}

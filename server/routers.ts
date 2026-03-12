@@ -3266,6 +3266,9 @@ export const appRouter = router({
         zone: z.string().optional(),
         montantTotal: z.number().min(0).optional(),
         montantPaye: z.number().min(0).optional(),
+        statutFinancement: z.enum(["en_attente", "valide", "refuse"]).optional(),
+        statutCMA: z.string().optional(),
+        statutDossier: z.enum(["incomplet", "complet", "en_cours"]).optional(),
         notes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
@@ -3281,9 +3284,43 @@ export const appRouter = router({
         if (data.zone !== undefined) updateData.zone = data.zone;
         if (data.montantTotal !== undefined) updateData.montantTotal = String(data.montantTotal);
         if (data.montantPaye !== undefined) updateData.montantPaye = String(data.montantPaye);
+        if (data.statutFinancement !== undefined) updateData.statutFinancement = data.statutFinancement;
+        if (data.statutCMA !== undefined) updateData.statutCMA = data.statutCMA;
+        if (data.statutDossier !== undefined) updateData.statutDossier = data.statutDossier;
         if (data.notes !== undefined) updateData.notes = data.notes;
         await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
         return { success: true };
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number(),
+        sessionId: z.number(),
+        financement: z.string().optional(),
+        creneau: z.enum(["jour", "soir", "weekend", "repassage"]).default("jour"),
+        zone: z.string().optional(),
+        montantTotal: z.number().min(0).default(0),
+        montantPaye: z.number().min(0).default(0),
+        statutFinancement: z.enum(["en_attente", "valide", "refuse"]).default("en_attente"),
+        statutDossier: z.enum(["incomplet", "complet", "en_cours"]).default("incomplet"),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const result = await db.insert(is).values({
+          stagiaireId: input.stagiaireId,
+          sessionId: input.sessionId,
+          financement: input.financement ?? null,
+          creneau: input.creneau,
+          zone: input.zone ?? null,
+          montantTotal: String(input.montantTotal),
+          montantPaye: String(input.montantPaye),
+          statutFinancement: input.statutFinancement,
+          statutDossier: input.statutDossier,
+        });
+        return { id: Number(result[0].insertId) };
       }),
   }),
 });

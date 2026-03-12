@@ -1831,22 +1831,18 @@ export async function getSessionKpi(sessionId: number) {
   if (!db) return { nbInscrits: 0, financementsValides: 0, dossiersComplets: 0, paiementsManquants: 0 };
   const rows = await db
     .select({
-      financement: inscriptionsSessions.financement,
+      statutFinancement: inscriptionsSessions.statutFinancement,
+      statutDossier: inscriptionsSessions.statutDossier,
       statut: inscriptionsSessions.statut,
       montantTotal: inscriptionsSessions.montantTotal,
       montantPaye: inscriptionsSessions.montantPaye,
-      documentsDossier: stagiaires.documentsDossier,
     })
     .from(inscriptionsSessions)
-    .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
     .where(eq(inscriptionsSessions.sessionId, sessionId));
 
   const nbInscrits = rows.length;
-  const financementsValides = rows.filter(r => r.financement && r.financement !== "" && r.financement !== "Non defini").length;
-  const dossiersComplets = rows.filter(r => {
-    const docs = typeof r.documentsDossier === "string" ? JSON.parse(r.documentsDossier as string) : r.documentsDossier;
-    return docs && Object.values(docs as Record<string, unknown>).every(Boolean);
-  }).length;
+  const financementsValides = rows.filter(r => r.statutFinancement === "valide").length;
+  const dossiersComplets = rows.filter(r => r.statutDossier === "complet").length;
   const paiementsManquants = rows.filter(r => Number(r.montantTotal ?? 0) > 0 && Number(r.montantPaye ?? 0) < Number(r.montantTotal ?? 0)).length;
   return { nbInscrits, financementsValides, dossiersComplets, paiementsManquants };
 }
