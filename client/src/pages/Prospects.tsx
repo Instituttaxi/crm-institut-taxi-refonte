@@ -10,6 +10,7 @@ import SlideOver from "@/components/SlideOver";
 import ProspectSlideOver, { type Prospect as UIProspect } from "@/components/ProspectSlideOver";
 import ProspectFormModal from "@/components/ProspectFormModal";
 import { trpc } from "@/lib/trpc";
+import { FORMATIONS_ALL } from "@shared/formations";
 
 const statusConfig: Record<string, { color: string; bg: string; dot: string }> = {
   "Nouveau":      { color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)",       dot: "oklch(0.60 0 0)" },
@@ -112,6 +113,10 @@ export default function Prospects() {
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
+  const restoreMutation = trpc.prospects.updateStatus.useMutation({
+    onSuccess: () => { utils.prospects.list.invalidate(); toast.success("Prospect restauré dans le pipeline"); },
+    onError: (e) => toast.error(`Erreur : ${e.message}`),
+  });
   const deleteMutation = trpc.prospects.delete.useMutation({
     onSuccess: () => { utils.prospects.list.invalidate(); toast.success("Prospect supprimé"); },
     onError: (e) => toast.error(`Erreur : ${e.message}`),
@@ -122,6 +127,7 @@ export default function Prospects() {
   // Filtre relances=today depuis le Dashboard
   const [filterRelances, setFilterRelances] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [filterFormation, setFilterFormation] = useState("Toutes");
   useEffect(() => {
     const params = new URLSearchParams(searchStr);
     setFilterRelances(params.get("relances") === "today");
@@ -133,7 +139,8 @@ export default function Prospects() {
   const filtered = (showArchived ? archivedProspects : activeProspects).filter(p => {
     const matchStatus = filterStatus === "Tous" || p.status === filterStatus;
     const matchRelances = !filterRelances || p.relance === "Aujourd'hui";
-    return matchStatus && matchRelances;
+    const matchFormation = filterFormation === "Toutes" || p.formation === filterFormation;
+    return matchStatus && matchRelances && matchFormation;
   });
 
   const handleAddProspect = async (data: Omit<UIProspect, "id">) => {
@@ -253,6 +260,15 @@ export default function Prospects() {
         >
           {statuts.map(s => <option key={s}>{s}</option>)}
         </select>
+        <select
+          value={filterFormation}
+          onChange={e => setFilterFormation(e.target.value)}
+          className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <option value="Toutes">Toutes formations</option>
+          {FORMATIONS_ALL.map(f => <option key={f}>{f}</option>)}
+        </select>
         {filterRelances && (
           <div
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
@@ -356,6 +372,15 @@ export default function Prospects() {
                           >
                             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                           </button>
+                          {showArchived && (
+                            <button
+                              onClick={e => { e.stopPropagation(); restoreMutation.mutate({ id: p.id, statut: "Nouveau" }); }}
+                              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
+                              title="Restaurer dans le pipeline"
+                            >
+                              <span className="text-xs font-bold" style={{ color: "oklch(0.40 0.15 145)" }}>↩</span>
+                            </button>
+                          )}
                           <button
                             onClick={e => { e.stopPropagation(); if (confirm("Supprimer ce prospect ?")) deleteMutation.mutate({ id: p.id }); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
