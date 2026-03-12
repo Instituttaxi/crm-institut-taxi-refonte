@@ -106,7 +106,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
 
   const { data: allStagiaires, isLoading: loadingStagiaires } = trpc.stagiaires.list.useQuery(undefined, { enabled: showInscription, staleTime: 0 });
   const { data: allProspects = [] } = trpc.prospects.list.useQuery(undefined, { enabled: showProspectInscription, staleTime: 0 });
-  const inscrireEnSessionMutation = trpc.sessions.inscrireEnSession.useMutation({
+  const inscrireEnSessionMutation = trpc.prospects.inscrireEnSession.useMutation({
     onSuccess: () => {
       toast.success("Prospect converti et inscrit !");
       utils.sessions.getById.invalidate({ id: sessionId! });
@@ -673,7 +673,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="text-sm font-semibold text-foreground truncate">{s.prenom} {s.nom}</div>
-                            <div className="text-xs text-muted-foreground">{dejaInscrit ? "✓ Déjà inscrit" : s.financement}</div>
+                            <div className="text-xs text-muted-foreground">{dejaInscrit ? "✓ Déjà inscrit" : (s.formation ?? "—")}</div>
                           </div>
                           {!dejaInscrit && <UserPlus className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />}
                         </button>
@@ -933,7 +933,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           adresse: stagiaire.adresse ?? undefined,
                                           codePostal: stagiaire.codePostal ?? undefined,
                                           ville: stagiaire.ville ?? undefined,
-                                          financement: stagiaire.financement ?? "",
+                                          financement: (inscription as any).financement ?? "",
                                           formations: 0,
                                           inscrit: "",
                                           numeroCMA: stagiaire.numeroCMA ?? undefined,
@@ -1193,7 +1193,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               adresse: stagiaire.adresse ?? undefined,
                                               codePostal: stagiaire.codePostal ?? undefined,
                                               ville: stagiaire.ville ?? undefined,
-                                              financement: stagiaire.financement ?? "",
+                                              financement: (inscription as any).financement ?? "",
                                               formations: 0,
                                               inscrit: "",
                                               numeroCMA: stagiaire.numeroCMA ?? undefined,
@@ -1220,7 +1220,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               adresse: stagiaire.adresse ?? undefined,
                                               codePostal: stagiaire.codePostal ?? undefined,
                                               ville: stagiaire.ville ?? undefined,
-                                              financement: stagiaire.financement ?? "",
+                                              financement: (inscription as any).financement ?? "",
                                               formations: 0,
                                               inscrit: "",
                                               numeroCMA: stagiaire.numeroCMA ?? undefined,
@@ -1298,7 +1298,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             adresse: stagiaire.adresse ?? undefined,
                             codePostal: stagiaire.codePostal ?? undefined,
                             ville: stagiaire.ville ?? undefined,
-                            financement: stagiaire.financement ?? "",
+                                               financement: (inscription as any).financement ?? "",
                             formations: 0,
                             inscrit: "",
                             numeroCMA: stagiaire.numeroCMA ?? undefined,
@@ -1315,7 +1315,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-semibold text-foreground truncate">{stagiaire.prenom} {stagiaire.nom}</div>
-                              <div className="text-xs text-muted-foreground truncate">{stagiaire.formation ?? stagiaire.financement ?? "—"}</div>
+                              <div className="text-xs text-muted-foreground truncate">{stagiaire.formation ?? (inscription as any).financement ?? "—"}</div>
                             </div>
                             <div className="flex items-center gap-1">
                               <button onClick={e => { e.stopPropagation(); presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" }); }}

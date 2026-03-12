@@ -50,6 +50,8 @@ export interface Stagiaire {
   // Traçabilité prospect
   prospectId?: number | null;
   prospectNom?: string | null;
+  prospectCommercial?: string | null;
+  prospectSource?: string | null;
   // Formule et durée
   formule?: string | null;
   dureePersonnalisee?: number | null;
@@ -539,12 +541,26 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           <>
             {/* Traçabilité prospect */}
             {stagiaire.prospectId && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg border" style={{ borderColor: "oklch(0.88 0.06 240)", backgroundColor: "oklch(0.97 0.02 240)" }}>
-                <User className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "oklch(0.40 0.15 240)" }} />
-                <span className="text-xs text-muted-foreground">Converti depuis le prospect :</span>
-                <Link href={`/prospects/${stagiaire.prospectId}`} className="text-xs font-semibold hover:underline" style={{ color: "oklch(0.40 0.15 240)" }}>
-                  {stagiaire.prospectNom || `#${stagiaire.prospectId}`}
-                </Link>
+              <div className="rounded-xl border p-3 space-y-2" style={{ borderColor: "oklch(0.88 0.06 240)", backgroundColor: "oklch(0.97 0.02 240)" }}>
+                <div className="flex items-center gap-2">
+                  <User className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "oklch(0.40 0.15 240)" }} />
+                  <span className="text-xs text-muted-foreground">Converti depuis :</span>
+                  <Link href={`/prospects/${stagiaire.prospectId}`} className="text-xs font-semibold hover:underline" style={{ color: "oklch(0.40 0.15 240)" }}>
+                    {stagiaire.prospectNom || `#${stagiaire.prospectId}`}
+                  </Link>
+                </div>
+                {stagiaire.prospectCommercial && (
+                  <div className="flex items-center gap-2 pl-5">
+                    <span className="text-xs text-muted-foreground w-20 flex-shrink-0">Commercial :</span>
+                    <span className="text-xs font-semibold text-foreground">{stagiaire.prospectCommercial}</span>
+                  </div>
+                )}
+                {stagiaire.prospectSource && (
+                  <div className="flex items-center gap-2 pl-5">
+                    <span className="text-xs text-muted-foreground w-20 flex-shrink-0">Source :</span>
+                    <span className="text-xs font-semibold text-foreground">{stagiaire.prospectSource}</span>
+                  </div>
+                )}
               </div>
             )}
 

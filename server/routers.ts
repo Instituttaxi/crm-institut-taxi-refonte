@@ -82,6 +82,7 @@ const stagiaireCreateSchema = z.object({
   codePostal: z.string().optional(),
   ville: z.string().optional(),
   formation: z.string().optional(),
+  financement: z.string().optional(),
   formule: z.string().optional(),
   dureePersonnalisee: z.number().int().positive().optional(),
   montantTotal: z.number().min(0).default(0),
@@ -315,7 +316,7 @@ export const appRouter = router({
           prospectId: input.prospectId,
           type: "conversion",
           motif: "conversion_stagiaire",
-          notes: `Prospect converti en stagiaire${session ? ` — Session : ${session.nom ?? ("#" + session.id)}` : ""}`,
+          notes: `Prospect converti en stagiaire${session ? ` — Session : ${session.titre ?? ("#" + session.id)}` : ""}`,
           resultat: "converti",
           auteur: "Système",
         });
@@ -700,11 +701,17 @@ export const appRouter = router({
         const s = await getStagiaireById(input.id);
         if (!s) return null;
         const paiements = await listPaiementsByStagiaire(s.id);
-        // Enrichir avec le nom du prospect d'origine si disponible
+        // Enrichir avec le nom, commercial et source du prospect d'origine si disponible
         let prospectNom: string | null = null;
+        let prospectCommercial: string | null = null;
+        let prospectSource: string | null = null;
         if (s.prospectId) {
           const prospect = await getProspectById(s.prospectId);
-          if (prospect) prospectNom = `${prospect.prenom ?? ""} ${prospect.nom}`.trim();
+          if (prospect) {
+            prospectNom = `${prospect.prenom ?? ""} ${prospect.nom}`.trim();
+            prospectCommercial = prospect.commercial ?? null;
+            prospectSource = prospect.source ?? null;
+          }
         }
         return {
           ...s,
@@ -717,6 +724,8 @@ export const appRouter = router({
           })),
           montantPaye: paiements.reduce((sum, p) => sum + Number(p.montant), 0),
           prospectNom,
+          prospectCommercial,
+          prospectSource,
         };
       }),
     situationFinanciere: protectedProcedure
@@ -1022,7 +1031,7 @@ export const appRouter = router({
           nom: i.stagiaire.nom,
           prenom: i.stagiaire.prenom ?? null,
           formation: i.stagiaire.formation ?? null,
-          
+          financement: (i.inscription as any).financement ?? null,
         }));
         const pdfBuffer = await generateEmargementPdf(
           {
@@ -2406,7 +2415,7 @@ export const appRouter = router({
       if (!db) return [];
       const inscriptions = await db.select({
         financement: inscriptionsSessions.financement,
-        montantPaye: stagiaires.montantPaye,
+        montantTotal: stagiaires.montantTotal,
       }).from(inscriptionsSessions)
         .leftJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id));
       const map: Record<string, { count: number; montant: number }> = {};
@@ -2414,7 +2423,7 @@ export const appRouter = router({
         const key = row.financement ?? "Non renseigné";
         if (!map[key]) map[key] = { count: 0, montant: 0 };
         map[key].count++;
-        map[key].montant += Number(row.montantPaye ?? 0);
+        map[key].montant += Number(row.montantTotal ?? 0);
       }
       return Object.entries(map)
         .map(([type, data]) => ({ type, ...data }))
@@ -2716,6 +2725,7 @@ export const appRouter = router({
             numeroCMA: stagiaire.numeroCMA ?? undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
             formule: stagiaire.formule ?? null,
+            financement: (insc.inscription as any).financement ?? null,
           };
 
           const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;

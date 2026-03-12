@@ -373,7 +373,7 @@ export default function StagiaireFormModal({
             )}
 
             {/* ── Créneau (session initiale uniquement) ── */}
-            {effectiveTypeSession === "initiale" && (
+            {effectiveTypeSession === "preparation" && (
               <section>
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Formule / Créneau</h3>
                 <div className="grid grid-cols-2 gap-2">
@@ -668,7 +668,7 @@ export default function StagiaireFormModal({
             </section>
 
             {/* ── FCO / Mobilité ── */}
-            {(effectiveTypeSession === "continue" || effectiveTypeSession === "mobilite") && (
+            {(effectiveTypeSession === "fco" || effectiveTypeSession === "mobilite") && (
               <section>
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                   <FileCheck className="w-3.5 h-3.5" /> Informations FCO / Mobilité
@@ -709,7 +709,7 @@ export default function StagiaireFormModal({
             )}
 
             {/* ── CMA (masqué pour FCO) ── */}
-            {effectiveTypeSession !== "continue" && effectiveTypeSession !== "mobilite" && (
+            {effectiveTypeSession !== "fco" && effectiveTypeSession !== "mobilite" && (
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <FileCheck className="w-3.5 h-3.5" /> Dossier CMA

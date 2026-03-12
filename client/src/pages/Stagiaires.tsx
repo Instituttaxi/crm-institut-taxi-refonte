@@ -61,6 +61,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     dureePersonnalisee: s.dureePersonnalisee ?? null,
     prospectId: s.prospectId ?? null,
     prospectNom: s.prospectNom ?? null,
+    prospectCommercial: (s as any).prospectCommercial ?? null,
+    prospectSource: (s as any).prospectSource ?? null,
     typeFormationFCO: s.typeFormationFCO ?? null,
     dateAttestationFCO: s.dateAttestationFCO ?? null,
   };

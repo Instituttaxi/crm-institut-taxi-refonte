@@ -343,7 +343,7 @@ async function executeTool(name: string, args: any): Promise<{ result: string; d
         const stagiaires = await listStagiaires(args.recherche);
         if (stagiaires.length === 0) return { result: "Aucun stagiaire trouvé." };
         const list = stagiaires.slice(0, 20).map(s =>
-          `• ${s.nom} ${s.prenom || ""} — ${s.phone} — ${s.formation || "?"} — Financement: ${s.financement} — CMA: ${s.statutCMA} — Montant: ${s.montantTotal}€ (ID: ${s.id})`
+          `• ${s.nom} ${s.prenom || ""} — ${s.phone} — ${s.formation || "?"} — CMA: ${s.statutCMA} — Montant: ${s.montantTotal}€ (ID: ${s.id})`
         ).join("\n");
         return { result: `${stagiaires.length} stagiaire(s) trouvé(s) :\n${list}` };
       }
@@ -447,7 +447,6 @@ async function executeTool(name: string, args: any): Promise<{ result: string; d
           email: args.email || null,
           ville: args.ville || null,
           formation: args.formation || null,
-          financement: args.financement || "Personnel",
           montantTotal: args.montantTotal ? String(args.montantTotal) : "0",
           statutCMA: "Non initié",
           numeroCMA: null,

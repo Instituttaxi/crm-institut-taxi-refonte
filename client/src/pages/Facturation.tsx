@@ -154,7 +154,7 @@ function FactureFormModal({ onClose, onSuccess }: { onClose: () => void; onSucce
             >
               <option value="">— Sélectionner un stagiaire (optionnel)</option>
               {stagiaires?.map(s => (
-                <option key={s.id} value={s.id}>{s.prenom} {s.nom} · {s.financement}</option>
+                <option key={s.id} value={s.id}>{s.prenom} {s.nom}</option>
               ))}
             </select>
             <input

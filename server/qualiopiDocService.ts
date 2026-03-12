@@ -59,7 +59,7 @@ export interface StagiaireData {
   codePostal: string | null;
   ville: string | null;
   formation: string | null;
-  financement: string | null;
+  financement?: string | null;
   montantTotal: string | null;
   dateInscription?: string;
   dureePersonnalisee?: number | null;
