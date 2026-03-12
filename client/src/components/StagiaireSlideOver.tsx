@@ -421,6 +421,17 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     },
     onError: () => toast.error("Erreur lors de la désinscription"),
   });
+  const annulerInscriptionMutation = trpc.sessions.annulerInscription.useMutation({
+    onSuccess: () => {
+      toast.success("Inscription annulée.");
+      refetchSessions();
+      utils.stagiaires.list.invalidate();
+      invalidateParentSession();
+    },
+    onError: () => toast.error("Erreur lors de l'annulation"),
+  });
+  const [filtreHistorique, setFiltreHistorique] = useState<"actif" | "annule" | "tous">("actif");
+  const [confirmAnnulInscription, setConfirmAnnulInscription] = useState<{ id: number; titre: string } | null>(null);
 
    if (!stagiaire) return null;
   const montantTotal = prixFormation;
@@ -963,6 +974,25 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
             onClose={() => setSituationPdfUrl(null)}
           />
         )}
+        {/* ── MODALE CONFIRMATION ANNULATION ── */}
+        {confirmAnnulInscription && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmAnnulInscription(null)} />
+            <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-sm p-6 z-10">
+              <h3 className="text-base font-bold text-foreground mb-2">Confirmer l'annulation</h3>
+              <p className="text-sm text-muted-foreground mb-6">Confirmer l'annulation de l'inscription à <strong>{confirmAnnulInscription.titre}</strong> ?</p>
+              <div className="flex gap-3 justify-end">
+                <button onClick={() => setConfirmAnnulInscription(null)} className="px-4 py-2 text-sm rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Annuler</button>
+                <button
+                  onClick={() => { annulerInscriptionMutation.mutate({ inscriptionId: confirmAnnulInscription.id }); setConfirmAnnulInscription(null); }}
+                  disabled={annulerInscriptionMutation.isPending}
+                  className="px-4 py-2 text-sm rounded-lg font-semibold text-white disabled:opacity-50"
+                  style={{ backgroundColor: "oklch(0.45 0.20 25)" }}
+                >Confirmer</button>
+              </div>
+            </div>
+          </div>
+        )}
         {/* ── SESSIONS ── */}
         {activeTab === "sessions" && (
           <>
@@ -977,6 +1007,15 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               </button>
             </div>
 
+            {/* Filtre Actif / Archivé / Tous */}
+            <div className="flex gap-1 mt-2 mb-3">
+              {(["actif", "annule", "tous"] as const).map(f => (
+                <button key={f} onClick={() => setFiltreHistorique(f)}
+                  className="px-3 py-1 text-xs rounded-full font-medium transition-colors"
+                  style={filtreHistorique === f ? { backgroundColor: "var(--brand-navy)", color: "white" } : { backgroundColor: "var(--muted)", color: "var(--muted-foreground)" }}
+                >{f === "actif" ? "Actif" : f === "annule" ? "Archivé" : "Tous"}</button>
+              ))}
+            </div>
             {loadingSessions ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="w-5 h-5 animate-spin" style={{ color: "var(--brand-navy)" }} />
@@ -1008,7 +1047,15 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                       </tr>
                     </thead>
                     <tbody>
-                      {sessionsDuStagiaire.map(({ inscription, session }, idx) => {
+                      {sessionsDuStagiaire.filter(({ inscription, session }) => {
+                        const today = new Date();
+                        const fin = session.dateFin ? new Date(session.dateFin) : null;
+                        const isTerminee = fin ? fin < today : false;
+                        const isAnnulee = (inscription as any).statut === "annule";
+                        if (filtreHistorique === "actif") return !isAnnulee && !isTerminee;
+                        if (filtreHistorique === "annule") return isAnnulee || isTerminee;
+                        return true;
+                      }).map(({ inscription, session }, idx) => {
                         const montantTotal = Number(stagiaire.montantTotal ?? 0);
                         const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
                         const reste = Math.max(0, montantTotal - montantPaye);
@@ -1054,11 +1101,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                             </td>
                             <td className="px-3 py-2 whitespace-nowrap">
                               <button
-                                onClick={() => {
-                                  if (window.confirm(`Désinscrire ce stagiaire de "${session.titre}" ?`)) {
-                                    desinscrireMutation.mutate({ inscriptionId: inscription.id });
-                                  }
-                                }}
+                                onClick={() => setConfirmAnnulInscription({ id: inscription.id, titre: session.titre })}
                                 disabled={desinscrireMutation.isPending}
                                 className="w-6 h-6 rounded flex items-center justify-center hover:bg-red-50 transition-colors disabled:opacity-50"
                                 title="Désinscrire"

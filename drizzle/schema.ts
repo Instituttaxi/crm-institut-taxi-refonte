@@ -161,6 +161,10 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   // Présence
   present: boolean("present").default(false).notNull(),
   statutPresence: varchar("statutPresence", { length: 64 }).default("Inscrit").notNull(),
+  statut: mysqlEnum("statut", ["actif", "annule"]).default("actif").notNull(),
+  // Montants liés à cette inscription
+  montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),
+  montantPaye: decimal("montantPaye", { precision: 10, scale: 2 }).default("0"),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

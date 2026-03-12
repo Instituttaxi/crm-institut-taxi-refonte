@@ -1063,6 +1063,28 @@ export const appRouter = router({
         await desinscrireStagiaire(input.inscriptionId);
         return { success: true };
       }),
+    annulerInscription: protectedProcedure
+      .input(z.object({ inscriptionId: z.number() }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        await db.update(is).set({ statut: "annule", statutPresence: "Annulé" }).where(eq(is.id, input.inscriptionId));
+        return { success: true };
+      }),
+    updateMontantsInscription: protectedProcedure
+      .input(z.object({ inscriptionId: z.number(), montantTotal: z.number().min(0), montantPaye: z.number().min(0) }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        await db.update(is).set({ montantTotal: String(input.montantTotal), montantPaye: String(input.montantPaye) }).where(eq(is.id, input.inscriptionId));
+        return { success: true };
+      }),
     generateEmargement: protectedProcedure
       .input(z.object({ sessionId: z.number() }))
       .mutation(async ({ input }) => {
