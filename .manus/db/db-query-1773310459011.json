@@ -1,0 +1,18 @@
+{
+  "query": "SHOW COLUMNS FROM prospects LIKE 'zone';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute SHOW COLUMNS FROM prospects LIKE 'zone';",
+  "rows": [
+    {
+      "Field": "zone",
+      "Type": "varchar(8)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "NULL",
+      "Extra": ""
+    }
+  ],
+  "messages": [],
+  "stdout": "Field\tType\tNull\tKey\tDefault\tExtra\nzone\tvarchar(8)\tYES\t\tNULL\t\n",
+  "stderr": "",
+  "execution_time_ms": 350
+}
