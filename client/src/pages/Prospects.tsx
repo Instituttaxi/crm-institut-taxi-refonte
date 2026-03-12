@@ -121,14 +121,16 @@ export default function Prospects() {
 
   // Filtre relances=today depuis le Dashboard
   const [filterRelances, setFilterRelances] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(searchStr);
     setFilterRelances(params.get("relances") === "today");
   }, [searchStr]);
 
-  // Exclure les prospects archivés/inscrits du pipeline actif (sauf si filtre explicite)
+  // Onglet Pipeline (actifs) vs Archivés
   const activeProspects = prospects.filter(p => !p.archivedAt && p.status !== "Inscrit" && p.status !== "Archivé");
-  const filtered = activeProspects.filter(p => {
+  const archivedProspects = prospects.filter(p => p.archivedAt || p.status === "Inscrit" || p.status === "Archivé");
+  const filtered = (showArchived ? archivedProspects : activeProspects).filter(p => {
     const matchStatus = filterStatus === "Tous" || p.status === filterStatus;
     const matchRelances = !filterRelances || p.relance === "Aujourd'hui";
     return matchStatus && matchRelances;
@@ -182,9 +184,11 @@ export default function Prospects() {
             <p className="text-xs text-muted-foreground">{filtered.length} prospect{filtered.length > 1 ? "s" : ""}</p>
           </div>
         </div>
-        <Button onClick={() => setShowFormModal(true)} className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
-          <Plus className="w-4 h-4" /> Nouveau prospect
-        </Button>
+        {!showArchived && (
+          <Button onClick={() => setShowFormModal(true)} className="gap-2 text-sm font-semibold" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>
+            <Plus className="w-4 h-4" /> Nouveau prospect
+          </Button>
+        )}
       </div>
 
       {/* KPI */}
@@ -204,6 +208,27 @@ export default function Prospects() {
               <div className="text-xs text-muted-foreground">{label}</div>
             </div>
           </div>
+        ))}
+      </div>
+
+      {/* Onglets Pipeline / Archivés */}
+      <div className="flex gap-1 p-1 rounded-xl" style={{ backgroundColor: "var(--muted)" }}>
+        {([{ key: false, label: "Pipeline", count: activeProspects.length }, { key: true, label: "Archivés", count: archivedProspects.length }] as const).map(tab => (
+          <button
+            key={String(tab.key)}
+            onClick={() => { setShowArchived(tab.key); setFilterStatus("Tous"); }}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all"
+            style={{
+              backgroundColor: showArchived === tab.key ? "var(--background)" : "transparent",
+              color: showArchived === tab.key ? "var(--foreground)" : "var(--muted-foreground)",
+              boxShadow: showArchived === tab.key ? "0 1px 3px oklch(0 0 0 / 0.08)" : "none",
+            }}
+          >
+            {tab.label}
+            <span className="px-1.5 py-0.5 rounded-md text-xs" style={{ backgroundColor: showArchived === tab.key ? "var(--muted)" : "transparent" }}>
+              {tab.count}
+            </span>
+          </button>
         ))}
       </div>
 

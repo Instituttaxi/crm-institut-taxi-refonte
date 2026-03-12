@@ -123,8 +123,15 @@ function KpiCard({ icon: Icon, label, value, sub, trend, color, bg, progress, on
 }
 
 const STATUT_COLORS: Record<string, string> = {
-  "Nouveau": "#94a3b8", "Contacté": "#3b82f6", "Intéressé": "#8b5cf6",
-  "Inscrit": "#22c55e", "Perdu": "#ef4444", "Archivé": "#6b7280",
+  "Nouveau":     "#94a3b8",
+  "Contacté":    "#3b82f6",
+  "Rendez-vous": "#8b5cf6",
+  "Intéressé":   "#06b6d4",
+  "A inscrire":  "#22c55e",
+  "Perdu":       "#ef4444",
+  // Post-conversion
+  "Inscrit":     "#16a34a",
+  "Archivé":     "#6b7280",
 };
 
 // ── Constantes Modal Inscription Rapide ────────────────────────────────────────────

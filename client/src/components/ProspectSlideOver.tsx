@@ -850,16 +850,30 @@ function RelanceTab({ prospect }: { prospect: Prospect }) {
         ) : (
           <div className="space-y-2 max-h-64 overflow-y-auto">
             {relanceHistory.map((r: any, i: number) => (
-              <div key={r.id || i} className="bg-card rounded-lg p-3 border border-border">
+              <div
+                key={r.id || i}
+                className="rounded-lg p-3 border"
+                style={r.type === "conversion"
+                  ? { backgroundColor: "oklch(0.96 0.04 145)", borderColor: "oklch(0.85 0.08 145)" }
+                  : { backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+              >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-foreground capitalize flex items-center gap-1.5">
-                    {r.type === "email" ? "📧" : r.type === "sms" ? "📱" : "📞"} {r.type}
+                  <span className="text-xs font-semibold flex items-center gap-1.5"
+                    style={{ color: r.type === "conversion" ? "oklch(0.35 0.12 145)" : "var(--foreground)" }}
+                  >
+                    {r.type === "conversion" ? (
+                      <>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: "oklch(0.40 0.15 145)", color: "white" }}>
+                          ✓ Converti en stagiaire
+                        </span>
+                      </>
+                    ) : r.type === "email" ? "📧 Email" : r.type === "sms" ? "📱 SMS" : r.type === "rdv" ? "📅 RDV" : "📞 Téléphone"}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
                     {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
-                {r.notes && <p className="text-xs text-muted-foreground">{r.notes}</p>}
+                {r.notes && <p className="text-xs" style={{ color: r.type === "conversion" ? "oklch(0.40 0.12 145)" : "var(--muted-foreground)" }}>{r.notes}</p>}
               </div>
             ))}
           </div>
