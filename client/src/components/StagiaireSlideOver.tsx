@@ -158,7 +158,7 @@ const riStatuts: { value: StatutRI; label: string; bg: string; color: string }[]
 ];
 
 export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "financement" | "sessions" | "documents" | "rdv">("infos");
+  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "sessions" | "documents" | "rdv">("infos");
   const [showAddRdv, setShowAddRdv] = useState(false);
   const [rdvDate, setRdvDate] = useState("");
   const [rdvHeure, setRdvHeure] = useState("");
@@ -511,19 +511,6 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
         </div>
 
         <div className="flex items-center gap-2 flex-wrap mt-2">
-          {stagiaire.financement !== "—" && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
-              {stagiaire.financement}
-            </span>
-          )}
-          {stagiaire.formule && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: "oklch(0.93 0.03 250)", color: "oklch(0.35 0.12 250)" }}>
-              {stagiaire.formule}
-            </span>
-          )}
-          <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: paiementCfg.bg, color: paiementCfg.color }}>
-            {statutPaiement}
-          </span>
           <span
             className="px-2.5 py-1 rounded-full text-xs font-semibold"
             style={{ backgroundColor: cmaStatutCfg.bg, color: cmaStatutCfg.color }}
@@ -535,7 +522,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
       {/* Tabs */}
       <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
-         {(["infos", "cma", "financement", "sessions", "documents", "rdv"] as const).filter(tab => {
+         {(["infos", "cma", "sessions", "documents", "rdv"] as const).filter(tab => {
             if (tab !== "cma") return true;
             // CMA uniquement pour les stagiaires sans typeFormationFCO (= sessions préparation)
             return !(stagiaire as any)?.typeFormationFCO;
@@ -549,7 +536,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
             }}
           >
-            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "financement" ? "Financement" : tab === "sessions" ? "Sessions" : tab === "rdv" ? "RDV" : "Documents"}
+            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "sessions" ? "Sessions" : tab === "rdv" ? "RDV" : "Documents"}
           </button>
         ))}
       </div>
@@ -744,255 +731,6 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           </>
         )}
 
-        {/* ── FINANCEMENT ── */}
-        {activeTab === "financement" && (
-          <>
-            {/* Prix de la formation */}
-            <div className="bg-muted/40 rounded-xl px-4 py-3">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Prix de la formation</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="0"
-                  step="10"
-                  value={prixFormationInput}
-                  onChange={e => setPrixFormationInput(e.target.value)}
-                  onBlur={() => {
-                    const val = Math.max(0, Number(prixFormationInput) || 0);
-                    setPrixFormation(val);
-                    setPrixFormationInput(String(val));
-                    updateMontantTotalMutation.mutate({ id: stagiaire.id, montantTotal: val });
-                  }}
-                  placeholder="0"
-                  className="flex-1 px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none font-semibold"
-                  style={{ borderColor: "var(--border)" }}
-                />
-                <span className="text-sm text-muted-foreground font-medium">€</span>
-              </div>
-              {prixFormation === 0 && (
-                <p className="text-[11px] text-amber-600 mt-1.5">Saisissez le prix pour calculer la progression</p>
-              )}
-            </div>
-            {/* Statut paiement calculé */}
-            <div className="flex items-center justify-between bg-muted/40 rounded-xl px-4 py-3">
-              <span className="text-xs text-muted-foreground font-medium">Statut paiement</span>
-              <span className="px-3 py-1 rounded-full text-xs font-bold" style={{ backgroundColor: paiementCfg.bg, color: paiementCfg.color }}>
-                {statutPaiement}
-              </span>
-            </div>
-
-            {/* Résumé */}
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { label: "Total", value: `${montantTotal.toLocaleString("fr-FR")} €`, color: "var(--foreground)" },
-                { label: "Payé", value: `${montantPaye.toLocaleString("fr-FR")} €`, color: "var(--color-success)" },
-                { label: "Reste", value: `${montantReste.toLocaleString("fr-FR")} €`, color: montantReste > 0 ? "var(--color-danger)" : "var(--color-success)" },
-              ].map(({ label, value, color }) => (
-                <div key={label} className="bg-muted/40 rounded-xl p-3 text-center">
-                  <div className="text-base font-bold" style={{ color }}>{value}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{label}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Barre de progression */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-foreground">Progression du paiement</span>
-                <span className="font-semibold" style={{ color: montantReste === 0 ? "var(--color-success)" : "var(--color-warning)" }}>
-                  {progressionPct}%
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${progressionPct}%`,
-                    backgroundColor: montantReste === 0 ? "var(--color-success)" : "var(--brand-gold)",
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Liste paiements */}
-            <div className="bg-muted/40 rounded-xl p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Paiements</h4>
-                <button onClick={() => setShowAddPaiement(!showAddPaiement)} className="text-xs font-medium flex items-center gap-1" style={{ color: "var(--brand-navy)" }}>
-                  <Plus className="w-3 h-3" /> Ajouter
-                </button>
-              </div>
-              <div className="space-y-2">
-                {paiements.map((p, i) => {
-                  const sessionId = sessionsDuStagiaire?.[0]?.session?.id;
-                  const isLoading = situationLoading === (p.id ?? i);
-                  const isEditing = editingPaiementId === (p.id ?? i);
-                  return (
-                    <div key={p.id ?? i} className="bg-card rounded-lg px-3 py-2 gap-2">
-                      {isEditing ? (
-                        <div className="space-y-2">
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-[10px] text-muted-foreground">Montant (€)</label>
-                              <input type="number" min="0" step="1" value={editingPaiementData.montant} onChange={e => setEditingPaiementData(d => ({ ...d, montant: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none font-semibold" style={{ borderColor: "var(--border)" }} />
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-muted-foreground">Date</label>
-                              <input type="date" value={editingPaiementData.date} onChange={e => setEditingPaiementData(d => ({ ...d, date: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-[10px] text-muted-foreground">Mode</label>
-                              <select value={editingPaiementData.mode} onChange={e => setEditingPaiementData(d => ({ ...d, mode: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-                                {["Virement", "Chèque", "Espèces", "CB", "CPF", "Pôle Emploi"].map(m => <option key={m}>{m}</option>)}
-                              </select>
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-muted-foreground">Référence</label>
-                              <input type="text" placeholder="Référence" value={editingPaiementData.ref} onChange={e => setEditingPaiementData(d => ({ ...d, ref: e.target.value }))} className="w-full px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-                            </div>
-                          </div>
-                          <div className="flex gap-2 pt-1">
-                            <button
-                              onClick={() => {
-                                if (!p.id) return;
-                                const montant = Number(editingPaiementData.montant);
-                                if (!montant || !editingPaiementData.date) { toast.error("Montant et date requis"); return; }
-                                if (!confirm(`Modifier ce paiement : ${p.montant.toLocaleString("fr-FR")} € → ${montant.toLocaleString("fr-FR")} € ?`)) return;
-                                updatePaiementMutation.mutate({ id: p.id, montant, date: editingPaiementData.date, mode: editingPaiementData.mode, ref: editingPaiementData.ref });
-                                setEditingPaiementId(null);
-                              }}
-                              className="flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-1"
-                              style={{ backgroundColor: "var(--brand-navy)", color: "white" }}
-                            >
-                              <Check className="w-3 h-3" /> Confirmer
-                            </button>
-                            <button
-                              onClick={() => setEditingPaiementId(null)}
-                              className="flex-1 py-1.5 text-xs font-semibold rounded-lg border"
-                              style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
-                            >
-                              Annuler
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold text-foreground">{p.montant.toLocaleString("fr-FR")} €</div>
-                            <div className="text-xs text-muted-foreground">{p.date} · {p.mode} · {p.ref || "—"}</div>
-                          </div>
-                          <div className="flex items-center gap-1 flex-shrink-0">
-                            {sessionId && (
-                              <>
-                                <button title="Prévisualiser la situation financière" disabled={isLoading}
-                                  onClick={async () => {
-                                    setSituationLoading(p.id ?? i);
-                                    try {
-                                      const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
-                                      setSituationPdfUrl(res.url);
-                                    } finally { setSituationLoading(null); }
-                                  }}
-                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "var(--brand-navy)" }}
-                                >
-                                  {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
-                                </button>
-                                <a title="Télécharger la situation financière" href="#"
-                                  onClick={async (e) => {
-                                    e.preventDefault();
-                                    setSituationLoading(p.id ?? i);
-                                    try {
-                                      const res = await situationFinanciereMutation.mutateAsync({ stagiaireId: stagiaire.id, sessionId, paiementJusquAuId: p.id });
-                                      const a = document.createElement("a"); a.href = res.url; a.download = "situation_financiere.pdf"; a.click();
-                                    } finally { setSituationLoading(null); }
-                                  }}
-                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "oklch(0.40 0.15 145)" }}
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                </a>
-                              </>
-                            )}
-                            {p.id && (
-                              <>
-                                <button title="Modifier ce paiement"
-                                  onClick={() => {
-                                    setEditingPaiementId(p.id ?? i);
-                                    setEditingPaiementData({ montant: String(p.montant), date: p.date, mode: p.mode, ref: p.ref || "" });
-                                  }}
-                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "var(--brand-gold)" }}
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
-                                <button title="Supprimer ce paiement"
-                                  onClick={() => {
-                                    if (!confirm(`Supprimer le paiement de ${p.montant.toLocaleString("fr-FR")} € du ${p.date} ?`)) return;
-                                    deletePaiementMutation.mutate({ id: p.id! });
-                                  }}
-                                  className="p-1.5 rounded-lg hover:bg-muted transition-colors" style={{ color: "var(--color-danger)" }}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {showAddPaiement && (
-                <div className="mt-3 space-y-2 p-3 bg-card rounded-lg border border-border">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="number" placeholder="Montant (€)" value={newPaiement.montant} onChange={e => setNewPaiement({ ...newPaiement, montant: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-                    <input type="date" value={newPaiement.date} onChange={e => setNewPaiement({ ...newPaiement, date: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <select value={newPaiement.mode} onChange={e => setNewPaiement({ ...newPaiement, mode: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-                      {["Virement", "Chèque", "Espèces", "CB", "CPF", "Pôle Emploi"].map(m => <option key={m}>{m}</option>)}
-                    </select>
-                    <input type="text" placeholder="Référence" value={newPaiement.ref} onChange={e => setNewPaiement({ ...newPaiement, ref: e.target.value })} className="px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-                  </div>
-                  <div className="flex gap-2">
-                    <button onClick={handleAddPaiement} className="flex-1 py-1.5 text-xs font-semibold rounded-lg" style={{ backgroundColor: "var(--brand-navy)", color: "white" }}>Ajouter</button>
-                    <button onClick={() => setShowAddPaiement(false)} className="flex-1 py-1.5 text-xs font-semibold rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}>Annuler</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-        {/* ── MODALE SITUATION FINANCIÈRE ── */}
-        {situationPdfUrl && (
-          <PdfPreviewModal
-            url={situationPdfUrl}
-            title="Situation financière stagiaire"
-            onClose={() => setSituationPdfUrl(null)}
-          />
-        )}
-        {/* ── MODALE CONFIRMATION ANNULATION ── */}
-        {confirmAnnulInscription && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmAnnulInscription(null)} />
-            <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-sm p-6 z-10">
-              <h3 className="text-base font-bold text-foreground mb-2">Confirmer l'annulation</h3>
-              <p className="text-sm text-muted-foreground mb-6">Confirmer l'annulation de l'inscription à <strong>{confirmAnnulInscription.titre}</strong> ?</p>
-              <div className="flex gap-3 justify-end">
-                <button onClick={() => setConfirmAnnulInscription(null)} className="px-4 py-2 text-sm rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Annuler</button>
-                <button
-                  onClick={() => { annulerInscriptionMutation.mutate({ inscriptionId: confirmAnnulInscription.id }); setConfirmAnnulInscription(null); }}
-                  disabled={annulerInscriptionMutation.isPending}
-                  className="px-4 py-2 text-sm rounded-lg font-semibold text-white disabled:opacity-50"
-                  style={{ backgroundColor: "oklch(0.45 0.20 25)" }}
-                >Confirmer</button>
-              </div>
-            </div>
-          </div>
-        )}
         {/* ── SESSIONS ── */}
         {activeTab === "sessions" && (
           <>
