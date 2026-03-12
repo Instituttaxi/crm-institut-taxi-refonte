@@ -373,8 +373,8 @@ async function executeTool(name: string, args: any): Promise<{ result: string; d
         let text = `📊 Dashboard CRM :\n`;
         text += `• Prospects actifs : ${stats.totalProspects}\n`;
         text += `• Stagiaires inscrits : ${stats.totalStagiaires}\n`;
-        text += `• CA encaissé : ${stats.caEncaisse}€\n`;
-        text += `• CMA validés : ${stats.cmaValides}\n`;
+        text += `• Stagiaires en formation : ${stats.stagiairesEnFormation}\n`;
+        text += `• Inscriptions ce mois : ${stats.inscriptionsPeriode}\n`;
         text += `\nProspects par statut : ${parStatut.map(p => `${p.statut}: ${p.count}`).join(", ")}\n`;
         text += `Stagiaires par financement : ${parFin.map(s => `${s.financement}: ${s.count}`).join(", ")}\n`;
         text += `\n💰 Facturation : Facturé ${factStats.totalFacture}€ | Encaissé ${factStats.totalEncaisse}€ | En attente ${factStats.totalEnAttente}€\n`;

@@ -4,7 +4,7 @@ import { FORMATIONS_ALL } from "@shared/formations";
 import { getFinancementsByTypeSession } from "@/shared/financement";
 import { useState, useMemo } from "react";
 import {
-  Users, TrendingUp, Award, AlertTriangle,
+  Users, TrendingUp, AlertTriangle,
   ArrowUpRight, ArrowDownRight, Minus, UserPlus, GraduationCap,
   Phone, Calendar, UserCheck, ChevronLeft, ChevronRight, MapPin,
   Clock, BarChart3, Plus, Zap, X, Loader2, Mail, User,
@@ -169,11 +169,10 @@ export default function Dashboard() {
     return labels[period];
   }, [period]);
 
-  // Progress bar values (relative to some max for visual)
+  // Progress bar values
   const prospectsProgress = Math.min(100, ((stats?.prospectsActifs ?? 0) / Math.max(1, (stats?.totalProspects ?? 1))) * 100);
-  const stagiaireProgress = Math.min(100, ((stats?.nouveauxStagiairesMois ?? 0) / Math.max(1, 10)) * 100);
-  const caProgress = stats?.caTotal ? Math.min(100, ((stats?.caEncaisse ?? 0) / stats.caTotal) * 100) : 0;
-  const cmaProgress = Math.min(100, ((stats?.cmaValides ?? 0) / Math.max(1, (stats?.cmaValides ?? 0) + (stats?.cmaEnAttente ?? 0))) * 100);
+  const stagiaireProgress = Math.min(100, ((stats?.stagiairesEnFormation ?? 0) / Math.max(1, stats?.totalStagiaires ?? 1)) * 100);
+  const inscriptionsProgress = Math.min(100, Math.min((stats?.inscriptionsPeriode ?? 0) / 10, 1) * 100);
 
   return (
     <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-screen-xl mx-auto pb-20 lg:pb-6">
@@ -220,22 +219,37 @@ export default function Dashboard() {
             color="oklch(0.40 0.15 240)" bg="oklch(0.96 0.04 240)"
             progress={prospectsProgress}
             onClick={() => navigate("/prospects")} />
-          <KpiCard icon={GraduationCap} label="Stagiaires inscrits" value={stats?.totalStagiaires ?? 0}
-            sub={`+${stats?.nouveauxStagiairesMois ?? 0} ${periodLabel.toLowerCase()}`} trend="up"
+          <KpiCard icon={GraduationCap} label="Stagiaires en formation" value={stats?.stagiairesEnFormation ?? 0}
+            sub="Sessions en cours" trend="up"
             color="oklch(0.40 0.15 145)" bg="oklch(0.94 0.05 145)"
             progress={stagiaireProgress}
-            onClick={() => navigate("/stagiaires")} />
-          <KpiCard icon={TrendingUp} label="CA encaissé" value={formatEuro(stats?.caEncaisse ?? 0)}
-            sub={`/ ${formatEuro(stats?.caTotal ?? 0)}`} trend="flat"
+            onClick={() => navigate("/sessions?statut=En+cours")} />
+          <KpiCard icon={TrendingUp} label="Inscriptions" value={stats?.inscriptionsPeriode ?? 0}
+            sub={periodLabel} trend="up"
             color="oklch(0.50 0.17 70)" bg="oklch(0.97 0.04 70)"
-            progress={caProgress}
-            onClick={() => navigate("/facturation")} />
-          <KpiCard icon={Award} label="CMA validés" value={stats?.cmaValides ?? 0}
-            sub={`${stats?.cmaEnAttente ?? 0} en attente`}
-            trend={stats?.cmaEnAttente ? "down" : "flat"}
-            color="oklch(0.40 0.12 270)" bg="oklch(0.96 0.04 270)"
-            progress={cmaProgress}
-            onClick={() => navigate("/stagiaires")} />
+            progress={inscriptionsProgress}
+            onClick={() => navigate("/sessions")} />
+          <div
+            onClick={() => navigate("/prospects")}
+            className="cursor-pointer"
+            style={{ backgroundColor: "oklch(0.96 0.04 270)", borderRadius: "20px", padding: "16px", boxShadow: "0 4px 16px rgba(0,0,0,0.06)", border: "1px solid var(--border)" }}
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: "oklch(0.40 0.12 270)", opacity: 0.15 }} />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sources de prospects</span>
+            </div>
+            <div className="space-y-1">
+              {(stats?.sourcesProspects ?? []).map(s => (
+                <div key={s.source} className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">{s.icon} {s.source}</span>
+                  <span className="font-bold text-foreground">{s.count}</span>
+                </div>
+              ))}
+              {(!stats?.sourcesProspects || stats.sourcesProspects.length === 0) && (
+                <p className="text-xs text-muted-foreground">Aucune source cette période</p>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

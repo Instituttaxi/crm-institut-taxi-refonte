@@ -222,23 +222,24 @@ export async function getDashboardStats(period: "day" | "week" | "month" = "mont
   const db = await getDb();
   if (!db) return {
     totalProspects: 0, prospectsActifs: 0, totalStagiaires: 0,
-    cmaValides: 0, cmaEnAttente: 0, caEncaisse: 0, caTotal: 0,
-    nouveauxProspectsMois: 0, nouveauxStagiairesMois: 0, period,
+    stagiairesEnFormation: 0, inscriptionsPeriode: 0,
+    sourcesProspects: [] as { source: string; icon: string; count: number }[],
+    nouveauxProspectsMois: 0, period,
   };
 
-  const [allProspects, allStagiaires, allPaiements] = await Promise.all([
+  const [allProspects, allStagiaires, allInscriptions, allSessions] = await Promise.all([
     db.select().from(prospects).orderBy(desc(prospects.createdAt)),
     db.select().from(stagiaires).orderBy(desc(stagiaires.createdAt)),
-    db.select().from(paiementsStagiaires),
+    db.select().from(inscriptionsSessions),
+    db.select().from(sessions),
   ]);
 
   const now = new Date();
-  // Compute period start date
   let periodStart: Date;
   if (period === "day") {
     periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
   } else if (period === "week") {
-    const dayOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1; // Monday = 0
+    const dayOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1;
     periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek, 0, 0, 0);
   } else {
     periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -248,34 +249,53 @@ export async function getDashboardStats(period: "day" | "week" | "month" = "mont
     !["Inscrit", "Perdu", "Archivé"].includes(p.statut)
   ).length;
 
-  const cmaValides = allStagiaires.filter(s => s.statutCMA === "Validé CMA").length;
-  const cmaEnAttente = allStagiaires.filter(s =>
-    ["En attente", "Payé traitement", "Dossier complexe"].includes(s.statutCMA ?? "")
-  ).length;
-
-  // Filter paiements by period
-  const periodPaiements = allPaiements.filter(p => new Date(p.createdAt) >= periodStart);
-  const caEncaisse = periodPaiements.reduce((sum, p) => sum + Number(p.montant), 0);
-  const caTotal = allStagiaires.reduce((sum, s) => sum + Number(s.montantTotal ?? 0), 0);
-
-  // New prospects/stagiaires in period
   const nouveauxProspectsMois = allProspects.filter(p =>
     new Date(p.createdAt) >= periodStart
   ).length;
-  const nouveauxStagiairesMois = allStagiaires.filter(s =>
-    new Date(s.createdAt) >= periodStart
+
+  // Stagiaires en formation : inscrits dans une session dont dateDebut <= today <= dateFin
+  const todayStr = now.toISOString().slice(0, 10);
+  const sessionEnCoursIds = new Set(
+    allSessions.filter(s => s.dateDebut <= todayStr && s.dateFin >= todayStr).map(s => s.id)
+  );
+  const stagiairesEnFormation = new Set(
+    allInscriptions.filter(i => sessionEnCoursIds.has(i.sessionId)).map(i => i.stagiaireId)
+  ).size;
+
+  // Inscriptions créées dans la période
+  const inscriptionsPeriode = allInscriptions.filter(i =>
+    new Date(i.createdAt) >= periodStart
   ).length;
+
+  // Sources de prospects dans la période
+  const PRIORITY_SOURCES = ["MaFormation", "Appel téléphonique", "Bouche à oreille", "Site web"];
+  const SOURCE_ICONS: Record<string, string> = {
+    "MaFormation": "🎓", "Appel téléphonique": "📞",
+    "Bouche à oreille": "🤝", "Site web": "🌐",
+    "Publicité": "📢", "Partenaire": "👥",
+    "Réseaux sociaux": "📱", "Google": "🔎",
+  };
+  const periodProspects = allProspects.filter(p => new Date(p.createdAt) >= periodStart);
+  const sourceCounts: Record<string, number> = {};
+  for (const p of periodProspects) {
+    const src = p.source ?? "Autre";
+    sourceCounts[src] = (sourceCounts[src] ?? 0) + 1;
+  }
+  const sourcesProspects = [
+    ...PRIORITY_SOURCES.map(s => ({ source: s, icon: SOURCE_ICONS[s] ?? "📋", count: sourceCounts[s] ?? 0 })),
+    ...Object.entries(sourceCounts)
+      .filter(([s]) => !PRIORITY_SOURCES.includes(s))
+      .map(([s, count]) => ({ source: s, icon: SOURCE_ICONS[s] ?? "📋", count })),
+  ];
 
   return {
     totalProspects: allProspects.length,
     prospectsActifs,
     totalStagiaires: allStagiaires.length,
-    cmaValides,
-    cmaEnAttente,
-    caEncaisse,
-    caTotal,
+    stagiairesEnFormation,
+    inscriptionsPeriode,
+    sourcesProspects,
     nouveauxProspectsMois,
-    nouveauxStagiairesMois,
     period,
   };
 }
