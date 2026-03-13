@@ -682,3 +682,14 @@
 - [x] Corriger la colonne Formation : afficher typeFormation (ex: "Taxi initial") et non sessionTitre (ex: "AVRIL 2026")
 - [x] Cards mobiles : supprimer badges Financement, CMA, Formule — afficher uniquement le type de formation
 - [x] Tableau desktop : sous-titre sessionTitre affiché en gris sous le typeFormation
+
+## Phase 42 — Audit cohérence Stagiaires ↔ Sessions
+
+- [x] Backend : listInscriptionsBySession filtre statut=annule par défaut (includeAnnule=false), mais getById sessions passe includeAnnule=true pour afficher l'historique
+- [x] Backend : enrichissement stagiaires.list retourne resultatExamen et inscriptionStatut de la dernière inscription
+- [x] Frontend Stagiaires.tsx : supprimer état filterFinancement et variable financementsDisponibles (inutilisés)
+- [x] Frontend Stagiaires.tsx : KPI "Examens réussis" basé sur resultatExamen (inscription) au lieu de statutExamenTheorique (stagiaire)
+- [x] Frontend Stagiaires.tsx : filtres "Examen réussi/échoué" basés sur resultatExamen
+- [x] Frontend SessionSlideOver : nbInscrits exclut les inscriptions annulées (taux remplissage correct)
+- [x] Frontend SessionSlideOver : lignes annulées grisées (opacity 0.5) dans tableau desktop et cards mobiles
+- [x] Frontend StagiaireSlideOver : lignes annulées grisées (opacity 0.55) dans l'onglet Sessions

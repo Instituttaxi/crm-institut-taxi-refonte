@@ -515,7 +515,9 @@ export const appRouter = router({
               sessionTypeFormation: sess.typeFormation,
               creneau: insc.creneau,
               statutPresence: insc.statutPresence,
+              resultatExamen: insc.resultatExamen,
               dateInscription: insc.createdAt,
+              statut: insc.statut,
             })
             .from(insc)
             .innerJoin(sess, eq(insc.sessionId, sess.id))
@@ -529,7 +531,9 @@ export const appRouter = router({
               (s as any)._inscriptionCreneau = inscriptions[0].creneau;
               (s as any)._sessionTypeFormation = inscriptions[0].sessionTypeFormation;
               (s as any)._statutPresence = inscriptions[0].statutPresence;
+              (s as any)._resultatExamen = inscriptions[0].resultatExamen;
               (s as any)._dateInscription = inscriptions[0].dateInscription;
+              (s as any)._inscriptionStatut = inscriptions[0].statut;
             }
           }
           return {
@@ -547,6 +551,8 @@ export const appRouter = router({
             inscriptionCreneau: (s as any)._inscriptionCreneau ?? null,
             sessionTypeFormation: (s as any)._sessionTypeFormation ?? null,
             statutPresence: (s as any)._statutPresence ?? null,
+            resultatExamen: (s as any)._resultatExamen ?? null,
+            inscriptionStatut: (s as any)._inscriptionStatut ?? null,
             dateInscription: (s as any)._dateInscription ?? null,
           };
         }));
@@ -1009,7 +1015,7 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const s = await getSessionById(input.id);
         if (!s) return null;
-        const inscrits = await listInscriptionsBySession(s.id);
+        const inscrits = await listInscriptionsBySession(s.id, true); // inclure les annulés pour l'affichage
         const inscritsEnriched = await Promise.all(inscrits.map(async (i) => {
           const paiements = await listPaiementsByStagiaire(i.stagiaire.id);
           const montantPaye = paiements.reduce((sum, p) => sum + Number(p.montant), 0);

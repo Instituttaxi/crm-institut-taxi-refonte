@@ -1,5 +1,5 @@
 import {
-  Search, Plus, GraduationCap, Users, CreditCard, FileCheck, ChevronRight, Loader2, Trash2,
+  Search, Plus, GraduationCap, Users, FileCheck, ChevronRight, Loader2, Trash2,
   Phone, Mail, MapPin
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -11,21 +11,6 @@ import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "@/components/
 import StagiaireFormModal from "@/components/StagiaireFormModal";
 import { trpc } from "@/lib/trpc";
 
-const financementColors: Record<string, { color: string; bg: string }> = {
-  CPF:              { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
-  "Pôle Emploi":   { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-  Autofinancement:  { color: "oklch(0.55 0.18 85)",  bg: "oklch(0.97 0.04 85)" },
-  OPCO:             { color: "oklch(0.55 0.15 300)", bg: "oklch(0.96 0.04 300)" },
-  "—":              { color: "oklch(0.44 0 0)",      bg: "oklch(0.93 0 0)" },
-};
-
-const cmaColors: Record<string, { color: string; bg: string }> = {
-  "Validé CMA":      { color: "white", bg: "oklch(0.40 0.15 145)" },
-  "Payé traitement": { color: "white", bg: "oklch(0.40 0.12 270)" },
-  "En attente":      { color: "oklch(0.44 0 0)", bg: "oklch(0.50 0.17 70)" },
-  "Dossier complexe":{ color: "white", bg: "oklch(0.45 0.20 25)" },
-  "Non initié":      { color: "oklch(0.44 0 0)", bg: "oklch(0.87 0 0)" },
-};
 
 function getInitials(name: string) {
   return name.trim().split(/\s+/).map(w => w[0]?.toUpperCase() || "").slice(0, 2).join("");
@@ -79,7 +64,7 @@ export default function Stagiaires() {
   const [filterStatut, setFilterStatut] = useState("Tous");
   const [filterFormation, setFilterFormation] = useState("Tous");
   const [filterSession, setFilterSession] = useState("Tous");
-  const [filterFinancement, setFilterFinancement] = useState("Tous");
+
   const [selectedStagiaireId, setSelectedStagiaireId] = useState<number | null>(null);
    const [showFormModal, setShowFormModal] = useState(false);
   const [defaultFormation, setDefaultFormation] = useState<string | undefined>(undefined);
@@ -97,10 +82,6 @@ export default function Stagiaires() {
   const { data: rawStagiaires = [], isLoading } = trpc.stagiaires.list.useQuery({ search: search || undefined });
   const { data: sessionsData = [] } = trpc.sessions.list.useQuery();
   const sessionOptions = (sessionsData as any[]).map((s: any) => ({ id: s.id, titre: s.titre }));
-  const financementsDisponibles = Array.from(new Set(
-    (rawStagiaires as any[]).map((s: any) => s.inscriptionFinancement).filter(Boolean)
-  )) as string[];
-
   const createMutation = trpc.stagiaires.create.useMutation({
     onSuccess: () => { utils.stagiaires.list.invalidate(); },
     onError: (e) => toast.error(`Erreur : ${e.message}`),
@@ -127,8 +108,8 @@ export default function Stagiaires() {
     if (filterStatut !== "Tous") {
       if (filterStatut === "En formation" && !sessionsEnCours.has(s.sessionId)) return false;
       if (filterStatut === "Formation terminée" && !sessionsTerminees.has(s.sessionId)) return false;
-      if (filterStatut === "Examen réussi" && s.statutExamenTheorique !== "reussi") return false;
-      if (filterStatut === "Examen échoué" && s.statutExamenTheorique !== "echoue") return false;
+      if (filterStatut === "Examen réussi" && s.resultatExamen !== "reussi") return false;
+      if (filterStatut === "Examen échoué" && s.resultatExamen !== "echoue") return false;
     }
     if (filterFormation !== "Tous") {
       const sess = (sessionsData as any[]).find((ss: any) => ss.id === s.sessionId);
@@ -136,7 +117,6 @@ export default function Stagiaires() {
       if (!tf.includes(filterFormation.toLowerCase())) return false;
     }
     if (filterSession !== "Tous" && String(s.sessionId) !== filterSession) return false;
-    if (filterFinancement !== "Tous" && s.inscriptionFinancement !== filterFinancement) return false;
     return true;
   }).map(toUIStagiaire);
 
@@ -189,7 +169,7 @@ export default function Stagiaires() {
         {[
           { label: "Total stagiaires", value: stagiaires.length, icon: Users, color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
           { label: "Actifs (en formation)", value: stagiaires.filter(s => !(s as any).archivedAt).length, icon: GraduationCap, color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-          { label: "Examens réussis", value: stagiaires.filter(s => (s as any).statutExamenTheorique === "reussi").length, icon: FileCheck, color: "oklch(0.45 0.18 145)", bg: "oklch(0.96 0.04 145)" },
+          { label: "Examens réussis", value: (rawStagiaires as any[]).filter(s => s.resultatExamen === "reussi").length, icon: FileCheck, color: "oklch(0.45 0.18 145)", bg: "oklch(0.96 0.04 145)" },
           { label: "Anciens stagiaires", value: stagiaires.filter(s => !!(s as any).archivedAt).length, icon: FileCheck, color: "oklch(0.50 0.10 60)", bg: "oklch(0.97 0.04 60)" },
         ].map(({ label, value, icon: Icon, color, bg }) => (
           <div key={label} className="bg-card rounded-xl p-4 flex items-center gap-3" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)" }}>

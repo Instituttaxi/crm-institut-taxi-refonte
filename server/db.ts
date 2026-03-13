@@ -504,16 +504,19 @@ export async function getSessionById(id: number): Promise<Session | undefined> {
 
 // ─── Inscriptions Sessions ────────────────────────────────────────────────────
 
-export async function listInscriptionsBySession(sessionId: number) {
+export async function listInscriptionsBySession(sessionId: number, includeAnnule = false) {
   const db = await getDb();
   if (!db) return [];
+  const { ne } = await import("drizzle-orm");
+  const baseWhere = eq(inscriptionsSessions.sessionId, sessionId);
+  const whereClause = includeAnnule ? baseWhere : and(baseWhere, ne(inscriptionsSessions.statut, "annule"));
   return db.select({
     inscription: inscriptionsSessions,
     stagiaire: stagiaires,
   })
     .from(inscriptionsSessions)
     .innerJoin(stagiaires, eq(inscriptionsSessions.stagiaireId, stagiaires.id))
-    .where(eq(inscriptionsSessions.sessionId, sessionId));
+    .where(whereClause);
 }
 
 export async function inscrireStagiaire(data: InsertInscriptionSession): Promise<{ id: number }> {

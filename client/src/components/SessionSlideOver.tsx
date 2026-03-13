@@ -196,7 +196,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   if (!sessionId) return null;
 
   const statutStyle = session ? (STATUT_SESSION_COLORS[session.statut] ?? STATUT_SESSION_COLORS["Planifiée"]) : STATUT_SESSION_COLORS["Planifiée"];
-  const nbInscrits = session?.inscrits?.length ?? 0;
+  const nbInscrits = session?.inscrits?.filter((i: any) => i.inscription?.statut !== "annule").length ?? 0;
   const isFull = nbInscrits >= (session?.capaciteMax ?? 30);
   const tauxRemplissage = session ? Math.round((nbInscrits / (session.capaciteMax ?? 30)) * 100) : 0;
 
@@ -907,6 +907,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 const isPresent = inscription.present;
                                 const statPres = inscription.statutPresence;
                                 const isRowPending = pendingRowId === inscription.id || pendingExamenStagId === stagiaire.id || pendingResultatId === inscription.id;
+                                const isAnnule = (inscription as any).statut === "annule";
 
                                 // ── Priorité calculée (initiale uniquement) ─────────────────
                                 const docsRow = isInitiale ? (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined : null;
@@ -932,7 +933,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 if (isInitiale && cmaStatutRow === "En attente") alertes.push("CMA à envoyer");
                                 return (
                                   <tr key={inscription.id}
-                                    style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
+                                    style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)", opacity: isAnnule ? 0.5 : 1 }}>
                                     {/* Nom (sans initiales) */}
                                     <td className="px-3 py-2">
                                       <span
@@ -1378,9 +1379,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                       const isPresent = inscription.present;
                       const statPres = inscription.statutPresence;
                       const isInitiale = session.typeSession === "preparation";
+                      const isAnnuleCard = (inscription as any).statut === "annule";
                       return (
                         <div key={inscription.id} className="p-3 rounded-xl border cursor-pointer hover:opacity-90 transition-opacity"
-                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", opacity: isAnnuleCard ? 0.5 : 1 }}
                           onClick={() => setSelectedStagiaire({
                             id: stagiaire.id,
                             initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),

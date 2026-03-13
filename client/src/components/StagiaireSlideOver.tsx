@@ -363,8 +363,9 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                         const presenceCfg = PRESENCE_CFG[inscription.statutPresence ?? "Inscrit"] ?? PRESENCE_CFG["Inscrit"];
                         const resultat = (inscription as any).resultatExamen ?? "en_attente";
                         const resultatCfg = RESULTAT_CFG[resultat] ?? RESULTAT_CFG["en_attente"];
+                        const isAnnule = (inscription as any).statut === "annule";
                         return (
-                          <tr key={inscription.id} style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)" }}>
+                          <tr key={inscription.id} style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)", opacity: isAnnule ? 0.55 : 1 }}>
                             {/* Session */}
                             <td className="px-3 py-2 whitespace-nowrap">
                               <span
