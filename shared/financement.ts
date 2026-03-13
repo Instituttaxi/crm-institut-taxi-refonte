@@ -1,31 +1,23 @@
-// ─── Listes de financement normalisées ──────────────────────────────────────
-// Source unique de vérité pour tous les formulaires du CRM
+// ─── Liste officielle des financements ───────────────────────────────────────
+// Architecture : Prospect → Inscription → Session → Stagiaire
+// Source unique de vérité pour tous les formulaires, filtres et tableaux du CRM.
 
-/** Financements disponibles pour les sessions de type "preparation" */
-export const FINANCEMENTS_PREPARATION = [
+/** Liste officielle des financements (toutes formations confondues) */
+export const FINANCEMENTS_ALL = [
+  "Personnel",
   "CPF",
-  "ALMA",
-  "CB",
-  "Virement",
-  "Chèque",
-  "Espèce",
-  "Financement entreprise",
-  "Pôle emploi",
+  "France Travail",
+  "Entreprise",
+  "Autre financement",
 ] as const;
 
-/** Financements disponibles pour les sessions de type "fco" ou "mobilite" */
-export const FINANCEMENTS_FCO_MOBILITE = [
-  "CB",
-  "Virement",
-  "Chèque",
-  "Espèce",
-  "Financement entreprise",
-] as const;
+export type Financement = typeof FINANCEMENTS_ALL[number];
 
-/** Retourne la liste de financements selon le type de session */
-export function getFinancementsByTypeSession(typeSession?: string | null): readonly string[] {
-  if (typeSession === "fco" || typeSession === "mobilite") {
-    return FINANCEMENTS_FCO_MOBILITE;
-  }
-  return FINANCEMENTS_PREPARATION;
+/** Alias pour compatibilité */
+export const FINANCEMENTS_PREPARATION = FINANCEMENTS_ALL;
+export const FINANCEMENTS_FCO_MOBILITE = FINANCEMENTS_ALL;
+
+/** Retourne la liste officielle des financements (unifiée) */
+export function getFinancementsByTypeSession(_typeSession?: string | null): readonly string[] {
+  return FINANCEMENTS_ALL;
 }

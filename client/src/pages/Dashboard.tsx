@@ -7,7 +7,7 @@ import {
   Users, TrendingUp, AlertTriangle,
   ArrowUpRight, ArrowDownRight, Minus, UserPlus, GraduationCap,
   Phone, Calendar, UserCheck, ChevronLeft, ChevronRight, MapPin,
-  Clock, Plus, Zap, X, Loader2, Mail, User,
+  Clock, Plus, X, Loader2, Mail, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -155,7 +155,6 @@ export default function Dashboard() {
   const [, navigate] = useLocation();
   const [period, setPeriod] = useState<Period>("week");
   const [_offset, setOffset] = useState(0);
-  const [showInscriptionRapide, setShowInscriptionRapide] = useState(false);
 
   // Préférences utilisateur (kpiStyle)
   const { data: prefs } = trpc.preferences.get.useQuery();
@@ -200,18 +199,6 @@ export default function Dashboard() {
             onPrev={() => setOffset(o => o - 1)}
             onNext={() => setOffset(o => o + 1)}
           />
-          {/* CTA visible on desktop only — mobile uses FAB */}
-          <div className="hidden sm:flex items-center gap-2">
-            <button
-              onClick={() => setShowInscriptionRapide(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "oklch(0.45 0.18 145)" }}
-            >
-              <Zap className="w-4 h-4" />
-              Inscription rapide
-            </button>
-
-          </div>
         </div>
       </div>
 
@@ -521,272 +508,8 @@ export default function Dashboard() {
         <Plus className="w-6 h-6" />
       </button>
 
-      {/* Modal inscription rapide */}
-      {showInscriptionRapide && (
-        <InscriptionRapideModal onClose={() => setShowInscriptionRapide(false)} />
-      )}
+
     </div>
   );
 }
 
-function InscriptionRapideModal({ onClose }: { onClose: () => void }) {
-  const utils = trpc.useUtils();
-  const { data: sessions = [] } = trpc.sessions.list.useQuery();
-
-  const [form, setForm] = useState({
-    nom: "", prenom: "", phone: "", email: "",
-    formation: "VTC", formule: "Jour" as typeof FORMULES[number],
-    financement: "CPF", sessionId: "",
-    parcours: "initiale" as "initiale" | "passerelle" | "repassage",
-    categorie: "taxi" as "taxi" | "vtc",
-    zone: "",
-  });
-  const selectedSession = sessions.find(s => String(s.id) === form.sessionId);
-  const sessionType = selectedSession?.typeSession ?? null;
-  const [emailSuggestions, setEmailSuggestions] = useState<string[]>([]);
-  const [submitting, setSubmitting] = useState(false);
-
-  const createMutation = trpc.stagiaires.create.useMutation();
-  const inscrireMutation = trpc.sessions.inscrire.useMutation();
-
-  const set = (field: string, value: string) => setForm(f => ({ ...f, [field]: value }));
-
-  const handleEmailChange = (val: string) => {
-    set("email", val);
-    if (val.includes("@")) {
-      const [local, partial] = val.split("@");
-      if (partial !== undefined) {
-        setEmailSuggestions(
-          EMAIL_DOMAINS.filter(d => d.startsWith(partial)).map(d => `${local}@${d}`)
-        );
-      }
-    } else {
-      setEmailSuggestions([]);
-    }
-  };
-
-  const handleSubmit = async () => {
-    if (!form.nom.trim() || !form.phone.trim()) {
-      toast.error("Nom et téléphone obligatoires");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const { id } = await createMutation.mutateAsync({
-        nom: form.nom.trim(),
-        prenom: form.prenom.trim() || undefined,
-        phone: form.phone.trim(),
-        email: form.email.trim() || undefined,
-        formation: form.formation,
-        financement: form.financement,
-        statutCMA: "Non initié",
-      } as any);
-      if (form.sessionId) {
-        await inscrireMutation.mutateAsync({
-          stagiaireId: id,
-          sessionId: Number(form.sessionId),
-          creneau: form.formule.toLowerCase().replace("-", "") as any,
-          financement: form.financement || undefined,
-          ...(sessionType !== "preparation" ? {
-            parcours: form.parcours,
-            categorie: form.categorie,
-            zone: form.categorie === "taxi" && form.zone ? form.zone : undefined,
-          } : {}),
-        } as any);
-        toast.success("Stagiaire inscrit à la session !");
-      } else {
-        toast.success("Stagiaire créé !");
-      }
-      utils.stagiaires.list.invalidate();
-      utils.dashboard.stats.invalidate();
-      onClose();
-    } catch {
-      toast.error("Erreur lors de la création");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-md z-10">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5" style={{ color: "oklch(0.45 0.18 145)" }} />
-            <h3 className="text-base font-bold text-foreground">Inscription rapide</h3>
-          </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted">
-            <X className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-3">
-          {/* Nom + Prénom */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Nom *</label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <input
-                  value={form.nom} onChange={e => set("nom", e.target.value)}
-                  placeholder="DUPONT"
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none uppercase"
-                  style={{ borderColor: "var(--border)" }}
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Prénom</label>
-              <input
-                value={form.prenom} onChange={e => set("prenom", e.target.value)}
-                placeholder="Jean"
-                className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                style={{ borderColor: "var(--border)" }}
-              />
-            </div>
-          </div>
-
-          {/* Téléphone */}
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">Téléphone *</label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <input
-                type="tel" value={form.phone} onChange={e => set("phone", e.target.value)}
-                placeholder="06 12 34 56 78"
-                className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                style={{ borderColor: "var(--border)" }}
-              />
-            </div>
-          </div>
-
-          {/* Email avec autocomplétion domaine */}
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">Email</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <input
-                type="email" value={form.email} onChange={e => handleEmailChange(e.target.value)}
-                placeholder="jean.dupont@gmail.com"
-                className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                style={{ borderColor: "var(--border)" }}
-                list="ir-email-suggestions"
-                autoComplete="off"
-              />
-              <datalist id="ir-email-suggestions">
-                {emailSuggestions.map(s => <option key={s} value={s} />)}
-              </datalist>
-            </div>
-          </div>
-
-          {/* Formation + Formule */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Formation</label>
-              <select
-                value={form.formation} onChange={e => set("formation", e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                style={{ borderColor: "var(--border)" }}
-              >
-                {FORMATIONS_RAPIDE.map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Formule</label>
-              <select
-                value={form.formule} onChange={e => set("formule", e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                style={{ borderColor: "var(--border)" }}
-              >
-                {FORMULES.map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </div>
-          </div>
-
-          {/* Financement */}
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">Financement</label>
-            <select
-              value={form.financement} onChange={e => set("financement", e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-              style={{ borderColor: "var(--border)" }}
-            >
-              {getFinancementsByTypeSession(sessionType ?? undefined).map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
-          </div>
-
-          {/* Session */}
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">Session (optionnel)</label>
-            <select
-              value={form.sessionId} onChange={e => set("sessionId", e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-              style={{ borderColor: "var(--border)" }}
-            >
-              <option value="">— Aucune session —</option>
-              {sessions.filter(s => s.statut !== "Terminée" && s.statut !== "Annulée").map(s => (
-                <option key={s.id} value={s.id}>
-                  {s.titre}{s.typeSession === "fco" ? " (FCO)" : s.typeSession === "mobilite" ? " (Mobilité)" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-          {/* Parcours / Catégorie / Zone — uniquement si session FCO ou Mobilité */}
-          {form.sessionId && sessionType && sessionType !== "preparation" && (
-            <div className="space-y-3 p-3 rounded-xl" style={{ backgroundColor: "var(--muted)", border: "1px solid var(--border)" }}>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Détails inscription</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Parcours</label>
-                  <select value={form.parcours} onChange={e => set("parcours", e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }}>
-                    <option value="initiale">Initiale</option>
-                    <option value="passerelle">Passerelle</option>
-                    <option value="repassage">Repassage</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Catégorie</label>
-                  <select value={form.categorie} onChange={e => set("categorie", e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }}>
-                    <option value="taxi">Taxi</option>
-                    <option value="vtc">VTC</option>
-                  </select>
-                </div>
-              </div>
-              {form.categorie === "taxi" && (
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Zone / Département</label>
-                  <input type="text" value={form.zone} onChange={e => set("zone", e.target.value)}
-                    placeholder="Ex: 75, 93, 94..."
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }} />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-border flex gap-3">
-          <button onClick={onClose} className="flex-1 py-2.5 text-sm font-semibold rounded-xl border hover:bg-muted transition-colors" style={{ borderColor: "var(--border)" }}>
-            Annuler
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="flex-1 py-2.5 text-sm font-semibold rounded-xl text-white flex items-center justify-center gap-2 transition-colors"
-            style={{ backgroundColor: "oklch(0.45 0.18 145)" }}
-          >
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            Inscrire
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}

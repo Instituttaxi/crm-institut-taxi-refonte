@@ -3295,24 +3295,70 @@ export const appRouter = router({
       }),
     create: protectedProcedure
       .input(z.object({
-        stagiaireId: z.number(),
+        // Origine : stagiaire existant OU création directe
+        stagiaireId: z.number().optional(), // si stagiaire existant
+        prospectId: z.number().optional(), // si depuis prospect
+        // Données personnelles (pour création directe ou recherche)
+        nom: z.string().optional(),
+        prenom: z.string().optional(),
+        phone: z.string().optional(),
+        email: z.string().optional(),
+        // Formation
+        formation: z.string().optional(),
         sessionId: z.number(),
-        financement: z.string().optional(),
         creneau: z.enum(["jour", "soir", "weekend", "repassage"]).default("jour"),
-        zone: z.string().optional(),
+        zone: z.string().optional(), // département taxi
+        // Financement
+        financement: z.string().optional(),
         montantTotal: z.number().min(0).default(0),
         montantPaye: z.number().min(0).default(0),
         statutFinancement: z.enum(["en_attente", "valide", "refuse"]).default("en_attente"),
+        // Administratif
+        statutInscription: z.string().default("Inscrit"),
         statutDossier: z.enum(["incomplet", "complet", "en_cours"]).default("incomplet"),
+        statutCMA: z.string().default("Non initié"),
         notes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const { getDb } = await import("./db");
         const db = await getDb();
         if (!db) throw new Error("DB unavailable");
-        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { inscriptionsSessions: is, stagiaires: stag } = await import("../drizzle/schema.js");
+        const { eq, or } = await import("drizzle-orm");
+        let stagiaireId = input.stagiaireId;
+        // Recherche ou création automatique du stagiaire
+        if (!stagiaireId) {
+          // Recherche par téléphone ou email
+          if (input.phone || input.email) {
+            const conditions = [];
+            if (input.phone) conditions.push(eq(stag.phone, input.phone));
+            if (input.email) conditions.push(eq(stag.email, input.email));
+            const existing = await db.select({ id: stag.id })
+              .from(stag)
+              .where(conditions.length > 1 ? or(...conditions) : conditions[0])
+              .limit(1);
+            if (existing.length > 0) {
+              stagiaireId = existing[0].id;
+            }
+          }
+          // Création si non trouvé
+          if (!stagiaireId) {
+            if (!input.nom || !input.phone) throw new Error("Nom et téléphone requis pour créer un stagiaire");
+            const created = await db.insert(stag).values({
+              nom: input.nom.trim(),
+              prenom: input.prenom?.trim() ?? null,
+              phone: input.phone.trim(),
+              email: input.email?.trim() ?? null,
+              formation: input.formation ?? null,
+              statutCMA: input.statutCMA,
+              prospectId: input.prospectId ?? null,
+            });
+            stagiaireId = Number(created[0].insertId);
+          }
+        }
+        // Création de l'inscription
         const result = await db.insert(is).values({
-          stagiaireId: input.stagiaireId,
+          stagiaireId: stagiaireId!,
           sessionId: input.sessionId,
           financement: input.financement ?? null,
           creneau: input.creneau,
@@ -3321,8 +3367,10 @@ export const appRouter = router({
           montantPaye: String(input.montantPaye),
           statutFinancement: input.statutFinancement,
           statutDossier: input.statutDossier,
+          statutCMA: input.statutCMA,
+          statutPresence: input.statutInscription,
         });
-        return { id: Number(result[0].insertId) };
+        return { id: Number(result[0].insertId), stagiaireId };
       }),
   }),
 });

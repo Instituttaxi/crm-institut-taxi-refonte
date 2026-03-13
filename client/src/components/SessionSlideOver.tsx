@@ -15,6 +15,7 @@ import SessionFormModal from "./SessionFormModal";
 import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "./StagiaireSlideOver";
 import StagiaireFormModal from "./StagiaireFormModal";
 import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
+import { NouvelleInscriptionSlideOver } from "@/components/NouvelleInscriptionSlideOver";
 
 const DOCS_REQUIS_KEYS = ["permis_recto_verso", "piece_identite", "photo_identite", "justificatif_domicile", "signature"] as const;
 const DOCS_REQUIS_LABELS: Record<string, string> = {
@@ -399,16 +400,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           {/* Right actions — always visible */}
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
-              onClick={() => setShowProspectInscription(v => !v)}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "oklch(0.40 0.15 240)" }}>
-              <UserPlus className="w-3.5 h-3.5" /> Inscrire un prospect
-            </button>
-            <button
               onClick={() => setShowInscriptionRapide(true)}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
               style={{ backgroundColor: "oklch(0.45 0.18 145)" }}>
-              <Zap className="w-3.5 h-3.5" /> Inscription rapide
+              <UserPlus className="w-3.5 h-3.5" /> Nouvelle inscription
             </button>
             <button
               onClick={handleExportCSV}
@@ -553,15 +548,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                   </div>
                   {!isFull ? (
                     <div className="flex gap-1">
-                      <button onClick={() => setShowProspectInscription(v => !v)}
-                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                        style={{ backgroundColor: "oklch(0.40 0.15 240)" }}>
-                        <UserPlus className="w-3.5 h-3.5" /> Prospect
-                      </button>
                       <button onClick={() => setShowInscriptionRapide(true)}
                         className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
                         style={{ backgroundColor: "oklch(0.45 0.18 145)" }}>
-                        <Zap className="w-3.5 h-3.5" /> Rapide
+                        <UserPlus className="w-3.5 h-3.5" /> Inscrire
                       </button>
                     </div>
                   ) : (
@@ -1511,17 +1501,19 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           </div>
         </div>
       )}
-      {/* Modal Inscription rapide */}
-      {showInscriptionRapide && session && (
-        <InscriptionRapideSessionModal
-          session={session}
-          onClose={() => setShowInscriptionRapide(false)}
-          onCreated={() => {
-            utils.sessions.getById.invalidate({ id: sessionId! });
-            utils.stagiaires.list.invalidate();
-          }}
-        />
-      )}
+      {/* Nouvelle inscription — composant réutilisable avec session pré-remplie */}
+      <NouvelleInscriptionSlideOver
+        open={showInscriptionRapide}
+        onClose={() => setShowInscriptionRapide(false)}
+        onSuccess={() => {
+          utils.sessions.getById.invalidate({ id: sessionId! });
+          utils.stagiaires.list.invalidate();
+          utils.inscriptions.list.invalidate();
+          setShowInscriptionRapide(false);
+        }}
+        prefilledSessionId={session?.id}
+        prefilledSessionTitre={session?.titre ?? session?.typeFormation ?? undefined}
+      />
       {/* Modale confirmation suppression session */}
       {showDeleteSessionConfirm && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm">

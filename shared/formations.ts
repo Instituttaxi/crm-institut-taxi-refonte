@@ -1,44 +1,45 @@
-// ─── Source de vérité : liste des formations ─────────────────────────────────
-// Utilisée par ProspectFormModal, ProspectSlideOver, StagiaireFormModal,
-// InscriptionRapideModal (Dashboard) et filtres Sessions.
+// ─── Source de vérité : liste officielle des formations ──────────────────────
+// Architecture : Prospect → Inscription → Session → Stagiaire
+// Utilisée par tous les formulaires, filtres, tableaux et badges du CRM.
 
-export const FORMATIONS_INITIALE = [
-  "Initial Taxi",
-  "Initial VTC",
+export const FORMATIONS_TAXI = [
+  "Taxi initial",
   "Passerelle Taxi",
-  "Passerelle VTC",
+  "Mobilité Taxi",
+  "FCO Taxi",
 ] as const;
 
-export const FORMATIONS_CONTINUE = [
-  "FCO Taxi",
+export const FORMATIONS_VTC = [
+  "VTC initial",
+  "Passerelle VTC",
   "FCO VTC",
 ] as const;
 
-export const FORMATIONS_MOBILITE = [
-  "Mobilité Taxi",
-] as const;
-
 export const FORMATIONS_ALL = [
-  ...FORMATIONS_INITIALE,
-  ...FORMATIONS_CONTINUE,
-  ...FORMATIONS_MOBILITE,
+  ...FORMATIONS_TAXI,
+  ...FORMATIONS_VTC,
 ] as const;
 
 export type Formation = typeof FORMATIONS_ALL[number];
 
-/** Retourne true si la formation concerne la catégorie Taxi */
+/** Retourne true si la formation nécessite un département taxi */
 export function isTaxiFormation(formation: string): boolean {
-  return formation.toLowerCase().includes("taxi");
+  return FORMATIONS_TAXI.includes(formation as typeof FORMATIONS_TAXI[number]);
 }
 
-/** Retourne true si la formation concerne la catégorie VTC */
+/** Retourne true si la formation est VTC (pas de département taxi) */
 export function isVtcFormation(formation: string): boolean {
-  return formation.toLowerCase().includes("vtc");
+  return FORMATIONS_VTC.includes(formation as typeof FORMATIONS_VTC[number]);
 }
 
 export function getFormationsForType(type?: "preparation" | "fco" | "mobilite"): readonly string[] {
-  if (type === "fco") return FORMATIONS_CONTINUE;
-  if (type === "mobilite") return FORMATIONS_MOBILITE;
-  if (type === "preparation") return FORMATIONS_INITIALE;
+  if (type === "fco") return ["FCO Taxi", "FCO VTC"];
+  if (type === "mobilite") return ["Mobilité Taxi"];
+  if (type === "preparation") return ["Taxi initial", "VTC initial", "Passerelle Taxi", "Passerelle VTC"];
   return FORMATIONS_ALL;
 }
+
+// Alias pour compatibilité avec l'ancien code
+export const FORMATIONS_INITIALE = ["Taxi initial", "VTC initial", "Passerelle Taxi", "Passerelle VTC"] as const;
+export const FORMATIONS_CONTINUE = ["FCO Taxi", "FCO VTC"] as const;
+export const FORMATIONS_MOBILITE = ["Mobilité Taxi"] as const;

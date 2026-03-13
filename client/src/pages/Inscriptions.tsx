@@ -1,10 +1,10 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { FORMATIONS_ALL } from "@shared/formations";
-import { FINANCEMENTS_PREPARATION, FINANCEMENTS_FCO_MOBILITE } from "@shared/financement";
+import { FINANCEMENTS_ALL } from "@shared/financement";
 import { useLocation } from "wouter";
+import { NouvelleInscriptionSlideOver } from "@/components/NouvelleInscriptionSlideOver";
 
-const ALL_FINANCEMENTS = Array.from(new Set([...FINANCEMENTS_PREPARATION, ...FINANCEMENTS_FCO_MOBILITE]));
 const STATUTS_CMA = ["Non initié", "En cours", "Validé", "Refusé"];
 
 // ─── Slide-over Modifier Inscription ──────────────────────────────────────────
@@ -57,7 +57,7 @@ function ModifierInscriptionSlideOver({ inscription, onClose }: { inscription: a
             <label className="text-xs text-muted-foreground mb-1 block">Financement</label>
             <select value={financement} onChange={e => setFinancement(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
               <option value="">— Sélectionner —</option>
-              {ALL_FINANCEMENTS.map(f => <option key={f} value={f}>{f}</option>)}
+              {FINANCEMENTS_ALL.map(f => <option key={f} value={f}>{f}</option>)}
             </select>
           </div>
 
@@ -127,131 +127,6 @@ function ModifierInscriptionSlideOver({ inscription, onClose }: { inscription: a
   );
 }
 
-// ─── Slide-over Nouvelle Inscription ──────────────────────────────────────────
-function NouvelleInscriptionSlideOver({ onClose }: { onClose: () => void }) {
-  const utils = trpc.useUtils();
-  const [stagiaireSearch, setStagiaireSearch] = useState("");
-  const [stagiaireId, setStagiaireId] = useState<number | null>(null);
-  const [sessionId, setSessionId] = useState<number | null>(null);
-  const [financement, setFinancement] = useState("");
-  const [zone, setZone] = useState("");
-  const [montantTotal, setMontantTotal] = useState(0);
-  const [creneau, setCreneau] = useState<"jour" | "soir" | "weekend" | "repassage">("jour");
-
-  const { data: stagiaires = [] } = trpc.stagiaires.list.useQuery({ search: stagiaireSearch || undefined });
-  const { data: sessions = [] } = trpc.sessions.list.useQuery();
-
-  const createMutation = trpc.inscriptions.create.useMutation({
-    onSuccess: () => { utils.inscriptions.list.invalidate(); onClose(); },
-  });
-
-  const handleCreate = () => {
-    if (!stagiaireId || !sessionId) return;
-    createMutation.mutate({
-      stagiaireId,
-      sessionId,
-      financement: financement || undefined,
-      zone: zone || undefined,
-      montantTotal,
-      creneau,
-    });
-  };
-
-  const selectedStagiaire = (stagiaires as any[]).find((s: any) => s.id === stagiaireId);
-  const selectedSession = (sessions as any[]).find((s: any) => s.id === sessionId);
-
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end" style={{ background: "rgba(0,0,0,0.4)" }}>
-      <div className="w-full max-w-md bg-background h-full overflow-y-auto flex flex-col shadow-xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b">
-          <h2 className="text-base font-semibold">Nouvelle inscription</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl leading-none">&times;</button>
-        </div>
-        <div className="p-5 space-y-4 flex-1">
-          {/* Stagiaire */}
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Stagiaire *</label>
-            <input
-              type="text"
-              placeholder="Rechercher un stagiaire…"
-              value={stagiaireSearch}
-              onChange={e => { setStagiaireSearch(e.target.value); setStagiaireId(null); }}
-              className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none mb-1"
-              style={{ borderColor: "var(--border)" }}
-            />
-            {stagiaireSearch && !selectedStagiaire && (
-              <div className="border rounded-lg overflow-hidden max-h-40 overflow-y-auto" style={{ borderColor: "var(--border)" }}>
-                {(stagiaires as any[]).slice(0, 8).map((s: any) => (
-                  <button key={s.id} onClick={() => { setStagiaireId(s.id); setStagiaireSearch(`${s.prenom ?? ""} ${s.nom}`); }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors border-b last:border-b-0">
-                    {s.prenom} {s.nom} <span className="text-xs text-muted-foreground">{s.phone}</span>
-                  </button>
-                ))}
-                {(stagiaires as any[]).length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">Aucun résultat</p>}
-              </div>
-            )}
-            {selectedStagiaire && <p className="text-xs text-green-600 font-medium">✓ {selectedStagiaire.prenom} {selectedStagiaire.nom}</p>}
-          </div>
-
-          {/* Session */}
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Session *</label>
-            <select value={sessionId ?? ""} onChange={e => setSessionId(Number(e.target.value) || null)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-              <option value="">— Sélectionner une session —</option>
-              {(sessions as any[]).map((s: any) => (
-                <option key={s.id} value={s.id}>{s.titre} ({s.dateDebut})</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Créneau */}
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Créneau</label>
-            <select value={creneau} onChange={e => setCreneau(e.target.value as "jour" | "soir" | "weekend" | "repassage")} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-              <option value="jour">Jour</option>
-              <option value="soir">Soir</option>
-              <option value="weekend">Weekend</option>
-              <option value="repassage">Repassage</option>
-            </select>
-          </div>
-
-          {/* Département Taxi */}
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Département Taxi</label>
-            <input type="text" value={zone} onChange={e => setZone(e.target.value)} placeholder="75, 93…" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-          </div>
-
-          {/* Financement */}
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Financement</label>
-            <select value={financement} onChange={e => setFinancement(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-              <option value="">— Sélectionner —</option>
-              {ALL_FINANCEMENTS.map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
-          </div>
-
-          {/* Montant */}
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Montant total (€)</label>
-            <input type="number" min="0" step="0.01" value={montantTotal} onChange={e => setMontantTotal(parseFloat(e.target.value) || 0)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
-          </div>
-        </div>
-        <div className="px-5 py-4 border-t flex gap-2">
-          <button onClick={onClose} className="flex-1 px-4 py-2 text-sm rounded-lg border hover:bg-accent transition-colors">Annuler</button>
-          <button
-            onClick={handleCreate}
-            disabled={!stagiaireId || !sessionId || createMutation.isPending}
-            className="flex-1 px-4 py-2 text-sm rounded-lg text-white font-medium transition-colors disabled:opacity-50"
-            style={{ background: "oklch(0.45 0.15 145)" }}
-          >
-            {createMutation.isPending ? "Création…" : "Créer l'inscription"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Page principale Inscriptions ─────────────────────────────────────────────
 export default function Inscriptions() {
   const [, setLocation] = useLocation();
@@ -260,8 +135,13 @@ export default function Inscriptions() {
   const [filtreFinancement, setFiltreFinancement] = useState("");
   const [filtreStatut, setFiltreStatut] = useState("");
   const [filtreStatutCMA, setFiltreStatutCMA] = useState("");
+  const [filtreStatutFinancement, setFiltreStatutFinancement] = useState("");
+  const [filtreDateDebut, setFiltreDateDebut] = useState("");
+  const [filtreDateFin, setFiltreDateFin] = useState("");
   const [selectedInscription, setSelectedInscription] = useState<any | null>(null);
   const [slideOver, setSlideOver] = useState<"modifier" | "dossier" | "nouvelle" | null>(null);
+
+  const utils = trpc.useUtils();
 
   const { data: inscriptions = [], isLoading } = trpc.inscriptions.list.useQuery({
     formation: filtreFormation || undefined,
@@ -271,15 +151,29 @@ export default function Inscriptions() {
   });
 
   const filtered = useMemo(() => {
-    if (!searchQ.trim()) return inscriptions;
-    const q = searchQ.toLowerCase();
-    return (inscriptions as any[]).filter((i: any) =>
-      `${i.stagiairePrenom} ${i.stagiaireNom}`.toLowerCase().includes(q) ||
-      (i.sessionTitre ?? "").toLowerCase().includes(q) ||
-      (i.stagiairePhone ?? "").includes(q) ||
-      (i.stagiaireEmail ?? "").toLowerCase().includes(q)
-    );
-  }, [inscriptions, searchQ]);
+    let list = inscriptions as any[];
+    if (searchQ.trim()) {
+      const q = searchQ.toLowerCase();
+      list = list.filter((i: any) =>
+        `${i.stagiairePrenom} ${i.stagiaireNom}`.toLowerCase().includes(q) ||
+        (i.sessionTitre ?? "").toLowerCase().includes(q) ||
+        (i.stagiairePhone ?? "").includes(q) ||
+        (i.stagiaireEmail ?? "").toLowerCase().includes(q)
+      );
+    }
+    if (filtreStatutFinancement) {
+      list = list.filter((i: any) => (i.statutFinancement ?? "en_attente") === filtreStatutFinancement);
+    }
+    if (filtreDateDebut) {
+      const debut = new Date(filtreDateDebut).getTime();
+      list = list.filter((i: any) => i.createdAt && new Date(i.createdAt).getTime() >= debut);
+    }
+    if (filtreDateFin) {
+      const fin = new Date(filtreDateFin).getTime() + 86400000; // inclure le jour de fin
+      list = list.filter((i: any) => i.createdAt && new Date(i.createdAt).getTime() <= fin);
+    }
+    return list;
+  }, [inscriptions, searchQ, filtreStatutFinancement, filtreDateDebut, filtreDateFin]);
 
   const totalMontant = (filtered as any[]).reduce((s: number, i: any) => s + Number(i.montantTotal ?? 0), 0);
   const totalPaye = (filtered as any[]).reduce((s: number, i: any) => s + Number(i.montantPaye ?? 0), 0);
@@ -288,6 +182,12 @@ export default function Inscriptions() {
   const openModifier = (insc: any) => { setSelectedInscription(insc); setSlideOver("modifier"); };
   const openDossier = (insc: any) => { setSelectedInscription(insc); setSlideOver("dossier"); };
   const closeSlideOver = () => { setSelectedInscription(null); setSlideOver(null); };
+
+  const hasFilters = filtreFormation || filtreFinancement || filtreStatut || filtreStatutCMA || filtreStatutFinancement || filtreDateDebut || filtreDateFin || searchQ;
+  const resetFilters = () => {
+    setFiltreFormation(""); setFiltreFinancement(""); setFiltreStatut(""); setFiltreStatutCMA("");
+    setFiltreStatutFinancement(""); setFiltreDateDebut(""); setFiltreDateFin(""); setSearchQ("");
+  };
 
   const getStatutBadge = (statut: string) => {
     if (statut === "annule") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700">Annulé</span>;
@@ -353,7 +253,13 @@ export default function Inscriptions() {
         </select>
         <select value={filtreFinancement} onChange={e => setFiltreFinancement(e.target.value)} className="px-3 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
           <option value="">Tous financements</option>
-          {ALL_FINANCEMENTS.map(f => <option key={f} value={f}>{f}</option>)}
+          {FINANCEMENTS_ALL.map(f => <option key={f} value={f}>{f}</option>)}
+        </select>
+        <select value={filtreStatutFinancement} onChange={e => setFiltreStatutFinancement(e.target.value)} className="px-3 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
+          <option value="">Statut financement</option>
+          <option value="en_attente">En attente</option>
+          <option value="valide">Validé</option>
+          <option value="refuse">Refusé</option>
         </select>
         <select value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)} className="px-3 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
           <option value="">Tous statuts</option>
@@ -364,8 +270,17 @@ export default function Inscriptions() {
           <option value="">Tous CMA</option>
           {STATUTS_CMA.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
-        {(filtreFormation || filtreFinancement || filtreStatut || filtreStatutCMA || searchQ) && (
-          <button onClick={() => { setFiltreFormation(""); setFiltreFinancement(""); setFiltreStatut(""); setFiltreStatutCMA(""); setSearchQ(""); }} className="px-3 py-1.5 text-xs rounded-lg border hover:bg-accent transition-colors text-muted-foreground">
+        {/* Filtres date */}
+        <div className="flex items-center gap-1">
+          <label className="text-xs text-muted-foreground">Du</label>
+          <input type="date" value={filtreDateDebut} onChange={e => setFiltreDateDebut(e.target.value)} className="px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+        </div>
+        <div className="flex items-center gap-1">
+          <label className="text-xs text-muted-foreground">Au</label>
+          <input type="date" value={filtreDateFin} onChange={e => setFiltreDateFin(e.target.value)} className="px-2 py-1.5 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
+        </div>
+        {hasFilters && (
+          <button onClick={resetFilters} className="px-3 py-1.5 text-xs rounded-lg border hover:bg-accent transition-colors text-muted-foreground">
             Réinitialiser
           </button>
         )}
@@ -442,10 +357,12 @@ export default function Inscriptions() {
         <ModifierInscriptionSlideOver inscription={selectedInscription} onClose={closeSlideOver} />
       )}
 
-      {/* Slide-over Nouvelle inscription */}
-      {slideOver === "nouvelle" && (
-        <NouvelleInscriptionSlideOver onClose={closeSlideOver} />
-      )}
+      {/* Slide-over Nouvelle inscription — composant réutilisable */}
+      <NouvelleInscriptionSlideOver
+        open={slideOver === "nouvelle"}
+        onClose={closeSlideOver}
+        onSuccess={() => { utils.inscriptions.list.invalidate(); closeSlideOver(); }}
+      />
 
       {/* Slide-over Dossier */}
       {slideOver === "dossier" && selectedInscription && (
