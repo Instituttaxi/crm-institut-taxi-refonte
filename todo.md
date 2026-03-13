@@ -656,3 +656,22 @@
 ## Bug — Adresse prospect non transmise lors conversion→stagiaire
 
 - [x] Adresse, codePostal, ville du prospect récupérés et transmis lors de la conversion prospect→stagiaire
+
+## Feature — Connexion Sessions ↔ Fiche stagiaire
+
+- [ ] SessionSlideOver : ajouter sélecteur Présence (Inscrit/Présent/Absent) par ligne stagiaire
+- [ ] SessionSlideOver : ajouter sélecteur Résultat examen (—/Réussi/Échoué) par ligne stagiaire
+- [ ] SessionSlideOver : remplacer icône désinscrit par bouton "Annuler" → statut "Annulé" dans inscriptions_sessions
+- [ ] StagiaireSlideOver onglet Sessions : afficher colonnes Statut + Résultat depuis inscriptions_sessions
+- [ ] Page Stagiaires tableau : supprimer colonnes Formule, Financement, CMA, Paiement, Inscrit le
+
+## Phase 40 — Statuts d'inscription et résultats d'examen
+
+- [x] SessionSlideOver : ajouter colonne "Présence" avec sélecteur (Inscrit/Présent/Absent) par ligne stagiaire
+- [x] SessionSlideOver : ajouter colonne "Résultat" avec sélecteur (—/Réussi/Échoué/Absent) par ligne stagiaire
+- [x] SessionSlideOver : remplacer bouton Trash2 par bouton "Annuler" qui met statutPresence="Annulé" via annulerInscription
+- [x] SessionSlideOver : modale confirmation "Annuler cette inscription ?" (conserve l'historique)
+- [x] StagiaireSlideOver : onglet Sessions affiche déjà Statut + Résultat avec badges colorés
+- [x] StagiaireSlideOver : ajout badge "Annulé" dans PRESENCE_CFG
+- [x] Page Stagiaires : suppression colonnes Formule, Financement, CMA, Paiement, Inscrit le
+- [x] Page Stagiaires : tableau simplifié avec uniquement Stagiaire, Contact, Formation, Actions

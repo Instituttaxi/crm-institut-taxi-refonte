@@ -67,6 +67,7 @@ const PRESENCE_CFG: Record<string, { bg: string; color: string }> = {
   Présent:  { bg: "oklch(0.96 0.04 145)", color: "oklch(0.40 0.15 145)" },
   Absent:   { bg: "oklch(0.97 0.04 25)",  color: "oklch(0.45 0.20 25)"  },
   Inscrit:  { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
+  Annulé:   { bg: "oklch(0.96 0.00 0)",   color: "oklch(0.45 0.00 0)"   },
 };
 
 // ─── Composant principal ──────────────────────────────────────────────────────

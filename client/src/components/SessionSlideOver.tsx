@@ -149,6 +149,23 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
+  const annulerInscriptionMutation = trpc.sessions.annulerInscription.useMutation({
+    onSuccess: () => {
+      toast.success("Inscription annulée");
+      utils.sessions.getById.invalidate({ id: sessionId! });
+      utils.sessions.list.invalidate();
+    },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+
+  const [pendingResultatId, setPendingResultatId] = useState<number | null>(null);
+  const updateResultatMutation = trpc.sessions.updateResultatExamen.useMutation({
+    onMutate: (vars) => { setPendingResultatId(vars.inscriptionId); },
+    onSettled: () => { setPendingResultatId(null); },
+    onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
+    onError: (e) => toast.error("Erreur : " + e.message),
+  });
+
   const presenceMutation = trpc.sessions.marquerPresence.useMutation({
     onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
     onError: (e) => toast.error("Erreur : " + e.message),
@@ -873,6 +890,8 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>}
                                 {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Priorité</th>}
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Présence</th>
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Résultat</th>
                                 <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
                               </tr>
                             </thead>
@@ -887,7 +906,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 const exCfg = EXAMEN_CFG[examen] ?? EXAMEN_CFG.en_attente;
                                 const isPresent = inscription.present;
                                 const statPres = inscription.statutPresence;
-                                const isRowPending = pendingRowId === inscription.id || pendingExamenStagId === stagiaire.id;
+                                const isRowPending = pendingRowId === inscription.id || pendingExamenStagId === stagiaire.id || pendingResultatId === inscription.id;
 
                                 // ── Priorité calculée (initiale uniquement) ─────────────────
                                 const docsRow = isInitiale ? (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined : null;
@@ -1172,6 +1191,62 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         )}
                                       </div>
                                     </td>}
+                                    {/* Présence */}
+                                    <td className="px-3 py-2">
+                                      {(() => {
+                                        const presVal = inscription.statutPresence ?? "Inscrit";
+                                        const presCfg: Record<string, { bg: string; color: string }> = {
+                                          "Inscrit": { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
+                                          "Présent": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
+                                          "Absent": { bg: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" },
+                                          "Annulé": { bg: "oklch(0.97 0.01 0)", color: "oklch(0.50 0.00 0)" },
+                                        };
+                                        const cfg = presCfg[presVal] ?? presCfg["Inscrit"];
+                                        return (
+                                          <select
+                                            value={presVal}
+                                            disabled={isRowPending || presVal === "Annulé"}
+                                            onChange={e => {
+                                              const val = e.target.value;
+                                              presenceMutation.mutate({ inscriptionId: inscription.id, present: val === "Présent", statutPresence: val });
+                                            }}
+                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                            style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+                                            <option value="Inscrit">Inscrit</option>
+                                            <option value="Présent">Présent</option>
+                                            <option value="Absent">Absent</option>
+                                          </select>
+                                        );
+                                      })()}
+                                    </td>
+                                    {/* Résultat examen */}
+                                    <td className="px-3 py-2">
+                                      {(() => {
+                                        const resVal = inscription.resultatExamen ?? "en_attente";
+                                        const resCfg: Record<string, { bg: string; color: string; label: string }> = {
+                                          "en_attente": { bg: "oklch(0.97 0.01 0)", color: "oklch(0.55 0.00 0)", label: "—" },
+                                          "reussi": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)", label: "Réussi" },
+                                          "echoue": { bg: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)", label: "Échoué" },
+                                          "absent": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)", label: "Absent" },
+                                        };
+                                        const cfg = resCfg[resVal] ?? resCfg["en_attente"];
+                                        return (
+                                          <select
+                                            value={resVal}
+                                            disabled={isRowPending}
+                                            onChange={e => {
+                                              updateResultatMutation.mutate({ inscriptionId: inscription.id, resultatExamen: e.target.value as "reussi" | "echoue" | "en_attente" | "absent" });
+                                            }}
+                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                                            style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+                                            <option value="en_attente">—</option>
+                                            <option value="reussi">Réussi</option>
+                                            <option value="echoue">Échoué</option>
+                                            <option value="absent">Absent</option>
+                                          </select>
+                                        );
+                                      })()}
+                                    </td>
                                     {/* Actions */}
                                     <td className="px-3 py-2">
                                       <div className="flex items-center gap-1">
@@ -1262,9 +1337,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         )}
                                         <button
                                           onClick={() => setPendingDesinscrireId(inscription.id)}
-                                          title="Désinscrire"
-                                          className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted">
-                                          <Trash2 className="w-3 h-3 text-muted-foreground" />
+                                          title="Annuler l'inscription"
+                                          className="px-2 py-0.5 rounded text-[10px] font-semibold hover:opacity-80 transition-opacity"
+                                          style={{ backgroundColor: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" }}>
+                                          Annuler
                                         </button>
                                       </div>
                                     </td>
@@ -1546,7 +1622,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           </div>
         </div>
       )}
-      {/* Modale confirmation désinscription */}
+      {/* Modale confirmation annulation inscription */}
       {pendingDesinscrireId !== null && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="bg-background rounded-2xl shadow-2xl p-6 w-80 border" style={{ borderColor: "var(--border)" }}>
@@ -1555,13 +1631,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                 <AlertTriangle className="w-5 h-5" style={{ color: "var(--color-danger)" }} />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">Désinscrire ce stagiaire ?</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Il sera retiré de cette session.</p>
+                <p className="text-sm font-semibold text-foreground">Annuler cette inscription ?</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Le statut passera à "Annulé" et restera visible dans l'historique.</p>
               </div>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setPendingDesinscrireId(null)} className="flex-1 py-2 text-sm font-semibold rounded-xl border transition-colors hover:bg-muted" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Annuler</button>
-              <button onClick={() => { const id = pendingDesinscrireId; setPendingDesinscrireId(null); desinscrireMutation.mutate({ inscriptionId: id }); }} className="flex-1 py-2 text-sm font-semibold rounded-xl text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--color-danger)" }}>Désinscrire</button>
+              <button onClick={() => setPendingDesinscrireId(null)} className="flex-1 py-2 text-sm font-semibold rounded-xl border transition-colors hover:bg-muted" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Fermer</button>
+              <button onClick={() => { const id = pendingDesinscrireId; setPendingDesinscrireId(null); annulerInscriptionMutation.mutate({ inscriptionId: id }); }} className="flex-1 py-2 text-sm font-semibold rounded-xl text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--color-danger)" }}>Confirmer</button>
             </div>
           </div>
         </div>

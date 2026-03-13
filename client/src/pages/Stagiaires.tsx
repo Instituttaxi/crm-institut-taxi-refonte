@@ -402,18 +402,13 @@ export default function Stagiaires() {
             <table className="w-full">
               <thead>
                 <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                  {["Stagiaire", "Contact", "Formation", "Formule", "Financement", "CMA", "Paiement", "Inscrit le", ""].map(h => (
+                  {["Stagiaire", "Contact", "Formation", ""].map(h => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((s) => {
-                  const finCfg = financementColors[s.financement] || financementColors["—"];
-                  const cmaCfg = cmaColors[s.statutCMA ?? "Non initié"] || cmaColors["Non initié"];
-                  const montantPaye = s.montantPaye ?? 0;
-                  const montantTotal = s.montantTotal ?? 0;
-                  const pct = montantTotal > 0 ? Math.min(100, Math.round((montantPaye / montantTotal) * 100)) : 0;
                   return (
                     <tr
                       key={s.id}
@@ -444,52 +439,7 @@ export default function Stagiaires() {
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
-                        {(s as any).formule ? (
-                          <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: "oklch(0.93 0.03 250)", color: "oklch(0.35 0.12 250)" }}>
-                            {(s as any).formule}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
-                          style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
-                          {s.financement}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col gap-1">
-                          <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
-                            style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
-                            {s.statutCMA}
-                          </span>
-                          {s.statutCMA === "Validé CMA" && montantTotal > 0 && pct >= 100 && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                              style={{ backgroundColor: "oklch(0.94 0.06 145)", color: "oklch(0.38 0.15 145)" }}>
-                              ✓ Dossier complet
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {montantTotal > 0 ? (
-                          <div className="w-24">
-                            <div className="flex justify-between text-xs mb-1">
-                              <span className="text-muted-foreground">{montantPaye}€</span>
-                              <span className="font-semibold text-foreground">{pct}%</span>
-                            </div>
-                            <div className="h-1.5 rounded-full" style={{ backgroundColor: "var(--border)" }}>
-                              <div className="h-full rounded-full transition-all"
-                                style={{ width: `${pct}%`, backgroundColor: pct === 100 ? "oklch(0.50 0.15 145)" : "oklch(0.55 0.18 85)" }} />
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{s.inscrit}</td>
+
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
                           <button
