@@ -1,0 +1,18 @@
+{
+  "query": "SHOW COLUMNS FROM inscriptions_sessions LIKE '%CMA%';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute SHOW COLUMNS FROM inscriptions_sessions LIKE '%CMA%';",
+  "rows": [
+    {
+      "Field": "statutCMA",
+      "Type": "varchar(64)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "Non initié",
+      "Extra": ""
+    }
+  ],
+  "messages": [],
+  "stdout": "Field\tType\tNull\tKey\tDefault\tExtra\nstatutCMA\tvarchar(64)\tYES\t\tNon initié\t\n",
+  "stderr": "",
+  "execution_time_ms": 54
+}

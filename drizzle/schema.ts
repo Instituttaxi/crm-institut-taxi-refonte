@@ -165,6 +165,10 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   // Financement et dossier
   statutFinancement: mysqlEnum("statutFinancement", ["en_attente", "valide", "refuse"]).default("en_attente").notNull(),
   statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié"),
+  numeroCMA: varchar("numeroCMA", { length: 64 }),
+  datePaiementCMA: varchar("datePaiementCMA", { length: 32 }),
+  dateEnvoiCMA: varchar("dateEnvoiCMA", { length: 32 }),
+  dateValidationCMA: varchar("dateValidationCMA", { length: 32 }),
   statutDossier: mysqlEnum("statutDossier", ["incomplet", "complet", "en_cours"]).default("incomplet").notNull(),
   // Montants liés à cette inscription
   montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),

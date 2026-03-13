@@ -603,3 +603,15 @@
 - [x] Ajouter champs FCO dans modal "Modifier la fiche" (StagiaireSlideOver) : dateNaissance, lieuNaissance, numCarteProf, prefectureDelivrance, typeFormationFCO, dateAttestationFCO
 - [x] Ajouter typeFormationFCO et dateAttestationFCO dans l'interface Stagiaire et toUIStagiaire
 - [x] Ajouter filtre "Type FCO" (Tous/Taxi/VTC/Mobilité) dans la page Stagiaires (desktop select + mobile chips)
+
+## Anti-gaspillage — Architecture CMA par inscription
+
+- [x] Supprimer l'onglet CMA de la fiche stagiaire (StagiaireSlideOver) — géré dans page Inscriptions
+- [x] Renommer section "FCO / Mobilité" → "Informations personnelles" dans formulaire Modifier la fiche
+- [x] Onglet Sessions : colonnes Total/Payé/Reste lues depuis inscription (plus depuis stagiaire global)
+- [x] Onglet Sessions : colonne CMA lue depuis inscription.statutCMA (plus depuis stagiaire.statutCMA)
+- [x] Ajouter colonnes CMA détaillées dans inscriptions_sessions (numeroCMA, datePaiementCMA, dateEnvoiCMA, dateValidationCMA)
+- [x] Enrichir slide-over Modifier inscription (page Inscriptions) avec champs CMA progressifs (N°, dates paiement/envoi/validation)
+- [x] Statuts CMA alignés : Non initié → En cours → Payé traitement → Envoyé CMA → Validé CMA
+- [x] listAllInscriptions : lire statutCMA et champs CMA depuis inscriptions_sessions (plus depuis stagiaires)
+- [x] Migration DB : ALTER TABLE inscriptions_sessions ADD COLUMN numeroCMA/datePaiementCMA/dateEnvoiCMA/dateValidationCMA

@@ -274,6 +274,13 @@
       "when": 1773358066486,
       "tag": "0038_complex_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "5",
+      "when": 1773411959511,
+      "tag": "0039_hesitant_daredevil",
+      "breakpoints": true
     }
   ]
 }

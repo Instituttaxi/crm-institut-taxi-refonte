@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE inscriptions_sessions \n  ADD COLUMN IF NOT EXISTS numeroCMA VARCHAR(64),\n  ADD COLUMN IF NOT EXISTS datePaiementCMA VARCHAR(32),\n  ADD COLUMN IF NOT EXISTS dateEnvoiCMA VARCHAR(32),\n  ADD COLUMN IF NOT EXISTS dateValidationCMA VARCHAR(32);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute ALTER TABLE inscriptions_sessions \n  ADD COLUMN IF NOT EXISTS numeroCMA VARCHAR(64),\n  ADD COLUMN IF NOT EXISTS datePaiementCMA VARCHAR(32),\n  ADD COLUMN IF NOT EXISTS dateEnvoiCMA VARCHAR(32),\n  ADD COLUMN IF NOT EXISTS dateValidationCMA VARCHAR(32);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 919
+}

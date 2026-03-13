@@ -158,7 +158,7 @@ const riStatuts: { value: StatutRI; label: string; bg: string; color: string }[]
 ];
 
 export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"infos" | "cma" | "sessions" | "documents" | "rdv">("infos");
+  const [activeTab, setActiveTab] = useState<"infos" | "sessions" | "documents" | "rdv">("infos");
   const [showAddRdv, setShowAddRdv] = useState(false);
   const [rdvDate, setRdvDate] = useState("");
   const [rdvHeure, setRdvHeure] = useState("");
@@ -522,11 +522,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
 
       {/* Tabs */}
       <div className="flex border-b border-border px-5 flex-shrink-0 overflow-x-auto">
-         {(["infos", "cma", "sessions", "documents", "rdv"] as const).filter(tab => {
-            if (tab !== "cma") return true;
-            // CMA uniquement pour les stagiaires sans typeFormationFCO (= sessions préparation)
-            return !(stagiaire as any)?.typeFormationFCO;
-          }).map((tab) => (
+        {(["infos", "sessions", "documents", "rdv"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -536,7 +532,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               color: activeTab === tab ? "var(--brand-navy)" : "var(--muted-foreground)",
             }}
           >
-            {tab === "infos" ? "Informations" : tab === "cma" ? "CMA" : tab === "sessions" ? "Sessions" : tab === "rdv" ? "RDV" : "Documents"}
+            {tab === "infos" ? "Informations" : tab === "sessions" ? "Sessions" : tab === "rdv" ? "RDV" : "Documents"}
           </button>
         ))}
       </div>
@@ -611,38 +607,11 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           </>
         )}
 
-        {/* ── CMA ── */}
-        {activeTab === "cma" && !(stagiaire as any)?.typeFormationFCO && (
+        {/* CMA géré dans page Inscriptions → slide-over Modifier inscription */}
+        {false && (
           <>
             <div className="bg-muted/40 rounded-xl p-4">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Statut CMA</h4>
-              <button
-                onClick={() => setShowCMAStatuts(!showCMAStatuts)}
-                className="flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-sm font-semibold"
-                style={{ backgroundColor: cmaStatutCfg.bg, color: cmaStatutCfg.color }}
-              >
-                {statutCMA}
-                <ChevronDown className="w-4 h-4" />
-              </button>
-              {showCMAStatuts && (
-                <div className="mt-2 space-y-1.5">
-                  {cmaStatuts.map(s => (
-                    <button
-                      key={s.value}
-                      onClick={() => {
-                        setStatutCMA(s.value);
-                        setShowCMAStatuts(false);
-                        toast.success(`CMA mis à jour : ${s.value}`);
-                        updateCMAMutation.mutate({ id: stagiaire.id, statutCMA: s.value });
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-sm font-semibold text-left transition-all"
-                      style={{ backgroundColor: s.bg, color: s.color }}
-                    >
-                      {s.value}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
             <div className="bg-muted/40 rounded-xl p-4 space-y-3">
@@ -794,12 +763,8 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                         if (filtreHistorique === "annule") return isAnnulee || isTerminee;
                         return true;
                       }).map(({ inscription, session }, idx) => {
-                        const montantTotal = Number(stagiaire.montantTotal ?? 0);
-                        const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                        const reste = Math.max(0, montantTotal - montantPaye);
                         const statutColor = inscription.present ? "oklch(0.40 0.15 145)" : inscription.statutPresence === "Absent" ? "oklch(0.45 0.20 25)" : "oklch(0.40 0.15 240)";
                         const statutBg = inscription.present ? "oklch(0.96 0.04 145)" : inscription.statutPresence === "Absent" ? "oklch(0.97 0.04 25)" : "oklch(0.96 0.04 240)";
-                        const cmaVal = stagiaire.statutCMA ?? "Non initié";
                         const cmaBg: Record<string, string> = { "Validé CMA": "oklch(0.94 0.05 145)", "En cours": "oklch(0.97 0.04 70)", "Payé traitement": "oklch(0.96 0.04 240)", "Non initié": "oklch(0.97 0.03 25)", "En attente": "oklch(0.97 0.01 0)" };
                         const cmaColor: Record<string, string> = { "Validé CMA": "oklch(0.40 0.15 145)", "En cours": "oklch(0.45 0.12 70)", "Payé traitement": "oklch(0.40 0.15 240)", "Non initié": "oklch(0.45 0.20 25)", "En attente": "oklch(0.50 0.00 0)" };
                         return (
@@ -823,12 +788,10 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                                 <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>{(inscription as any).financement}</span>
                               ) : <span className="text-muted-foreground">—</span>}
                             </td>
-                            <td className="px-3 py-2 whitespace-nowrap font-semibold text-foreground">{montantTotal > 0 ? `${montantTotal.toFixed(0)} €` : "—"}</td>
-                            <td className="px-3 py-2 whitespace-nowrap font-semibold" style={{ color: montantPaye >= montantTotal && montantTotal > 0 ? "oklch(0.40 0.15 145)" : "var(--foreground)" }}>{montantPaye.toFixed(0)} €</td>
-                            <td className="px-3 py-2 whitespace-nowrap font-semibold" style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>{reste.toFixed(0)} €</td>
+                            {(() => { const mT = Number((inscription as any).montantTotal ?? 0); const mP = Number((inscription as any).montantPaye ?? 0); const mR = Math.max(0, mT - mP); return (<><td className="px-3 py-2 whitespace-nowrap font-semibold text-foreground">{mT > 0 ? `${mT.toFixed(0)} €` : "—"}</td><td className="px-3 py-2 whitespace-nowrap font-semibold" style={{ color: mP >= mT && mT > 0 ? "oklch(0.40 0.15 145)" : "var(--foreground)" }}>{mP > 0 ? `${mP.toFixed(0)} €` : "—"}</td><td className="px-3 py-2 whitespace-nowrap font-semibold" style={{ color: mR > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>{mR > 0 ? `${mR.toFixed(0)} €` : "✓"}</td></>); })()}
                             <td className="px-3 py-2 whitespace-nowrap">
                               {session.typeSession === "preparation" ? (
-                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: cmaBg[cmaVal] ?? "oklch(0.97 0.01 0)", color: cmaColor[cmaVal] ?? "oklch(0.50 0.00 0)" }}>{cmaVal}</span>
+                                (() => { const cmaInsc = (inscription as any).statutCMA ?? "Non initié"; return <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: cmaBg[cmaInsc] ?? "oklch(0.97 0.01 0)", color: cmaColor[cmaInsc] ?? "oklch(0.50 0.00 0)" }}>{cmaInsc}</span>; })()
                               ) : <span className="text-muted-foreground">—</span>}
                             </td>
                             <td className="px-3 py-2 whitespace-nowrap">
@@ -1102,9 +1065,9 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                 </div>
               </div>
 
-              {/* FCO / Mobilité */}
+              {/* Informations personnelles */}
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Informations FCO / Mobilité</h4>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Informations personnelles</h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">Date de naissance</label>

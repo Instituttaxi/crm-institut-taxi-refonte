@@ -3270,6 +3270,10 @@ export const appRouter = router({
         montantPaye: z.number().min(0).optional(),
         statutFinancement: z.enum(["en_attente", "valide", "refuse"]).optional(),
         statutCMA: z.string().optional(),
+        numeroCMA: z.string().optional(),
+        datePaiementCMA: z.string().optional(),
+        dateEnvoiCMA: z.string().optional(),
+        dateValidationCMA: z.string().optional(),
         statutDossier: z.enum(["incomplet", "complet", "en_cours"]).optional(),
         notes: z.string().optional(),
       }))
@@ -3288,6 +3292,10 @@ export const appRouter = router({
         if (data.montantPaye !== undefined) updateData.montantPaye = String(data.montantPaye);
         if (data.statutFinancement !== undefined) updateData.statutFinancement = data.statutFinancement;
         if (data.statutCMA !== undefined) updateData.statutCMA = data.statutCMA;
+        if (data.numeroCMA !== undefined) updateData.numeroCMA = data.numeroCMA;
+        if (data.datePaiementCMA !== undefined) updateData.datePaiementCMA = data.datePaiementCMA;
+        if (data.dateEnvoiCMA !== undefined) updateData.dateEnvoiCMA = data.dateEnvoiCMA;
+        if (data.dateValidationCMA !== undefined) updateData.dateValidationCMA = data.dateValidationCMA;
         if (data.statutDossier !== undefined) updateData.statutDossier = data.statutDossier;
         if (data.notes !== undefined) updateData.notes = data.notes;
         await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
