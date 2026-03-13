@@ -268,14 +268,22 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
             {/* Identité */}
             <div className="bg-muted/40 rounded-xl p-4 space-y-3">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Identité</h4>
-              {[
-                { label: "Nom", value: stagiaire.nom || stagiaire.name },
-                { label: "Prénom", value: stagiaire.prenom || "—" },
-                { label: "Date de naissance", value: (stagiaire as any).dateNaissance || "—" },
-                { label: "Lieu de naissance", value: (stagiaire as any).lieuNaissance || "—" },
-                { label: "N° carte professionnelle", value: (stagiaire as any).numCarteProf || "—" },
-                { label: "Préfecture de délivrance", value: (stagiaire as any).prefectureDelivrance || "—" },
-              ].map(({ label, value }) => (
+              {((): { label: string; value: string }[] => {
+                const isFCO = /fco|mobilit/i.test(stagiaire.formation ?? "");
+                const rows: { label: string; value: string }[] = [
+                  { label: "Nom", value: stagiaire.nom || "—" },
+                  { label: "Prénom", value: stagiaire.prenom || "—" },
+                ];
+                if (isFCO) {
+                  rows.push(
+                    { label: "Date de naissance", value: (stagiaire as any).dateNaissance || "—" },
+                    { label: "Lieu de naissance", value: (stagiaire as any).lieuNaissance || "—" },
+                    { label: "N° carte professionnelle", value: (stagiaire as any).numCarteProf || "—" },
+                    { label: "Préfecture de délivrance", value: (stagiaire as any).prefectureDelivrance || "—" },
+                  );
+                }
+                return rows;
+              })().map(({ label, value }) => (
                 <div key={label} className="flex items-start gap-2">
                   <span className="text-xs text-muted-foreground w-40 flex-shrink-0 pt-0.5">{label}</span>
                   <span className="text-xs font-medium text-foreground">{value}</span>

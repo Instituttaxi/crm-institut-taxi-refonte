@@ -630,3 +630,8 @@
 ## Bug — Création prospect : adresse/CP non sauvegardés
 
 - [x] Corriger le formulaire de création prospect : adresse et code postal non enregistrés (seule la ville l'est)
+
+## Bug — Conversion prospect→stagiaire
+
+- [x] Bug nom+prénom fusionnés : champ Nom n'utilise plus stagiaire.name en fallback
+- [x] Champs FCO (carte pro, préfecture, naissance) masqués si formation ≠ FCO/Mobilité dans StagiaireSlideOver onglet Stagiaire
