@@ -162,6 +162,7 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   present: boolean("present").default(false).notNull(),
   statutPresence: varchar("statutPresence", { length: 64 }).default("Inscrit").notNull(),
   statut: mysqlEnum("statut", ["actif", "annule"]).default("actif").notNull(),
+  resultatExamen: mysqlEnum("resultatExamen", ["reussi", "echoue", "en_attente", "absent"]).default("en_attente"),
   // Financement et dossier
   statutFinancement: mysqlEnum("statutFinancement", ["en_attente", "valide", "refuse"]).default("en_attente").notNull(),
   statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié"),

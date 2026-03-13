@@ -1,0 +1,1 @@
+ALTER TABLE `inscriptions_sessions` ADD `resultatExamen` enum('reussi','echoue','en_attente','absent') DEFAULT 'en_attente';

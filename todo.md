@@ -615,3 +615,14 @@
 - [x] Statuts CMA alignés : Non initié → En cours → Payé traitement → Envoyé CMA → Validé CMA
 - [x] listAllInscriptions : lire statutCMA et champs CMA depuis inscriptions_sessions (plus depuis stagiaires)
 - [x] Migration DB : ALTER TABLE inscriptions_sessions ADD COLUMN numeroCMA/datePaiementCMA/dateEnvoiCMA/dateValidationCMA
+
+## Refonte fiche stagiaire — Annuaire épuré (4 onglets)
+
+- [x] Ajouter resultatExamen dans inscriptions_sessions (schema + migration)
+- [x] Réécrire StagiaireSlideOver : onglet Stagiaire (identité + contact, lecture + modif basique)
+- [x] Réécrire StagiaireSlideOver : onglet Sessions (tableau avec sélecteur résultat inline)
+- [x] Réécrire StagiaireSlideOver : onglet RDV (conservé)
+- [x] Réécrire StagiaireSlideOver : onglet Observations (champ notes libre)
+- [x] Supprimer onglets Documents, champs personnalisés, règlement intérieur, bouton Inscrire session
+- [x] Ajouter procédure sessions.updateResultatExamen dans routers.ts
+- [ ] Ajouter saisie resultatExamen dans SessionSlideOver (par stagiaire inscrit)

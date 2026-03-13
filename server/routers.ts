@@ -1093,6 +1093,21 @@ export const appRouter = router({
       .query(async ({ input }) => {
         return getSessionKpi(input.sessionId);
       }),
+
+    updateResultatExamen: protectedProcedure
+      .input(z.object({
+        inscriptionId: z.number(),
+        resultatExamen: z.enum(["reussi", "echoue", "en_attente", "absent"]),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        await db.update(is).set({ resultatExamen: input.resultatExamen }).where(eq(is.id, input.inscriptionId));
+        return { success: true };
+      }),
     generateEmargement: protectedProcedure
       .input(z.object({ sessionId: z.number() }))
       .mutation(async ({ input }) => {
