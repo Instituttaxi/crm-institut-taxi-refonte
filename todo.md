@@ -675,3 +675,10 @@
 - [x] StagiaireSlideOver : ajout badge "Annulé" dans PRESENCE_CFG
 - [x] Page Stagiaires : suppression colonnes Formule, Financement, CMA, Paiement, Inscrit le
 - [x] Page Stagiaires : tableau simplifié avec uniquement Stagiaire, Contact, Formation, Actions
+
+## Phase 41 — Corrections page Stagiaires
+
+- [x] Supprimer le filtre Financement (desktop select + mobile chips)
+- [x] Corriger la colonne Formation : afficher typeFormation (ex: "Taxi initial") et non sessionTitre (ex: "AVRIL 2026")
+- [x] Cards mobiles : supprimer badges Financement, CMA, Formule — afficher uniquement le type de formation
+- [x] Tableau desktop : sous-titre sessionTitre affiché en gris sous le typeFormation

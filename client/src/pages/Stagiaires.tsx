@@ -38,8 +38,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     name: `${s.prenom ?? ""} ${s.nom}`.trim(),
     nom: s.nom ?? "",
     prenom: s.prenom ?? "",
-    // Formation : priorité sessionTitre > sessionTypeFormation > stagiaire.formation
-    formation: (s as any).sessionTitre ?? (s as any).sessionTypeFormation ?? s.formation ?? "",
+    // Formation : priorité sessionTypeFormation > stagiaire.formation (sessionTitre = sous-titre)
+    formation: (s as any).sessionTypeFormation ?? s.formation ?? "",
     phone: s.phone,
     email: s.email ?? "",
     adresse: s.adresse ?? "",
@@ -235,11 +235,7 @@ export default function Stagiaires() {
             <option value="Tous">Session</option>
             {sessionOptions.map((s: any) => <option key={s.id} value={String(s.id)}>{s.titre}</option>)}
           </select>
-          <select value={filterFinancement} onChange={e => setFilterFinancement(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-            <option value="Tous">Financement</option>
-            {financementsDisponibles.map((f: string) => <option key={f}>{f}</option>)}
-          </select>
+
         </div>
         {/* Mobile chips (< 768px) */}
         <div className="md:hidden flex flex-col gap-1.5">
@@ -273,16 +269,7 @@ export default function Stagiaires() {
               </button>
             ))}
           </div>
-          {/* Financement chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {["Tous", ...financementsDisponibles].map((f: string) => (
-              <button key={f} onClick={() => setFilterFinancement(f)}
-                className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
-                style={{ borderRadius: "20px", backgroundColor: filterFinancement === f ? "oklch(0.40 0.15 25)" : "oklch(0.93 0 0)", color: filterFinancement === f ? "white" : "oklch(0.44 0 0)" }}>
-                {f === "Tous" ? "Financement" : f}
-              </button>
-            ))}
-          </div>
+
         </div>
       </div>
 
@@ -304,11 +291,7 @@ export default function Stagiaires() {
             </div>
           ) : (
             filtered.map((s) => {
-              const finCfg = financementColors[s.financement] || financementColors["—"];
-              const cmaCfg = cmaColors[s.statutCMA ?? "Non initié"] || cmaColors["Non initié"];
-              const montantPaye = s.montantPaye ?? 0;
-              const montantTotal = s.montantTotal ?? 0;
-              const pct = montantTotal > 0 ? Math.min(100, Math.round((montantPaye / montantTotal) * 100)) : 0;
+
               return (
                 <div
                   key={s.id}
@@ -354,28 +337,10 @@ export default function Stagiaires() {
                       </div>
                     )}
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                        style={{ backgroundColor: finCfg.bg, color: finCfg.color }}>
-                        {s.financement}
-                      </span>
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                        style={{ backgroundColor: cmaCfg.bg, color: cmaCfg.color }}>
-                        {s.statutCMA}
-                      </span>
-                      {montantTotal > 0 && (
-                        <span className="text-[10px] text-muted-foreground">{pct}% payé</span>
-                      )}
-                      {s.formule && (
+                      {s.formation && (
                         <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                          style={{ backgroundColor: "oklch(0.95 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
-                          {s.formule}
-                        </span>
-                      )}
-                      {s.statutCMA === "Validé CMA" && montantTotal > 0 && pct >= 100 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                          style={{ backgroundColor: "oklch(0.94 0.06 145)", color: "oklch(0.38 0.15 145)" }}
-                          title="CMA validé et paiement complet">
-                          ✓ Dossier complet
+                          style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                          {s.formation}
                         </span>
                       )}
                     </div>
@@ -433,11 +398,16 @@ export default function Stagiaires() {
                         <div className="text-xs text-muted-foreground truncate max-w-32">{s.email || "—"}</div>
                       </td>
                       <td className="px-4 py-3">
-                        {s.formation ? (
-                          <span className="text-xs font-medium text-foreground">{s.formation}</span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
+                        <div className="flex flex-col gap-1">
+                          {s.formation ? (
+                            <span className="text-xs font-semibold text-foreground">{s.formation}</span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                          {(s as any).sessionTitre && (s as any).sessionTitre !== s.formation && (
+                            <span className="text-[10px] text-muted-foreground">{(s as any).sessionTitre}</span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3">
