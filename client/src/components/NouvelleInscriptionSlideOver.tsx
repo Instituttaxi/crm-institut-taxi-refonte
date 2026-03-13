@@ -50,6 +50,9 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   const [financement, setFinancement] = useState("");
   const [montantTotal, setMontantTotal] = useState(0);
   const [montantPaye, setMontantPaye] = useState(0);
+  const [adresse, setAdresse] = useState("");
+  const [codePostal, setCodePostal] = useState("");
+  const [ville, setVille] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
 
@@ -86,6 +89,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     setNom(""); setPrenom(""); setPhone(""); setEmail("");
     setFormation(""); setSessionId(prefilledSessionId); setCreneau("jour");
     setZone(""); setFinancement(""); setMontantTotal(0); setMontantPaye(0);
+    setAdresse(""); setCodePostal(""); setVille("");
     setNotes(""); setError("");
     onClose();
   }
@@ -138,6 +142,9 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
       setPhone(foundP.phone ?? phone);
       setEmail(foundP.email ?? mail);
       setFormation(foundP.formation ?? "");
+      setAdresse(foundP.adresse ?? "");
+      setCodePostal(foundP.codePostal ?? "");
+      setVille(foundP.ville ?? "");
     } else {
       setFoundStagiaire(null);
       setFoundType(null);
@@ -174,6 +181,9 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
       montantTotal,
       montantPaye,
       notes: notes || undefined,
+      adresse: adresse || undefined,
+      codePostal: codePostal || undefined,
+      ville: ville || undefined,
     });
   }
 

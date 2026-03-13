@@ -652,3 +652,7 @@
 ## Feature — Recherche par nom/prénom dans Nouvelle inscription
 
 - [x] Ajouter champ "Nom ou Prénom" dans la recherche du modal Nouvelle inscription (en plus tél/email)
+
+## Bug — Adresse prospect non transmise lors conversion→stagiaire
+
+- [x] Adresse, codePostal, ville du prospect récupérés et transmis lors de la conversion prospect→stagiaire

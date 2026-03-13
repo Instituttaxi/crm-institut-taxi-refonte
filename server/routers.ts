@@ -3341,6 +3341,10 @@ export const appRouter = router({
         statutDossier: z.enum(["incomplet", "complet", "en_cours"]).default("incomplet"),
         statutCMA: z.string().default("Non initié"),
         notes: z.string().optional(),
+        // Adresse
+        adresse: z.string().optional(),
+        codePostal: z.string().optional(),
+        ville: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const { getDb } = await import("./db");
@@ -3375,6 +3379,9 @@ export const appRouter = router({
               formation: input.formation ?? null,
               statutCMA: input.statutCMA,
               prospectId: input.prospectId ?? null,
+              adresse: input.adresse?.trim() ?? null,
+              codePostal: input.codePostal?.trim() ?? null,
+              ville: input.ville?.trim() ?? null,
             });
             stagiaireId = Number(created[0].insertId);
           }
