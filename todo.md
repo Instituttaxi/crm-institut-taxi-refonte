@@ -639,3 +639,8 @@
 ## Bug — Nom/Prénom vides dans fiche stagiaire
 
 - [x] Nom et Prénom affichent "—" quand le stagiaire a été créé avec name complet sans séparation → fallback intelligent depuis name + nom/prenom passés dans setSelectedStagiaire
+
+## Feature — Recherche prospects dans modal Nouvelle inscription
+
+- [x] La recherche dans "Nouvelle inscription" inclut maintenant les prospects en plus des stagiaires
+- [x] Si un prospect est trouvé, ses données sont pré-remplies et un profil stagiaire est créé automatiquement à l'inscription

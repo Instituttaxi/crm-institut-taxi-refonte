@@ -26,12 +26,14 @@ interface Props {
 }
 
 type Step = "search" | "form";
+type FoundType = "stagiaire" | "prospect" | null;
 
 export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefilledSessionId, prefilledSessionTitre }: Props) {
   const [step, setStep] = useState<Step>("search");
   const [searchPhone, setSearchPhone] = useState("");
   const [searchEmail, setSearchEmail] = useState("");
   const [foundStagiaire, setFoundStagiaire] = useState<{ id: number; nom: string; prenom?: string | null; phone: string } | null>(null);
+  const [foundType, setFoundType] = useState<FoundType>(null);
   const [searchDone, setSearchDone] = useState(false);
 
   // Formulaire
@@ -52,6 +54,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   // Données
   const { data: sessions } = trpc.sessions.list.useQuery();
   const { data: stagiairesData } = trpc.stagiaires.list.useQuery();
+  const { data: prospectsData } = trpc.prospects.list.useQuery();
   const utils = trpc.useUtils();
 
   const createMutation = trpc.inscriptions.create.useMutation({
@@ -74,6 +77,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     setSearchPhone("");
     setSearchEmail("");
     setFoundStagiaire(null);
+    setFoundType(null);
     setSearchDone(false);
     setNom(""); setPrenom(""); setPhone(""); setEmail("");
     setFormation(""); setSessionId(prefilledSessionId); setCreneau("jour");
@@ -84,21 +88,43 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
 
   function handleSearch() {
     if (!searchPhone && !searchEmail) return;
-    const all = stagiairesData ?? [];
-    const found = all.find(s =>
-      (searchPhone && s.phone === searchPhone.trim()) ||
-      (searchEmail && s.email === searchEmail.trim())
+    const phone = searchPhone.trim();
+    const mail = searchEmail.trim();
+    // 1. Chercher dans les stagiaires existants
+    const foundS = (stagiairesData ?? []).find(s =>
+      (phone && s.phone === phone) ||
+      (mail && s.email === mail)
     );
-    if (found) {
-      setFoundStagiaire({ id: found.id, nom: found.nom, prenom: found.prenom, phone: found.phone });
-      setNom(found.nom);
-      setPrenom(found.prenom ?? "");
-      setPhone(found.phone);
-      setEmail(found.email ?? "");
+    if (foundS) {
+      setFoundStagiaire({ id: foundS.id, nom: foundS.nom, prenom: foundS.prenom, phone: foundS.phone });
+      setFoundType("stagiaire");
+      setNom(foundS.nom);
+      setPrenom(foundS.prenom ?? "");
+      setPhone(foundS.phone);
+      setEmail(foundS.email ?? "");
+      setSearchDone(true);
+      setStep("form");
+      return;
+    }
+    // 2. Chercher dans les prospects
+    const foundP = (prospectsData ?? []).find((p: any) =>
+      (phone && p.phone === phone) ||
+      (mail && p.email === mail)
+    );
+    if (foundP) {
+      // Pré-remplir avec les données du prospect (sera créé comme nouveau stagiaire)
+      setFoundStagiaire(null);
+      setFoundType("prospect");
+      setNom(foundP.nom ?? "");
+      setPrenom(foundP.prenom ?? "");
+      setPhone(foundP.phone ?? phone);
+      setEmail(foundP.email ?? mail);
+      setFormation(foundP.formation ?? "");
     } else {
       setFoundStagiaire(null);
-      setPhone(searchPhone);
-      setEmail(searchEmail);
+      setFoundType(null);
+      setPhone(phone);
+      setEmail(mail);
     }
     setSearchDone(true);
     setStep("form");
@@ -155,7 +181,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
           {/* Étape 1 : Recherche */}
           {step === "search" && (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">Recherchez un stagiaire existant par téléphone ou email avant de créer une nouvelle inscription.</p>
+              <p className="text-sm text-muted-foreground">Recherchez un stagiaire ou un prospect existant par téléphone ou email avant de créer une nouvelle inscription.</p>
               <div className="space-y-3">
                 <div>
                   <Label>Téléphone</Label>
@@ -188,10 +214,19 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
                   </div>
                 </div>
               )}
-              {searchDone && !foundStagiaire && (
+              {searchDone && !foundStagiaire && foundType === "prospect" && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800">
+                  <CheckCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                  <div className="text-sm">
+                    <span className="font-medium text-blue-800 dark:text-blue-200">Prospect trouvé : </span>
+                    <span className="text-blue-700 dark:text-blue-300">{nom} {prenom} — ses informations ont été pré-remplies. Un profil stagiaire sera créé automatiquement.</span>
+                  </div>
+                </div>
+              )}
+              {searchDone && !foundStagiaire && foundType === null && (
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
                   <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <p className="text-sm text-amber-700 dark:text-amber-300">Aucun stagiaire trouvé — un nouveau profil sera créé automatiquement.</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-300">Aucun stagiaire ni prospect trouvé — un nouveau profil sera créé automatiquement.</p>
                 </div>
               )}
 
