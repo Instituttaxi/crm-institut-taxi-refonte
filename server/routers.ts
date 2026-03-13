@@ -3379,6 +3379,11 @@ export const appRouter = router({
             stagiaireId = Number(created[0].insertId);
           }
         }
+        // Mise à jour du statut prospect si conversion
+        if (input.prospectId) {
+          const { updateProspect } = await import("./db");
+          await updateProspect(input.prospectId, { statut: "Inscrit" });
+        }
         // Création de l'inscription
         const result = await db.insert(is).values({
           stagiaireId: stagiaireId!,

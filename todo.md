@@ -644,3 +644,7 @@
 
 - [x] La recherche dans "Nouvelle inscription" inclut maintenant les prospects en plus des stagiaires
 - [x] Si un prospect est trouvé, ses données sont pré-remplies et un profil stagiaire est créé automatiquement à l'inscription
+
+## Feature — Mise à jour statut prospect lors de conversion en stagiaire
+
+- [x] Quand un prospect est trouvé et inscrit via NouvelleInscriptionSlideOver, mettre son statut à "Inscrit" automatiquement

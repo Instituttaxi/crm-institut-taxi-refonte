@@ -34,6 +34,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   const [searchEmail, setSearchEmail] = useState("");
   const [foundStagiaire, setFoundStagiaire] = useState<{ id: number; nom: string; prenom?: string | null; phone: string } | null>(null);
   const [foundType, setFoundType] = useState<FoundType>(null);
+  const [foundProspectId, setFoundProspectId] = useState<number | undefined>(undefined);
   const [searchDone, setSearchDone] = useState(false);
 
   // Formulaire
@@ -78,6 +79,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     setSearchEmail("");
     setFoundStagiaire(null);
     setFoundType(null);
+    setFoundProspectId(undefined);
     setSearchDone(false);
     setNom(""); setPrenom(""); setPhone(""); setEmail("");
     setFormation(""); setSessionId(prefilledSessionId); setCreneau("jour");
@@ -115,6 +117,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
       // Pré-remplir avec les données du prospect (sera créé comme nouveau stagiaire)
       setFoundStagiaire(null);
       setFoundType("prospect");
+      setFoundProspectId(foundP.id);
       setNom(foundP.nom ?? "");
       setPrenom(foundP.prenom ?? "");
       setPhone(foundP.phone ?? phone);
@@ -123,6 +126,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     } else {
       setFoundStagiaire(null);
       setFoundType(null);
+      setFoundProspectId(undefined);
       setPhone(phone);
       setEmail(mail);
     }
@@ -142,6 +146,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     if (!foundStagiaire && (!nom || !phone)) { setError("Nom et téléphone requis."); return; }
     createMutation.mutate({
       stagiaireId: foundStagiaire?.id,
+      prospectId: foundProspectId,
       nom: nom || undefined,
       prenom: prenom || undefined,
       phone: phone || undefined,
