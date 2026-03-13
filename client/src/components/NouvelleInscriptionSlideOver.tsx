@@ -32,6 +32,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   const [step, setStep] = useState<Step>("search");
   const [searchPhone, setSearchPhone] = useState("");
   const [searchEmail, setSearchEmail] = useState("");
+  const [searchNom, setSearchNom] = useState("");
   const [foundStagiaire, setFoundStagiaire] = useState<{ id: number; nom: string; prenom?: string | null; phone: string } | null>(null);
   const [foundType, setFoundType] = useState<FoundType>(null);
   const [foundProspectId, setFoundProspectId] = useState<number | undefined>(undefined);
@@ -77,6 +78,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     setStep("search");
     setSearchPhone("");
     setSearchEmail("");
+    setSearchNom("");
     setFoundStagiaire(null);
     setFoundType(null);
     setFoundProspectId(undefined);
@@ -89,13 +91,20 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   }
 
   function handleSearch() {
-    if (!searchPhone && !searchEmail) return;
+    if (!searchPhone && !searchEmail && !searchNom) return;
     const phone = searchPhone.trim();
     const mail = searchEmail.trim();
+    const nameQ = searchNom.trim().toLowerCase();
     // 1. Chercher dans les stagiaires existants
     const foundS = (stagiairesData ?? []).find(s =>
       (phone && s.phone === phone) ||
-      (mail && s.email === mail)
+      (mail && s.email === mail) ||
+      (nameQ && (
+        s.nom?.toLowerCase().includes(nameQ) ||
+        s.prenom?.toLowerCase().includes(nameQ) ||
+        `${s.prenom} ${s.nom}`.toLowerCase().includes(nameQ) ||
+        `${s.nom} ${s.prenom}`.toLowerCase().includes(nameQ)
+      ))
     );
     if (foundS) {
       setFoundStagiaire({ id: foundS.id, nom: foundS.nom, prenom: foundS.prenom, phone: foundS.phone });
@@ -111,7 +120,13 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     // 2. Chercher dans les prospects
     const foundP = (prospectsData ?? []).find((p: any) =>
       (phone && p.phone === phone) ||
-      (mail && p.email === mail)
+      (mail && p.email === mail) ||
+      (nameQ && (
+        p.nom?.toLowerCase().includes(nameQ) ||
+        p.prenom?.toLowerCase().includes(nameQ) ||
+        `${p.prenom} ${p.nom}`.toLowerCase().includes(nameQ) ||
+        `${p.nom} ${p.prenom}`.toLowerCase().includes(nameQ)
+      ))
     );
     if (foundP) {
       // Pré-remplir avec les données du prospect (sera créé comme nouveau stagiaire)
@@ -186,8 +201,12 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
           {/* Étape 1 : Recherche */}
           {step === "search" && (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">Recherchez un stagiaire ou un prospect existant par téléphone ou email avant de créer une nouvelle inscription.</p>
+              <p className="text-sm text-muted-foreground">Recherchez un stagiaire ou un prospect existant par nom, prénom, téléphone ou email.</p>
               <div className="space-y-3">
+                <div>
+                  <Label>Nom ou Prénom</Label>
+                  <Input placeholder="Ex : Martin ou Jean" value={searchNom} onChange={e => setSearchNom(e.target.value)} />
+                </div>
                 <div>
                   <Label>Téléphone</Label>
                   <Input placeholder="06 12 34 56 78" value={searchPhone} onChange={e => setSearchPhone(e.target.value)} />
@@ -198,7 +217,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
                 </div>
               </div>
               <div className="flex gap-2 pt-2">
-                <Button onClick={handleSearch} className="flex-1" disabled={!searchPhone && !searchEmail}>
+                <Button onClick={handleSearch} className="flex-1" disabled={!searchPhone && !searchEmail && !searchNom}>
                   <Search className="w-4 h-4 mr-2" />Rechercher
                 </Button>
                 <Button variant="outline" onClick={handleSkipSearch}>Passer</Button>

@@ -648,3 +648,7 @@
 ## Feature — Mise à jour statut prospect lors de conversion en stagiaire
 
 - [x] Quand un prospect est trouvé et inscrit via NouvelleInscriptionSlideOver, mettre son statut à "Inscrit" automatiquement
+
+## Feature — Recherche par nom/prénom dans Nouvelle inscription
+
+- [x] Ajouter champ "Nom ou Prénom" dans la recherche du modal Nouvelle inscription (en plus tél/email)
