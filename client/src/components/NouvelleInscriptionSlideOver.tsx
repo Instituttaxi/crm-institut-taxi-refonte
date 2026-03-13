@@ -1,9 +1,10 @@
 /**
  * NouvelleInscriptionSlideOver
  * Composant réutilisable pour créer une inscription.
- * - Recherche automatique du stagiaire par téléphone/email
+ * - Recherche automatique du stagiaire par téléphone/email/nom
  * - Création automatique si non trouvé
  * - Session pré-remplie optionnelle (depuis page Session)
+ * - formationSuivie + département + durée auto selon formation+créneau
  */
 import { useState, useEffect } from "react";
 import { X, UserPlus, Search, CheckCircle, AlertCircle } from "lucide-react";
@@ -13,8 +14,17 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
-import { FORMATIONS_ALL, isTaxiFormation } from "../../../shared/formations";
-import { FINANCEMENTS_ALL } from "../../../shared/financement";
+import {
+  FORMATIONS_ALL,
+  DEPARTEMENTS_TAXI,
+  CRENEAUX,
+  CRENEAU_LABELS,
+  needsDepartement,
+  getDureeAuto,
+  getFormationsByTypeSession,
+  type TypeSession,
+} from "@shared/formations";
+import { FINANCEMENTS_ALL } from "@shared/financement";
 
 interface Props {
   open: boolean;
@@ -23,17 +33,22 @@ interface Props {
   /** Si fourni, la session est pré-remplie et non modifiable */
   prefilledSessionId?: number;
   prefilledSessionTitre?: string;
+  /** Type de session pré-remplie (pour filtrer les formations compatibles) */
+  prefilledSessionType?: TypeSession;
 }
 
 type Step = "search" | "form";
 type FoundType = "stagiaire" | "prospect" | null;
 
-export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefilledSessionId, prefilledSessionTitre }: Props) {
+export function NouvelleInscriptionSlideOver({
+  open, onClose, onSuccess,
+  prefilledSessionId, prefilledSessionTitre, prefilledSessionType,
+}: Props) {
   const [step, setStep] = useState<Step>("search");
   const [searchPhone, setSearchPhone] = useState("");
   const [searchEmail, setSearchEmail] = useState("");
   const [searchNom, setSearchNom] = useState("");
-  const [foundStagiaire, setFoundStagiaire] = useState<{ id: number; nom: string; prenom?: string | null; phone: string } | null>(null);
+  const [foundStagiaire, setFoundStagiaire] = useState<{ id: number; nom: string; prenom?: string | null; phone: string; formation?: string | null } | null>(null);
   const [foundType, setFoundType] = useState<FoundType>(null);
   const [foundProspectId, setFoundProspectId] = useState<number | undefined>(undefined);
   const [searchDone, setSearchDone] = useState(false);
@@ -43,10 +58,10 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   const [prenom, setPrenom] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [formation, setFormation] = useState("");
+  const [formationSuivie, setFormationSuivie] = useState("");
   const [sessionId, setSessionId] = useState<number | undefined>(prefilledSessionId);
   const [creneau, setCreneau] = useState<"jour" | "soir" | "weekend" | "repassage">("jour");
-  const [zone, setZone] = useState("");
+  const [departement, setDepartement] = useState("");
   const [financement, setFinancement] = useState("");
   const [montantTotal, setMontantTotal] = useState(0);
   const [montantPaye, setMontantPaye] = useState(0);
@@ -61,6 +76,17 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   const { data: stagiairesData } = trpc.stagiaires.list.useQuery();
   const { data: prospectsData } = trpc.prospects.list.useQuery();
   const utils = trpc.useUtils();
+
+  // Session sélectionnée (pour filtrer les formations compatibles)
+  const selectedSession = sessions?.find(s => s.id === sessionId);
+  const sessionType = (prefilledSessionType ?? selectedSession?.typeSession ?? "preparation") as TypeSession;
+  const formationsCompatibles = getFormationsByTypeSession(sessionType);
+
+  // Durée auto selon formation + créneau
+  const dureeAuto = formationSuivie ? getDureeAuto(formationSuivie, creneau) : null;
+
+  // Afficher le champ département uniquement si la formation le nécessite
+  const showDept = formationSuivie ? needsDepartement(formationSuivie) : false;
 
   const createMutation = trpc.inscriptions.create.useMutation({
     onSuccess: () => {
@@ -77,18 +103,18 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
     if (prefilledSessionId) setSessionId(prefilledSessionId);
   }, [prefilledSessionId]);
 
+  // Quand la formation change, réinitialiser le département si non applicable
+  useEffect(() => {
+    if (!needsDepartement(formationSuivie)) setDepartement("");
+  }, [formationSuivie]);
+
   function handleClose() {
     setStep("search");
-    setSearchPhone("");
-    setSearchEmail("");
-    setSearchNom("");
-    setFoundStagiaire(null);
-    setFoundType(null);
-    setFoundProspectId(undefined);
-    setSearchDone(false);
+    setSearchPhone(""); setSearchEmail(""); setSearchNom("");
+    setFoundStagiaire(null); setFoundType(null); setFoundProspectId(undefined); setSearchDone(false);
     setNom(""); setPrenom(""); setPhone(""); setEmail("");
-    setFormation(""); setSessionId(prefilledSessionId); setCreneau("jour");
-    setZone(""); setFinancement(""); setMontantTotal(0); setMontantPaye(0);
+    setFormationSuivie(""); setSessionId(prefilledSessionId); setCreneau("jour");
+    setDepartement(""); setFinancement(""); setMontantTotal(0); setMontantPaye(0);
     setAdresse(""); setCodePostal(""); setVille("");
     setNotes(""); setError("");
     onClose();
@@ -96,13 +122,13 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
 
   function handleSearch() {
     if (!searchPhone && !searchEmail && !searchNom) return;
-    const phone = searchPhone.trim();
-    const mail = searchEmail.trim();
+    const phoneQ = searchPhone.trim();
+    const mailQ = searchEmail.trim();
     const nameQ = searchNom.trim().toLowerCase();
     // 1. Chercher dans les stagiaires existants
     const foundS = (stagiairesData ?? []).find(s =>
-      (phone && s.phone === phone) ||
-      (mail && s.email === mail) ||
+      (phoneQ && s.phone === phoneQ) ||
+      (mailQ && s.email === mailQ) ||
       (nameQ && (
         s.nom?.toLowerCase().includes(nameQ) ||
         s.prenom?.toLowerCase().includes(nameQ) ||
@@ -111,20 +137,19 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
       ))
     );
     if (foundS) {
-      setFoundStagiaire({ id: foundS.id, nom: foundS.nom, prenom: foundS.prenom, phone: foundS.phone });
+      setFoundStagiaire({ id: foundS.id, nom: foundS.nom, prenom: foundS.prenom, phone: foundS.phone, formation: (foundS as any).formation });
       setFoundType("stagiaire");
-      setNom(foundS.nom);
-      setPrenom(foundS.prenom ?? "");
-      setPhone(foundS.phone);
-      setEmail(foundS.email ?? "");
-      setSearchDone(true);
-      setStep("form");
+      setNom(foundS.nom); setPrenom(foundS.prenom ?? "");
+      setPhone(foundS.phone); setEmail(foundS.email ?? "");
+      // Pré-remplir la formation depuis le profil stagiaire
+      if ((foundS as any).formation) setFormationSuivie((foundS as any).formation);
+      setSearchDone(true); setStep("form");
       return;
     }
     // 2. Chercher dans les prospects
     const foundP = (prospectsData ?? []).find((p: any) =>
-      (phone && p.phone === phone) ||
-      (mail && p.email === mail) ||
+      (phoneQ && p.phone === phoneQ) ||
+      (mailQ && p.email === mailQ) ||
       (nameQ && (
         p.nom?.toLowerCase().includes(nameQ) ||
         p.prenom?.toLowerCase().includes(nameQ) ||
@@ -133,38 +158,27 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
       ))
     );
     if (foundP) {
-      // Pré-remplir avec les données du prospect (sera créé comme nouveau stagiaire)
-      setFoundStagiaire(null);
-      setFoundType("prospect");
-      setFoundProspectId(foundP.id);
-      setNom(foundP.nom ?? "");
-      setPrenom(foundP.prenom ?? "");
-      setPhone(foundP.phone ?? phone);
-      setEmail(foundP.email ?? mail);
-      setFormation(foundP.formation ?? "");
-      setAdresse(foundP.adresse ?? "");
-      setCodePostal(foundP.codePostal ?? "");
-      setVille(foundP.ville ?? "");
+      setFoundStagiaire(null); setFoundType("prospect"); setFoundProspectId(foundP.id);
+      setNom(foundP.nom ?? ""); setPrenom(foundP.prenom ?? "");
+      setPhone(foundP.phone ?? phoneQ); setEmail(foundP.email ?? mailQ);
+      if (foundP.formation) setFormationSuivie(foundP.formation);
+      if (foundP.zone) setDepartement(foundP.zone);
+      setAdresse(foundP.adresse ?? ""); setCodePostal(foundP.codePostal ?? ""); setVille(foundP.ville ?? "");
     } else {
-      setFoundStagiaire(null);
-      setFoundType(null);
-      setFoundProspectId(undefined);
-      setPhone(phone);
-      setEmail(mail);
+      setFoundStagiaire(null); setFoundType(null); setFoundProspectId(undefined);
+      setPhone(phoneQ); setEmail(mailQ);
     }
-    setSearchDone(true);
-    setStep("form");
+    setSearchDone(true); setStep("form");
   }
 
-  function handleSkipSearch() {
-    setSearchDone(true);
-    setStep("form");
-  }
+  function handleSkipSearch() { setSearchDone(true); setStep("form"); }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!sessionId) { setError("Veuillez sélectionner une session."); return; }
+    if (!formationSuivie) { setError("Veuillez sélectionner la formation suivie."); return; }
+    if (needsDepartement(formationSuivie) && !departement) { setError("Veuillez sélectionner le département cible."); return; }
     if (!foundStagiaire && (!nom || !phone)) { setError("Nom et téléphone requis."); return; }
     createMutation.mutate({
       stagiaireId: foundStagiaire?.id,
@@ -173,10 +187,11 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
       prenom: prenom || undefined,
       phone: phone || undefined,
       email: email || undefined,
-      formation: formation || undefined,
+      formation: formationSuivie || undefined,
+      formationSuivie: formationSuivie || undefined,
       sessionId,
       creneau,
-      zone: zone || undefined,
+      zone: departement || undefined,
       financement: financement || undefined,
       montantTotal,
       montantPaye,
@@ -188,9 +203,6 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
   }
 
   if (!open) return null;
-
-  const selectedSession = sessions?.find(s => s.id === sessionId);
-  const showDeptTaxi = formation ? isTaxiFormation(formation) : true;
 
   return (
     <div className="fixed inset-0 z-50 flex">
@@ -253,14 +265,14 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
                   <CheckCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
                   <div className="text-sm">
                     <span className="font-medium text-blue-800 dark:text-blue-200">Prospect trouvé : </span>
-                    <span className="text-blue-700 dark:text-blue-300">{nom} {prenom} — ses informations ont été pré-remplies. Un profil stagiaire sera créé automatiquement.</span>
+                    <span className="text-blue-700 dark:text-blue-300">{nom} {prenom} — un profil stagiaire sera créé automatiquement.</span>
                   </div>
                 </div>
               )}
               {searchDone && !foundStagiaire && foundType === null && (
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
                   <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <p className="text-sm text-amber-700 dark:text-amber-300">Aucun stagiaire ni prospect trouvé — un nouveau profil sera créé automatiquement.</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-300">Aucun stagiaire ni prospect trouvé. Renseignez les informations ci-dessous pour créer un nouveau profil.</p>
                 </div>
               )}
 
@@ -293,16 +305,9 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
 
               {/* Formation */}
               <div className="space-y-3 p-4 rounded-lg border bg-muted/30">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formation</p>
-                <div>
-                  <Label>Formation</Label>
-                  <Select value={formation} onValueChange={setFormation}>
-                    <SelectTrigger><SelectValue placeholder="Sélectionner une formation" /></SelectTrigger>
-                    <SelectContent>
-                      {FORMATIONS_ALL.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formation suivie</p>
+
+                {/* Session */}
                 <div>
                   <Label>Session <span className="text-destructive">*</span></Label>
                   {prefilledSessionId ? (
@@ -311,7 +316,7 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
                       <span className="text-xs text-muted-foreground">(pré-remplie)</span>
                     </div>
                   ) : (
-                    <Select value={sessionId ? String(sessionId) : ""} onValueChange={v => setSessionId(Number(v))}>
+                    <Select value={sessionId ? String(sessionId) : ""} onValueChange={v => { setSessionId(Number(v)); setFormationSuivie(""); }}>
                       <SelectTrigger><SelectValue placeholder="Sélectionner une session" /></SelectTrigger>
                       <SelectContent>
                         {(sessions ?? []).map(s => (
@@ -323,26 +328,59 @@ export function NouvelleInscriptionSlideOver({ open, onClose, onSuccess, prefill
                     </Select>
                   )}
                 </div>
+
+                {/* Formation suivie — filtrée selon le type de session */}
+                <div>
+                  <Label>Formation suivie <span className="text-destructive">*</span></Label>
+                  <Select value={formationSuivie} onValueChange={setFormationSuivie}>
+                    <SelectTrigger><SelectValue placeholder="Sélectionner la formation" /></SelectTrigger>
+                    <SelectContent>
+                      {formationsCompatibles.map(f => (
+                        <SelectItem key={f} value={f}>{f}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Formation exacte que ce stagiaire suit dans cette session.
+                  </p>
+                </div>
+
+                {/* Créneau + Département */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>Créneau</Label>
                     <Select value={creneau} onValueChange={v => setCreneau(v as typeof creneau)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="jour">Jour</SelectItem>
-                        <SelectItem value="soir">Soir</SelectItem>
-                        <SelectItem value="weekend">Weekend</SelectItem>
-                        <SelectItem value="repassage">Repassage</SelectItem>
+                        {CRENEAUX.map(c => (
+                          <SelectItem key={c} value={c}>{CRENEAU_LABELS[c]}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  {showDeptTaxi && (
+                  {showDept && (
                     <div>
-                      <Label>Département Taxi</Label>
-                      <Input placeholder="ex. 75, 92, 93…" value={zone} onChange={e => setZone(e.target.value)} />
+                      <Label>Département cible <span className="text-destructive">*</span></Label>
+                      <Select value={departement} onValueChange={setDepartement}>
+                        <SelectTrigger><SelectValue placeholder="75 ou 93" /></SelectTrigger>
+                        <SelectContent>
+                          {DEPARTEMENTS_TAXI.map(d => (
+                            <SelectItem key={d} value={d}>Département {d}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
                 </div>
+
+                {/* Durée auto */}
+                {dureeAuto !== null && (
+                  <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/5 border border-primary/20 text-sm">
+                    <span className="text-muted-foreground">Durée réglementaire :</span>
+                    <span className="font-semibold text-foreground">{dureeAuto}h</span>
+                    <span className="text-xs text-muted-foreground">({CRENEAU_LABELS[creneau]})</span>
+                  </div>
+                )}
               </div>
 
               {/* Financement */}

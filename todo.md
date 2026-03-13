@@ -693,3 +693,18 @@
 - [x] Frontend SessionSlideOver : nbInscrits exclut les inscriptions annulées (taux remplissage correct)
 - [x] Frontend SessionSlideOver : lignes annulées grisées (opacity 0.5) dans tableau desktop et cards mobiles
 - [x] Frontend StagiaireSlideOver : lignes annulées grisées (opacity 0.55) dans l'onglet Sessions
+
+## Phase 43 — Raz complet architecture formations
+
+- [x] shared/formations.ts : 8 formations officielles + règles durée + département
+- [x] DB migration : formationSuivie + departement dans inscriptions_sessions
+- [x] DB migration : departement dans prospects et stagiaires
+- [x] DB normalisation : unifier les valeurs formation existantes
+- [x] SessionFormModal : titre libre + suggestion + durée auto
+- [x] StagiaireFormModal / NouvelleInscriptionSlideOver : formationSuivie + département + durée auto
+- [x] ProspectFormModal : formation normalisée + département
+- [x] Affichages Stagiaires.tsx : colonne formation depuis formationSuivie, filtres 8 formations
+- [x] Affichages Sessions : badges formations depuis inscriptions
+- [x] StagiaireSlideOver : onglet Sessions avec formationSuivie
+- [x] SessionSlideOver : colonne formation depuis formationSuivie, filtre FORMATIONS_ALL
+- [x] Filtres et KPI synchronisés

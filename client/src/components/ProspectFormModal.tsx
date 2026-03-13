@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { Prospect } from "./ProspectSlideOver";
 import CityAutocomplete from "./CityAutocomplete";
 import AddressAutocomplete from "./AddressAutocomplete";
-import { FORMATIONS_ALL as FORMATIONS } from "@shared/formations";
+import { FORMATIONS_ALL as FORMATIONS, needsDepartement, DEPARTEMENTS_TAXI } from "@shared/formations";
 
 const SOURCES = ["MaFormation", "Google Ads", "Facebook", "Bouche à oreille", "Site web", "Recommandation", "Pôle Emploi", "Appel téléphonique", "Passage spontané", "Recommandation client", "Partenaire", "Autre"];
 const COMMERCIAUX = ["Institut Admin", "Zaineb GHADGHADI", "Lynda ABDAT"];
@@ -280,9 +280,9 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
                     {FORMATIONS.map(f => <option key={f}>{f}</option>)}
                   </select>
                 </div>
-                {form.formation.toLowerCase().includes('taxi') && (
+                {needsDepartement(form.formation) && (
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1">Département souhaité</label>
+                    <label className="block text-xs font-medium text-foreground mb-1">Département cible</label>
                     <select
                       value={form.zone}
                       onChange={e => set("zone", e.target.value)}
@@ -290,9 +290,9 @@ export default function ProspectFormModal({ open, onClose, onSubmit }: ProspectF
                       style={{ borderColor: "var(--border)" }}
                     >
                       <option value="">Non précisé</option>
-                      <option value="75">75 – Paris</option>
-                      <option value="93">93 – Seine-Saint-Denis</option>
-                      <option value="autre">Autre</option>
+                      {DEPARTEMENTS_TAXI.map(d => (
+                        <option key={d} value={d}>Département {d}</option>
+                      ))}
                     </select>
                   </div>
                 )}

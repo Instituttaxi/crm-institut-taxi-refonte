@@ -65,6 +65,7 @@ export const stagiaires = mysqlTable("stagiaires", {
   ville: varchar("ville", { length: 128 }),
   // Formation
   formation: varchar("formation", { length: 128 }),
+  departement: varchar("departement", { length: 10 }), // "75" ou "93" pour les formations Taxi
   montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),
   // CMA
   statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié").notNull(),
@@ -158,6 +159,8 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   categorie: mysqlEnum("categorie", ["taxi", "vtc"]).default("taxi"),
   zone: varchar("zone", { length: 8 }), // département ex: "75", "93" (taxi uniquement)
   financement: varchar("financement", { length: 64 }), // financement lié à cette inscription
+  // Formation suivie par CE stagiaire dans CETTE session (source de vérité)
+  formationSuivie: varchar("formationSuivie", { length: 128 }), // ex: "Taxi initial", "VTC initial"
   // Présence
   present: boolean("present").default(false).notNull(),
   statutPresence: varchar("statutPresence", { length: 64 }).default("Inscrit").notNull(),

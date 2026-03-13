@@ -376,8 +376,14 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                                 {session.titre}
                               </span>
                             </td>
-                            {/* Formation */}
-                            <td className="px-3 py-2 whitespace-nowrap text-foreground">{session.typeFormation ?? "—"}</td>
+                            {/* Formation suivie */}
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {(inscription as any).formationSuivie ? (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                                  {(inscription as any).formationSuivie}
+                                </span>
+                              ) : <span className="text-xs text-muted-foreground">{session.typeFormation ?? "—"}</span>}
+                            </td>
                             {/* Date */}
                             <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                               {(session as any).dateDebut ? new Date((session as any).dateDebut).toLocaleDateString("fr-FR") : "—"}

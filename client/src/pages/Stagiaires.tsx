@@ -23,8 +23,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     name: `${s.prenom ?? ""} ${s.nom}`.trim(),
     nom: s.nom ?? "",
     prenom: s.prenom ?? "",
-    // Formation : priorité sessionTypeFormation > stagiaire.formation (sessionTitre = sous-titre)
-    formation: (s as any).sessionTypeFormation ?? s.formation ?? "",
+    // Formation : priorité formationSuivie > sessionTypeFormation > stagiaire.formation
+    formation: (s as any).formationSuivie ?? (s as any).sessionTypeFormation ?? s.formation ?? "",
     phone: s.phone,
     email: s.email ?? "",
     adresse: s.adresse ?? "",
@@ -112,8 +112,7 @@ export default function Stagiaires() {
       if (filterStatut === "Examen échoué" && s.resultatExamen !== "echoue") return false;
     }
     if (filterFormation !== "Tous") {
-      const sess = (sessionsData as any[]).find((ss: any) => ss.id === s.sessionId);
-      const tf = (sess?.typeFormation ?? s.formation ?? "").toLowerCase();
+      const tf = (s.formationSuivie ?? s.sessionTypeFormation ?? s.formation ?? "").toLowerCase();
       if (!tf.includes(filterFormation.toLowerCase())) return false;
     }
     if (filterSession !== "Tous" && String(s.sessionId) !== filterSession) return false;
@@ -208,7 +207,7 @@ export default function Stagiaires() {
           <select value={filterFormation} onChange={e => setFilterFormation(e.target.value)}
             className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
             <option value="Tous">Formation</option>
-            {["Taxi", "VTC", "Mobilité", "FCO Taxi"].map(f => <option key={f}>{f}</option>)}
+            {["Taxi initial", "Passerelle Taxi", "FCO Taxi", "Mobilité Taxi 75", "Mobilité Taxi 92", "VTC initial", "Passerelle VTC", "FCO VTC"].map(f => <option key={f}>{f}</option>)}
           </select>
           <select value={filterSession} onChange={e => setFilterSession(e.target.value)}
             className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
@@ -231,7 +230,7 @@ export default function Stagiaires() {
           </div>
           {/* Formation chips */}
           <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {["Tous", "Taxi", "VTC", "Mobilité", "FCO Taxi"].map(f => (
+            {["Tous", "Taxi initial", "Passerelle Taxi", "FCO Taxi", "Mobilité Taxi 75", "Mobilité Taxi 92", "VTC initial", "Passerelle VTC", "FCO VTC"].map(f => (
               <button key={f} onClick={() => setFilterFormation(f)}
                 className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors"
                 style={{ borderRadius: "20px", backgroundColor: filterFormation === f ? "var(--brand-navy)" : "oklch(0.93 0 0)", color: filterFormation === f ? "white" : "oklch(0.44 0 0)" }}>

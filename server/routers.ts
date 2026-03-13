@@ -513,6 +513,7 @@ export const appRouter = router({
               financement: insc.financement,
               sessionTitre: sess.titre,
               sessionTypeFormation: sess.typeFormation,
+              formationSuivie: insc.formationSuivie,
               creneau: insc.creneau,
               statutPresence: insc.statutPresence,
               resultatExamen: insc.resultatExamen,
@@ -530,6 +531,7 @@ export const appRouter = router({
               inscriptionFinancement = inscriptions[0].financement ?? null;
               (s as any)._inscriptionCreneau = inscriptions[0].creneau;
               (s as any)._sessionTypeFormation = inscriptions[0].sessionTypeFormation;
+              (s as any)._formationSuivie = inscriptions[0].formationSuivie;
               (s as any)._statutPresence = inscriptions[0].statutPresence;
               (s as any)._resultatExamen = inscriptions[0].resultatExamen;
               (s as any)._dateInscription = inscriptions[0].dateInscription;
@@ -550,6 +552,7 @@ export const appRouter = router({
             inscriptionFinancement,
             inscriptionCreneau: (s as any)._inscriptionCreneau ?? null,
             sessionTypeFormation: (s as any)._sessionTypeFormation ?? null,
+            formationSuivie: (s as any)._formationSuivie ?? null,
             statutPresence: (s as any)._statutPresence ?? null,
             resultatExamen: (s as any)._resultatExamen ?? null,
             inscriptionStatut: (s as any)._inscriptionStatut ?? null,
@@ -3334,6 +3337,7 @@ export const appRouter = router({
         email: z.string().optional(),
         // Formation
         formation: z.string().optional(),
+        formationSuivie: z.string().optional(), // formation exacte suivie dans cette session
         sessionId: z.number(),
         creneau: z.enum(["jour", "soir", "weekend", "repassage"]).default("jour"),
         zone: z.string().optional(), // département taxi
@@ -3402,6 +3406,7 @@ export const appRouter = router({
           stagiaireId: stagiaireId!,
           sessionId: input.sessionId,
           financement: input.financement ?? null,
+          formationSuivie: input.formationSuivie ?? input.formation ?? null,
           creneau: input.creneau,
           zone: input.zone ?? null,
           montantTotal: String(input.montantTotal),

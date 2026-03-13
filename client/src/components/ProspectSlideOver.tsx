@@ -9,7 +9,7 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
-import { FORMATIONS_ALL as FORMATIONS } from "@shared/formations";
+import { FORMATIONS_ALL as FORMATIONS, needsDepartement, DEPARTEMENTS_TAXI } from "@shared/formations";
 
 const statusOptions = [
   { value: "Nouveau",     color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)" },
@@ -563,22 +563,22 @@ function InfosTab({ prospect, editMode, setEditMode, editNom, setEditNom, editPr
           </div>
         </div>
         {/* Zone conditionnel pour formations Taxi */}
-        {(editMode ? editFormation.toLowerCase().includes('taxi') : (prospect.formation || '').toLowerCase().includes('taxi')) && (
+        {(editMode ? needsDepartement(editFormation) : needsDepartement(prospect.formation || '')) && (
           <div className="flex items-start gap-3">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "oklch(0.96 0.02 255)" }}>
               <MapPin className="w-3.5 h-3.5" style={{ color: "var(--brand-navy)" }} />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-xs text-muted-foreground">Département souhaité</div>
+              <div className="text-xs text-muted-foreground">Département cible</div>
               {editMode ? (
                 <select value={editZone} onChange={e => setEditZone(e.target.value)} className={inputCls} style={inputStyle}>
                   <option value="">Non précisé</option>
-                  <option value="75">75 – Paris</option>
-                  <option value="93">93 – Seine-Saint-Denis</option>
-                  <option value="autre">Autre</option>
+                  {DEPARTEMENTS_TAXI.map(d => (
+                    <option key={d} value={d}>Département {d}</option>
+                  ))}
                 </select>
               ) : (
-                <div className="text-sm font-medium text-foreground">{prospect.zone || "—"}</div>
+                <div className="text-sm font-medium text-foreground">{prospect.zone ? `Département ${prospect.zone}` : "—"}</div>
               )}
             </div>
           </div>

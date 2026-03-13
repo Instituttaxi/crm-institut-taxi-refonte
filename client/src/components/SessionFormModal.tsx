@@ -1,25 +1,15 @@
-import { useState } from "react";
-import { X, Calendar, MapPin, User, Clock } from "lucide-react";
+import { useState, useEffect } from "react";
+import { X, Calendar, MapPin, User, Clock, Lightbulb } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-
-const SESSION_TYPES = [
-  { value: "preparation", label: "Préparation examen" },
-  { value: "fco", label: "FCO" },
-  { value: "mobilite", label: "Mobilité" },
-] as const;
-
-type SessionType = "preparation" | "fco" | "mobilite";
+import {
+  SESSION_TYPES,
+  type TypeSession,
+  getFormationsByTypeSession,
+  getTitreSuggere,
+} from "@shared/formations";
 
 const STATUTS_SESSION = ["Planifiée", "En cours", "Terminée", "Annulée", "Complète"];
-
-// Types FCO avec durée réglementaire automatique
-const FCO_TYPES_SESSION = [
-  { value: "FCO TAXI", label: "FCO TAXI", duree: 14 },
-  { value: "FCO VTC", label: "FCO VTC", duree: 14 },
-  { value: "Mobilité 75", label: "Mobilité 75", duree: 35 },
-  { value: "Mobilité 92", label: "Mobilité 92", duree: 14 },
-] as const;
 
 interface SessionFormModalProps {
   open: boolean;
@@ -43,27 +33,12 @@ interface SessionFormModalProps {
   };
 }
 
-
-
 export default function SessionFormModal({ open, onClose, onSuccess, session }: SessionFormModalProps) {
   const isEdit = !!session;
 
-  const [typeSession, setTypeSession] = useState<SessionType>(
-    (session?.typeSession as SessionType) ?? "preparation"
+  const [typeSession, setTypeSession] = useState<TypeSession>(
+    (session?.typeSession as TypeSession) ?? "preparation"
   );
-
-  // Type FCO sélectionné (pour sessions continue/mobilite)
-  const initFCOType = session?.typeFormation && FCO_TYPES_SESSION.some(t => t.value === session.typeFormation)
-    ? session.typeFormation as typeof FCO_TYPES_SESSION[number]["value"]
-    : "FCO TAXI";
-  const [typeFormationFCO, setTypeFormationFCO] = useState<string>(initFCOType);
-
-  // Durée auto selon type FCO
-  const getAutoduree = (ts: SessionType, fcoType: string): string => {
-    if (ts === "preparation") return session?.dureeHeures ? String(session.dureeHeures) : "";
-    const found = FCO_TYPES_SESSION.find(t => t.value === fcoType);
-    return found ? String(found.duree) : "14";
-  };
 
   const [form, setForm] = useState({
     titre: session?.titre ?? "",
@@ -73,11 +48,28 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     heureFin: session?.heureFin ?? "17:00",
     lieu: session?.lieu ?? "10 rue de la Sablière 92230 Gennevilliers",
     formateur: session?.formateur ?? "",
-    dureeHeures: session?.dureeHeures ? String(session.dureeHeures) : getAutoduree(typeSession, initFCOType),
+    dureeHeures: session?.dureeHeures ? String(session.dureeHeures) : "",
     statut: session?.statut ?? "Planifiée",
     notes: session?.notes ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Titre suggéré selon type + dateDebut
+  const titreSuggere = getTitreSuggere(typeSession, form.dateDebut);
+
+  // Appliquer le titre suggéré automatiquement si le champ est vide ou contient l'ancienne suggestion
+  useEffect(() => {
+    if (!isEdit) {
+      const prevSuggestion = getTitreSuggere(typeSession, form.dateDebut);
+      setForm(f => {
+        if (!f.titre.trim() || f.titre === prevSuggestion) {
+          return { ...f, titre: titreSuggere };
+        }
+        return f;
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeSession, form.dateDebut]);
 
   const utils = trpc.useUtils();
 
@@ -101,17 +93,6 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     onError: (e) => toast.error("Erreur : " + e.message),
   });
 
-  const generateAutoTitle = (type: SessionType, dateDebut: string) => {
-    const label = SESSION_TYPES.find(t => t.value === type)?.label ?? "";
-    if (dateDebut) {
-      const d = new Date(dateDebut);
-      const mois = d.toLocaleDateString("fr-FR", { month: "long" });
-      const annee = d.getFullYear();
-      return `${label} — ${mois.charAt(0).toUpperCase() + mois.slice(1)} ${annee}`;
-    }
-    return label;
-  };
-
   const validate = () => {
     const e: Record<string, string> = {};
     if (!form.titre.trim()) e.titre = "Le titre est requis";
@@ -119,8 +100,8 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     if (!form.dateFin) e.dateFin = "La date de fin est requise";
     if (form.dateFin && form.dateDebut && form.dateFin < form.dateDebut)
       e.dateFin = "La date de fin doit être après la date de début";
-    if (!typeSession) e.typeSession = "Sélectionnez un type de session";
-    if (!form.dureeHeures || parseInt(form.dureeHeures, 10) <= 0) e.dureeHeures = "La durée de la formation est obligatoire.";
+    if (!form.dureeHeures || parseInt(form.dureeHeures, 10) <= 0)
+      e.dureeHeures = "La durée de la formation est obligatoire";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -128,10 +109,15 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+
+    // typeFormation : label des formations compatibles avec ce type de session
+    const formationsCompatibles = getFormationsByTypeSession(typeSession);
+    const typeFormationLabel = formationsCompatibles.join(", ");
+
     const payload = {
       titre: form.titre.trim(),
       typeSession,
-      typeFormation: typeSession !== "preparation" ? typeFormationFCO : (SESSION_TYPES.find(t => t.value === typeSession)?.label ?? typeSession),
+      typeFormation: typeFormationLabel,
       dateDebut: form.dateDebut,
       dateFin: form.dateFin,
       heureDebut: form.heureDebut || undefined,
@@ -150,23 +136,13 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
     }
   };
 
-  const set = (field: string, value: string | number) => {
-    setForm(f => {
-      const next = { ...f, [field]: value };
-      if (field === "dateDebut" && typeof value === "string") {
-        const currentAutoTitle = generateAutoTitle(typeSession, f.dateDebut);
-        if (!f.titre.trim() || f.titre === currentAutoTitle) {
-          next.titre = generateAutoTitle(typeSession, value);
-        }
-      }
-      return next;
-    });
+  const set = (field: string, value: string) => {
+    setForm(f => ({ ...f, [field]: value }));
   };
 
   if (!open) return null;
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
-  const isFCO = typeSession !== "preparation";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -193,39 +169,13 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-          {/* Titre */}
-          <div>
-            <label className="text-xs font-semibold text-foreground mb-1.5 block">Titre de la session *</label>
-            <input
-              value={form.titre}
-              onChange={e => set("titre", e.target.value)}
-              placeholder="Ex: Promo Mars 2026"
-              className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none transition-colors bg-background text-foreground"
-              style={{ borderColor: errors.titre ? "var(--color-danger)" : "var(--border)" }}
-            />
-            {errors.titre && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.titre}</p>}
-          </div>
 
           {/* Type de session */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-1.5 block">Type de session *</label>
             <select
               value={typeSession}
-              onChange={e => {
-                const val = e.target.value as SessionType;
-                setTypeSession(val);
-                const autoTitle = generateAutoTitle(val, form.dateDebut);
-                if (!form.titre.trim() || SESSION_TYPES.some(t => form.titre === generateAutoTitle(t.value as SessionType, form.dateDebut))) {
-                  setForm(f => ({ ...f, titre: autoTitle }));
-                }
-                // Durée auto selon type
-                if (val !== "preparation") {
-                  const autoduree = getAutoduree(val, typeFormationFCO);
-                  setForm(f => ({ ...f, dureeHeures: autoduree }));
-                } else {
-                  setForm(f => ({ ...f, dureeHeures: "" }));
-                }
-              }}
+              onChange={e => setTypeSession(e.target.value as TypeSession)}
               required
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
               style={{ borderColor: errors.typeSession ? "var(--color-danger)" : "var(--border)" }}
@@ -234,30 +184,30 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
                 <option key={t.value} value={t.value}>{t.label}</option>
               ))}
             </select>
-            {errors.typeSession && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.typeSession}</p>}
           </div>
 
-          {/* Type FCO (visible uniquement pour continue/mobilite) */}
-          {isFCO && (
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 block">Type de formation FCO *</label>
-              <select
-                value={typeFormationFCO}
-                onChange={e => {
-                  const val = e.target.value;
-                  setTypeFormationFCO(val);
-                  const found = FCO_TYPES_SESSION.find(t => t.value === val);
-                  if (found) setForm(f => ({ ...f, dureeHeures: String(found.duree) }));
-                }}
-                className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-                style={{ borderColor: "var(--border)" }}
+          {/* Titre */}
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Titre de la session *</label>
+            <input
+              value={form.titre}
+              onChange={e => set("titre", e.target.value)}
+              placeholder={titreSuggere || "Ex: Mars 2026, FCO du 30 et 31 Mars 2026..."}
+              className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none transition-colors bg-background text-foreground"
+              style={{ borderColor: errors.titre ? "var(--color-danger)" : "var(--border)" }}
+            />
+            {titreSuggere && form.titre !== titreSuggere && (
+              <button
+                type="button"
+                onClick={() => set("titre", titreSuggere)}
+                className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
-                {FCO_TYPES_SESSION.map(t => (
-                  <option key={t.value} value={t.value}>{t.label} — {t.duree}h réglementaires</option>
-                ))}
-              </select>
-            </div>
-          )}
+                <Lightbulb className="w-3 h-3" />
+                Suggestion : <span className="font-medium">{titreSuggere}</span>
+              </button>
+            )}
+            {errors.titre && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.titre}</p>}
+          </div>
 
           {/* Dates */}
           <div className="grid grid-cols-2 gap-3">
@@ -317,25 +267,23 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
             </div>
           </div>
 
-          {/* Durée — lecture seule pour FCO */}
+          {/* Durée — toujours modifiable */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" /> Durée (heures){isFCO && <span className="text-muted-foreground font-normal"> — réglementaire</span>}
+              <Clock className="w-3.5 h-3.5" /> Durée totale (heures) *
             </label>
             <input
               type="number"
-              min="0"
+              min="1"
               value={form.dureeHeures}
-              onChange={e => !isFCO && set("dureeHeures", e.target.value)}
-              readOnly={isFCO}
-              placeholder="Ex: 35"
+              onChange={e => set("dureeHeures", e.target.value)}
+              placeholder="Ex: 90"
               className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-              style={{
-                borderColor: errors.dureeHeures ? "var(--color-danger)" : "var(--border)",
-                backgroundColor: isFCO ? "var(--muted)" : undefined,
-                cursor: isFCO ? "not-allowed" : undefined,
-              }}
+              style={{ borderColor: errors.dureeHeures ? "var(--color-danger)" : "var(--border)" }}
             />
+            <p className="text-xs text-muted-foreground mt-1">
+              La durée est définie par formation et créneau lors de l'inscription de chaque stagiaire.
+            </p>
             {errors.dureeHeures && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.dureeHeures}</p>}
           </div>
 

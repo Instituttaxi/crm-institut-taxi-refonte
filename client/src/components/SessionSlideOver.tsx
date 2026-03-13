@@ -252,7 +252,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
       );
     }
     if (filterFormation !== "Tous") {
-      filtered = filtered.filter(({ stagiaire }) => (stagiaire.formation ?? "") === filterFormation);
+      filtered = filtered.filter(({ inscription, stagiaire }) =>
+        ((inscription as any).formationSuivie ?? stagiaire.formation ?? "") === filterFormation
+      );
     }
     if (filterFormule !== "Tous") {
       filtered = filtered.filter(({ inscription }) => (inscription.creneau ?? "jour") === filterFormule);
@@ -773,7 +775,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                   {/* Search + filter bar */}
                   {(() => {
                     const isInit = session.typeSession === "preparation";
-                    const formations = ["Tous", "Taxi 75", "Taxi 93", "VTC", "Passerelle Taxi 75", "Passerelle Taxi 93", "Passerelle VTC", "Continue Taxi", "Continue VTC", "Mobilité Taxi 75", "Mobilité Taxi 93"];
+                    const formations = ["Tous", ...FORMATIONS_ALL];
                     const formules = [{ v: "Tous", l: "Tous" }, { v: "jour", l: "Jour" }, { v: "soir", l: "Soir" }, { v: "weekend", l: "Week-end" }, { v: "repassage", l: "Repassage" }];
                     const cmaOpts = ["Tous", "Non initié", "En attente", "En cours", "Validé CMA", "Payé traitement", "Dossier complexe"];
                     const paiOpts = ["Tous", "Non payé", "En cours", "Payé"];
@@ -962,12 +964,18 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         {stagiaire.prenom} {stagiaire.nom}
                                       </span>
                                     </td>
-                                    {/* Formation (initiale only) */}
-                                    {isInitiale && (
-                                      <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                                        {stagiaire.formation ?? "—"}
-                                      </td>
-                                    )}
+                                    {/* Formation suivie */}
+                                    <td className="px-3 py-2 whitespace-nowrap">
+                                      {(inscription as any).formationSuivie ? (
+                                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
+                                          {(inscription as any).formationSuivie}
+                                        </span>
+                                      ) : stagiaire.formation ? (
+                                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.95 0.02 0)", color: "oklch(0.50 0.00 0)" }}>
+                                          {stagiaire.formation}
+                                        </span>
+                                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                                    </td>
                                     {/* Dept Taxi (initiale only) */}
                                     {isInitiale && (
                                       <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap">
@@ -1063,26 +1071,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         {reste.toFixed(0)} €
                                       </td>
                                     )}
-                                    {/* Parcours (non-initiale) */}
-                                    {!isInitiale && (
-                                      <td className="px-3 py-2 whitespace-nowrap">
-                                        {inscription.parcours ? (
-                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 240)", color: "oklch(0.40 0.15 240)" }}>
-                                            {inscription.parcours === "initiale" ? "Initiale" : inscription.parcours === "passerelle" ? "Passerelle" : "Repassage"}
-                                          </span>
-                                        ) : <span className="text-xs text-muted-foreground">—</span>}
-                                      </td>
-                                    )}
-                                    {/* Catégorie taxi/vtc (non-initiale) */}
-                                    {!isInitiale && (
-                                      <td className="px-3 py-2 whitespace-nowrap">
-                                        {inscription.categorie ? (
-                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: inscription.categorie === "taxi" ? "oklch(0.94 0.05 70)" : "oklch(0.94 0.05 290)", color: inscription.categorie === "taxi" ? "oklch(0.45 0.12 70)" : "oklch(0.35 0.15 290)" }}>
-                                            {inscription.categorie === "taxi" ? "Taxi" : "VTC"}
-                                          </span>
-                                        ) : <span className="text-xs text-muted-foreground">—</span>}
-                                      </td>
-                                    )}
+                                    {/* Parcours/Catégorie (non-initiale) — remplacé par formationSuivie */}
                                     {/* Zone (non-initiale) */}
                                     {!isInitiale && (
                                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">

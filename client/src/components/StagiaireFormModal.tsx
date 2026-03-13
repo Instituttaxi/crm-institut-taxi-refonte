@@ -199,12 +199,9 @@ export default function StagiaireFormModal({
         await inscrireMutation.mutateAsync({
           sessionId: effectiveSessionId,
           stagiaireId: newStagiaireId,
-          creneau: selectedCreneau || undefined,
-          ...(effectiveTypeSession !== "preparation" ? {
-            parcours: selectedParcours,
-            categorie: selectedCategorie,
-            zone: selectedCategorie === "taxi" && selectedZone ? selectedZone : undefined,
-          } : {}),
+          formationSuivie: form.formation || undefined,
+          creneau: selectedCreneau || "jour",
+          zone: selectedZone || undefined,
         } as any);
         utils.sessions.getById.invalidate({ id: effectiveSessionId });
       }
@@ -332,38 +329,33 @@ export default function StagiaireFormModal({
                       {errors.session && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.session}</p>}
                     </div>
                   )}
-                  {/* Parcours / Catégorie / Zone — FCO et Mobilité uniquement */}
-                  {(selectedTypeSession === "fco" || selectedTypeSession === "mobilite") && (
+                  {/* Formation suivie + Département (selon type de session) */}
+                  {selectedTypeSession && (
                     <div className="space-y-3 p-3 rounded-xl" style={{ backgroundColor: "var(--muted)", border: "1px solid var(--border)" }}>
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Détails inscription</p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-foreground mb-1">Parcours</label>
-                          <select value={selectedParcours} onChange={e => setSelectedParcours(e.target.value as any)}
-                            className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                            style={{ borderColor: "var(--border)" }}>
-                            <option value="initiale">Initiale</option>
-                            <option value="passerelle">Passerelle</option>
-                            <option value="repassage">Repassage</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-foreground mb-1">Catégorie</label>
-                          <select value={selectedCategorie} onChange={e => setSelectedCategorie(e.target.value as any)}
-                            className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                            style={{ borderColor: "var(--border)" }}>
-                            <option value="taxi">Taxi</option>
-                            <option value="vtc">VTC</option>
-                          </select>
-                        </div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Formation suivie</p>
+                      <div>
+                        <label className="block text-xs font-medium text-foreground mb-1">Formation <span style={{ color: "var(--color-danger)" }}>*</span></label>
+                        <select
+                          value={form.formation}
+                          onChange={e => set("formation", e.target.value)}
+                          className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
+                          style={{ borderColor: "var(--border)" }}
+                        >
+                          <option value="">Sélectionner la formation</option>
+                          {formations.map(f => <option key={f} value={f}>{f}</option>)}
+                        </select>
                       </div>
-                      {selectedCategorie === "taxi" && (
+                      {/* Département cible (Taxi initial / Passerelle Taxi uniquement) */}
+                      {(form.formation === "Taxi initial" || form.formation === "Passerelle Taxi") && (
                         <div>
-                          <label className="block text-xs font-medium text-foreground mb-1">Zone / Département</label>
-                          <input type="text" value={selectedZone} onChange={e => setSelectedZone(e.target.value)}
-                            placeholder="Ex: 75, 93, 94..."
+                          <label className="block text-xs font-medium text-foreground mb-1">Département cible</label>
+                          <select value={selectedZone} onChange={e => setSelectedZone(e.target.value)}
                             className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                            style={{ borderColor: "var(--border)" }} />
+                            style={{ borderColor: "var(--border)" }}>
+                            <option value="">Non précisé</option>
+                            <option value="75">Département 75 – Paris</option>
+                            <option value="93">Département 93 – Seine-Saint-Denis</option>
+                          </select>
                         </div>
                       )}
                     </div>
@@ -554,22 +546,6 @@ export default function StagiaireFormModal({
                 <option value="">Non définie</option>
                 {formations.map(f => <option key={f} value={f}>{f}</option>)}
               </select>
-
-              {/* Formule */}
-              <div className="mt-3">
-                <label className="block text-xs font-medium text-foreground mb-1">Formule</label>
-                <select
-                  value={form.formule}
-                  onChange={e => set("formule", e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  <option value="">Non définie</option>
-                  {["Initiale Jour", "Initiale Soir", "Initiale Week-end", "Passerelle", "Mobilité", "Formation Continue"].map(f => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                </select>
-              </div>
 
               {/* Durée personnalisée */}
               <div className="mt-3">

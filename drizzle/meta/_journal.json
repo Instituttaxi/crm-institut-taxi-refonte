@@ -288,6 +288,13 @@
       "when": 1773414976203,
       "tag": "0040_spicy_miek",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1773445443844,
+      "tag": "0041_parched_talisman",
+      "breakpoints": true
     }
   ]
 }
