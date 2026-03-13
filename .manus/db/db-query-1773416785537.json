@@ -1,0 +1,9 @@
+{
+  "query": "SELECT id, nom, prenom, phone, email FROM stagiaires WHERE nom IS NULL OR nom = '' LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute SELECT id, nom, prenom, phone, email FROM stagiaires WHERE nom IS NULL OR nom = '' LIMIT 20;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 103
+}

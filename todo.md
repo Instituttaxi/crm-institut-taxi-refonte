@@ -635,3 +635,7 @@
 
 - [x] Bug nom+prénom fusionnés : champ Nom n'utilise plus stagiaire.name en fallback
 - [x] Champs FCO (carte pro, préfecture, naissance) masqués si formation ≠ FCO/Mobilité dans StagiaireSlideOver onglet Stagiaire
+
+## Bug — Nom/Prénom vides dans fiche stagiaire
+
+- [x] Nom et Prénom affichent "—" quand le stagiaire a été créé avec name complet sans séparation → fallback intelligent depuis name + nom/prenom passés dans setSelectedStagiaire

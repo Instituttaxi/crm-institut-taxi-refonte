@@ -270,9 +270,16 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Identité</h4>
               {((): { label: string; value: string }[] => {
                 const isFCO = /fco|mobilit/i.test(stagiaire.formation ?? "");
+                // Fallback : si nom vide, extraire depuis name (ex: "amine HAMIA" → prenom="amine", nom="HAMIA")
+                const fullName = stagiaire.name || "";
+                const parts = fullName.trim().split(/\s+/);
+                const fallbackNom = parts.length > 1 ? parts[parts.length - 1] : parts[0] || "";
+                const fallbackPrenom = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
+                const displayNom = stagiaire.nom || fallbackNom || "—";
+                const displayPrenom = stagiaire.prenom || fallbackPrenom || "—";
                 const rows: { label: string; value: string }[] = [
-                  { label: "Nom", value: stagiaire.nom || "—" },
-                  { label: "Prénom", value: stagiaire.prenom || "—" },
+                  { label: "Nom", value: displayNom },
+                  { label: "Prénom", value: displayPrenom },
                 ];
                 if (isFCO) {
                   rows.push(

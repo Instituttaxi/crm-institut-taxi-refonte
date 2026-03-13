@@ -1,0 +1,52 @@
+{
+  "query": "SELECT id, nom, prenom, phone, email FROM stagiaires LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute SELECT id, nom, prenom, phone, email FROM stagiaires LIMIT 20;",
+  "rows": [
+    {
+      "id": "450001",
+      "nom": "MAZRAOUI",
+      "prenom": "Lynda",
+      "phone": "0765141515",
+      "email": "lynda.abdat@gmail.com"
+    },
+    {
+      "id": "450002",
+      "nom": "ZARI",
+      "prenom": "Youssef",
+      "phone": "0789171819",
+      "email": "ano145545@gmail.com"
+    },
+    {
+      "id": "480001",
+      "nom": "Jacques",
+      "prenom": "David",
+      "phone": "0789151617",
+      "email": "jean@gmaill.com"
+    },
+    {
+      "id": "510001",
+      "nom": "DAWUD",
+      "prenom": "Hamid",
+      "phone": "0754637827",
+      "email": "daw@gmmail.com"
+    },
+    {
+      "id": "540001",
+      "nom": "DOUAKA",
+      "prenom": "Remy",
+      "phone": "0934353728",
+      "email": "remy.ab@gmmail.com"
+    },
+    {
+      "id": "540002",
+      "nom": "HAMIA",
+      "prenom": "amine",
+      "phone": "0651417290",
+      "email": "amm@gmmail.com"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tnom\tprenom\tphone\temail\n450001\tMAZRAOUI\tLynda\t0765141515\tlynda.abdat@gmail.com\n450002\tZARI\tYoussef\t0789171819\tano145545@gmail.com\n480001\tJacques\tDavid\t0789151617\tjean@gmaill.com\n510001\tDAWUD\tHamid\t0754637827\tdaw@gmmail.com\n540001\tDOUAKA\tRemy\t0934353728\tremy.ab@gmmail.com\n540002\tHAMIA\tamine\t0651417290\tamm@gmmail.com\n",
+  "stderr": "",
+  "execution_time_ms": 51
+}
