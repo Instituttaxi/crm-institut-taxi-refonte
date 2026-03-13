@@ -626,3 +626,7 @@
 - [x] Supprimer onglets Documents, champs personnalisés, règlement intérieur, bouton Inscrire session
 - [x] Ajouter procédure sessions.updateResultatExamen dans routers.ts
 - [ ] Ajouter saisie resultatExamen dans SessionSlideOver (par stagiaire inscrit)
+
+## Bug — Création prospect : adresse/CP non sauvegardés
+
+- [x] Corriger le formulaire de création prospect : adresse et code postal non enregistrés (seule la ville l'est)

@@ -152,6 +152,8 @@ export default function Prospects() {
       prenom,
       phone: data.phone,
       email: data.email || undefined,
+      adresse: data.adresse || undefined,
+      codePostal: data.codePostal || undefined,
       ville: data.ville || undefined,
       source: data.source,
       commercial: data.commercial || undefined,
