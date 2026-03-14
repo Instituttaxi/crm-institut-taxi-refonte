@@ -1,0 +1,8 @@
+{
+  "query": "\n-- Inscriptions et données liées aux sessions\nDELETE FROM inscriptions_sessions;\nDELETE FROM session_plannings;\nDELETE FROM emargements;\nDELETE FROM sessions;\n\n-- Données liées aux stagiaires\nDELETE FROM paiements_stagiaires;\nDELETE FROM stagiaires_custom_fields;\nDELETE FROM stagiaires;\n\n-- Données liées aux prospects\nDELETE FROM relance_history;\nDELETE FROM prospects_custom_fields;\nDELETE FROM prospects;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \n-- Inscriptions et données liées aux sessions\nDELETE FROM inscriptions_sessions;\nDELETE FROM session_plannings;\nDELETE FROM emargements;\nDELETE FROM sessions;\n\n-- Données liées aux stagiaires\nDELETE FROM paiements_stagiaires;\nDELETE FROM stagiaires_custom_fields;\nDELETE FROM stagiaires;\n\n-- Données liées aux prospects\nDELETE FROM relance_history;\nDELETE FROM prospects_custom_fields;\nDELETE FROM prospects;\n",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1146 (42S02) at line 4: Table 'pafkol9ewkaeitrqewqzbm.session_plannings' doesn't exist"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "query": "\n-- Tables liées aux sessions\nDELETE FROM inscriptions_sessions;\nDELETE FROM programmes_sessions;\nDELETE FROM questions_qcm;\nDELETE FROM plannings_theoriques;\nDELETE FROM plannings_pratiques;\nDELETE FROM sessions;\n\n-- Tables liées aux stagiaires\nDELETE FROM paiements_stagiaires;\nDELETE FROM sous_fiches_stagiaires;\nDELETE FROM rdv_stagiaires;\nDELETE FROM stagiaires;\n\n-- Tables liées aux prospects\nDELETE FROM relance_history;\nDELETE FROM prospect_dossier_links;\nDELETE FROM prospect_documents;\nDELETE FROM rdv_notifications;\nDELETE FROM prospects;\n\n-- Activité et logs\nDELETE FROM activity_log;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \n-- Tables liées aux sessions\nDELETE FROM inscriptions_sessions;\nDELETE FROM programmes_sessions;\nDELETE FROM questions_qcm;\nDELETE FROM plannings_theoriques;\nDELETE FROM plannings_pratiques;\nDELETE FROM sessions;\n\n-- Tables liées aux stagiaires\nDELETE FROM paiements_stagiaires;\nDELETE FROM sous_fiches_stagiaires;\nDELETE FROM rdv_stagiaires;\nDELETE FROM stagiaires;\n\n-- Tables liées aux prospects\nDELETE FROM relance_history;\nDELETE FROM prospect_dossier_links;\nDELETE FROM prospect_documents;\nDELETE FROM rdv_notifications;\nDELETE FROM prospects;\n\n-- Activité et logs\nDELETE FROM activity_log;\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 290
+}

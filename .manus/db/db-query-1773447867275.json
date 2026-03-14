@@ -1,0 +1,38 @@
+{
+  "query": "\nSELECT 'prospects' as table_name, COUNT(*) as nb FROM prospects\nUNION ALL SELECT 'stagiaires', COUNT(*) FROM stagiaires\nUNION ALL SELECT 'sessions', COUNT(*) FROM sessions\nUNION ALL SELECT 'inscriptions_sessions', COUNT(*) FROM inscriptions_sessions\nUNION ALL SELECT 'paiements_stagiaires', COUNT(*) FROM paiements_stagiaires\nUNION ALL SELECT 'relance_history', COUNT(*) FROM relance_history\nUNION ALL SELECT 'activity_log', COUNT(*) FROM activity_log;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nSELECT 'prospects' as table_name, COUNT(*) as nb FROM prospects\nUNION ALL SELECT 'stagiaires', COUNT(*) FROM stagiaires\nUNION ALL SELECT 'sessions', COUNT(*) FROM sessions\nUNION ALL SELECT 'inscriptions_sessions', COUNT(*) FROM inscriptions_sessions\nUNION ALL SELECT 'paiements_stagiaires', COUNT(*) FROM paiements_stagiaires\nUNION ALL SELECT 'relance_history', COUNT(*) FROM relance_history\nUNION ALL SELECT 'activity_log', COUNT(*) FROM activity_log;\n",
+  "rows": [
+    {
+      "table_name": "prospects",
+      "nb": "0"
+    },
+    {
+      "table_name": "sessions",
+      "nb": "0"
+    },
+    {
+      "table_name": "paiements_stagiaires",
+      "nb": "0"
+    },
+    {
+      "table_name": "stagiaires",
+      "nb": "0"
+    },
+    {
+      "table_name": "inscriptions_sessions",
+      "nb": "0"
+    },
+    {
+      "table_name": "relance_history",
+      "nb": "0"
+    },
+    {
+      "table_name": "activity_log",
+      "nb": "0"
+    }
+  ],
+  "messages": [],
+  "stdout": "table_name\tnb\nprospects\t0\nsessions\t0\npaiements_stagiaires\t0\nstagiaires\t0\ninscriptions_sessions\t0\nrelance_history\t0\nactivity_log\t0\n",
+  "stderr": "",
+  "execution_time_ms": 58
+}
