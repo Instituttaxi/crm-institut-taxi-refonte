@@ -1,0 +1,9 @@
+{
+  "query": "\nCREATE TABLE IF NOT EXISTS `notes_cma` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `inscriptionId` int NOT NULL,\n  `auteur` varchar(128),\n  `contenu` text NOT NULL,\n  `createdAt` timestamp NOT NULL DEFAULT (now()),\n  CONSTRAINT `notes_cma_id` PRIMARY KEY(`id`)\n);\nALTER TABLE `notes_cma` ADD CONSTRAINT `notes_cma_inscriptionId_inscriptions_sessions_id_fk` FOREIGN KEY (`inscriptionId`) REFERENCES `inscriptions_sessions`(`id`) ON DELETE cascade ON UPDATE no action;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nCREATE TABLE IF NOT EXISTS `notes_cma` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `inscriptionId` int NOT NULL,\n  `auteur` varchar(128),\n  `contenu` text NOT NULL,\n  `createdAt` timestamp NOT NULL DEFAULT (now()),\n  CONSTRAINT `notes_cma_id` PRIMARY KEY(`id`)\n);\nALTER TABLE `notes_cma` ADD CONSTRAINT `notes_cma_inscriptionId_inscriptions_sessions_id_fk` FOREIGN KEY (`inscriptionId`) REFERENCES `inscriptions_sessions`(`id`) ON DELETE cascade ON UPDATE no action;\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 2326
+}

@@ -1262,6 +1262,246 @@ export const appRouter = router({
         }));
         return { total, reussi, echoue, enAttente, ayantPasse, tauxReussite, parFormule, parFormation, listing, comparaison };
       }),
+
+    // ─── Panneau Financement ──────────────────────────────────────────────────
+    updateInscriptionFinancement: protectedProcedure
+      .input(z.object({
+        inscriptionId: z.number(),
+        financement: z.string().optional(),
+        statutFinancement: z.enum(["en_attente", "valide", "refuse"]).optional(),
+        numeroDossierCPF: z.string().optional(),
+        dateEntreeFormation: z.string().optional(),
+        dateSortieFormation: z.string().optional(),
+        notifEntreeCPF: z.string().optional(),
+        notifSortieCPF: z.string().optional(),
+        commentaireFinancement: z.string().optional(),
+        montantTotal: z.number().min(0).optional(),
+        montantPaye: z.number().min(0).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        const { inscriptionId, ...data } = input;
+        const updateData: Record<string, unknown> = {};
+        if (data.financement !== undefined) updateData.financement = data.financement;
+        if (data.statutFinancement !== undefined) updateData.statutFinancement = data.statutFinancement;
+        if (data.numeroDossierCPF !== undefined) updateData.numeroDossierCPF = data.numeroDossierCPF || null;
+        if (data.dateEntreeFormation !== undefined) updateData.dateEntreeFormation = data.dateEntreeFormation || null;
+        if (data.dateSortieFormation !== undefined) updateData.dateSortieFormation = data.dateSortieFormation || null;
+        if (data.notifEntreeCPF !== undefined) updateData.notifEntreeCPF = data.notifEntreeCPF || null;
+        if (data.notifSortieCPF !== undefined) updateData.notifSortieCPF = data.notifSortieCPF || null;
+        if (data.commentaireFinancement !== undefined) updateData.commentaireFinancement = data.commentaireFinancement || null;
+        if (data.montantTotal !== undefined) updateData.montantTotal = String(data.montantTotal);
+        if (data.montantPaye !== undefined) updateData.montantPaye = String(data.montantPaye);
+        if (Object.keys(updateData).length > 0) {
+          await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
+        }
+        return { success: true };
+      }),
+
+    // Paiements par inscription
+    listPaiementsInscription: protectedProcedure
+      .input(z.object({ inscriptionId: z.number() }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) return [];
+        const { paiementsInscriptions } = await import("../drizzle/schema.js");
+        const { eq, desc } = await import("drizzle-orm");
+        return db.select().from(paiementsInscriptions)
+          .where(eq(paiementsInscriptions.inscriptionId, input.inscriptionId))
+          .orderBy(desc(paiementsInscriptions.createdAt));
+      }),
+
+    addPaiementInscription: protectedProcedure
+      .input(z.object({
+        inscriptionId: z.number(),
+        date: z.string(),
+        montant: z.number().min(0),
+        mode: z.string(),
+        ref: z.string().optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { paiementsInscriptions } = await import("../drizzle/schema.js");
+        const { inscriptionId, montant, ...rest } = input;
+        const [result] = await db.insert(paiementsInscriptions).values({
+          inscriptionId,
+          montant: String(montant),
+          ...rest,
+          ref: rest.ref ?? null,
+          notes: rest.notes ?? null,
+        });
+        return { id: (result as any).insertId };
+      }),
+
+    deletePaiementInscription: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { paiementsInscriptions } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        await db.delete(paiementsInscriptions).where(eq(paiementsInscriptions.id, input.id));
+        return { success: true };
+      }),
+
+    // ─── Panneau CMA ─────────────────────────────────────────────────────────
+    updateInscriptionCMA: protectedProcedure
+      .input(z.object({
+        inscriptionId: z.number(),
+        statutCMA: z.string().optional(),
+        numeroCMA: z.string().optional(),
+        datePaiementCMA: z.string().optional(),
+        dateEnvoiCMA: z.string().optional(),
+        dateValidationCMA: z.string().optional(),
+        commentaireCMA: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        const { inscriptionId, ...data } = input;
+        const updateData: Record<string, unknown> = {};
+        if (data.statutCMA !== undefined) updateData.statutCMA = data.statutCMA;
+        if (data.numeroCMA !== undefined) updateData.numeroCMA = data.numeroCMA || null;
+        if (data.datePaiementCMA !== undefined) updateData.datePaiementCMA = data.datePaiementCMA || null;
+        if (data.dateEnvoiCMA !== undefined) updateData.dateEnvoiCMA = data.dateEnvoiCMA || null;
+        if (data.dateValidationCMA !== undefined) updateData.dateValidationCMA = data.dateValidationCMA || null;
+        if (data.commentaireCMA !== undefined) updateData.commentaireCMA = data.commentaireCMA || null;
+        if (Object.keys(updateData).length > 0) {
+          await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
+        }
+        return { success: true };
+      }),
+
+    listNotesCMA: protectedProcedure
+      .input(z.object({ inscriptionId: z.number() }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) return [];
+        const { notesCma } = await import("../drizzle/schema.js");
+        const { eq, asc } = await import("drizzle-orm");
+        return db.select().from(notesCma)
+          .where(eq(notesCma.inscriptionId, input.inscriptionId))
+          .orderBy(asc(notesCma.createdAt));
+      }),
+
+    addNoteCMA: protectedProcedure
+      .input(z.object({
+        inscriptionId: z.number(),
+        contenu: z.string().min(1),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { notesCma } = await import("../drizzle/schema.js");
+        const [result] = await db.insert(notesCma).values({
+          inscriptionId: input.inscriptionId,
+          contenu: input.contenu,
+          auteur: ctx.user.name || "Utilisateur",
+        });
+        return { id: (result as any).insertId };
+      }),
+
+    deleteNoteCMA: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { notesCma } = await import("../drizzle/schema.js");
+        const { eq } = await import("drizzle-orm");
+        await db.delete(notesCma).where(eq(notesCma.id, input.id));
+        return { success: true };
+      }),
+
+    // ─── Émargement par formule / semaine ─────────────────────────────────────
+    generateEmargementParFormule: protectedProcedure
+      .input(z.object({
+        sessionId: z.number(),
+        formule: z.enum(["jour", "soir", "weekend", "repassage"]).optional(),
+        semaine: z.number().int().min(1).max(53).optional(), // numéro de semaine ISO
+        annee: z.number().int().min(2020).max(2099).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const session = await getSessionById(input.sessionId);
+        if (!session) throw new Error("Session introuvable");
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { inscriptionsSessions: is, stagiaires: stag } = await import("../drizzle/schema.js");
+        const { eq, and } = await import("drizzle-orm");
+        // Filtrer par formule si précisé
+        let query = db.select({ inscription: is, stagiaire: stag })
+          .from(is)
+          .innerJoin(stag, eq(is.stagiaireId, stag.id))
+          .where(eq(is.sessionId, input.sessionId));
+        const rows = await query;
+        let filtered = rows.filter(r => r.inscription.statut !== "annule");
+        if (input.formule) {
+          filtered = filtered.filter(r => r.inscription.creneau === input.formule);
+        }
+        const organisme = await getOrganismeSettings();
+        const stagiaires = filtered.map(r => ({
+          nom: r.stagiaire.nom,
+          prenom: r.stagiaire.prenom ?? null,
+          formation: r.stagiaire.formation ?? null,
+          financement: (r.inscription as any).financement ?? null,
+        }));
+        // Calculer les dates de la semaine si précisé
+        let sessionData = {
+          titre: session.titre + (input.formule ? ` — ${input.formule.charAt(0).toUpperCase() + input.formule.slice(1)}` : ""),
+          typeFormation: session.typeFormation,
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          heureDebut: session.heureDebut ?? null,
+          heureFin: session.heureFin ?? null,
+          lieu: session.lieu ?? null,
+          formateur: session.formateur ?? null,
+        };
+        if (input.semaine && input.annee) {
+          // Calculer lundi de la semaine ISO
+          const jan4 = new Date(input.annee, 0, 4);
+          const startOfWeek = new Date(jan4);
+          startOfWeek.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7) + (input.semaine - 1) * 7);
+          const endOfWeek = new Date(startOfWeek);
+          endOfWeek.setDate(startOfWeek.getDate() + 4); // vendredi
+          const fmt = (d: Date) => d.toISOString().split("T")[0];
+          sessionData = { ...sessionData, dateDebut: fmt(startOfWeek), dateFin: fmt(endOfWeek) };
+        }
+        const pdfBuffer = await generateEmargementPdf(
+          sessionData,
+          stagiaires,
+          organisme ? {
+            nom: organisme.nom ?? null,
+            siret: organisme.siret ?? null,
+            nda: organisme.nda ?? null,
+            adresse: organisme.adresse ?? null,
+            codePostal: organisme.codePostal ?? null,
+            ville: organisme.ville ?? null,
+            telephone: organisme.telephone ?? null,
+            email: organisme.email ?? null,
+            logoUrl: organisme.logoUrl ?? null,
+          } : null,
+        );
+        const label = input.formule ? `-${input.formule}` : "";
+        const weekLabel = input.semaine ? `-S${input.semaine}` : "";
+        const key = `emargements/session-${input.sessionId}${label}${weekLabel}-${Date.now()}.pdf`;
+        const { url } = await storagePut(key, pdfBuffer, "application/pdf");
+        return { url };
+      }),
   }),
   search: router({
     global: protectedProcedure

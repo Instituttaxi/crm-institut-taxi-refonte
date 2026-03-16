@@ -1,6 +1,7 @@
 import {
   Phone, Mail, MapPin, Edit2, Check, X,
   CalendarDays, Loader2, Receipt, Trash2, Plus, MessageSquare,
+  FileText, Download, ExternalLink,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
@@ -73,7 +74,8 @@ const PRESENCE_CFG: Record<string, { bg: string; color: string }> = {
 // ─── Composant principal ──────────────────────────────────────────────────────
 
 export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"stagiaire" | "sessions" | "rdv" | "observations">("stagiaire");
+  const [activeTab, setActiveTab] = useState<"stagiaire" | "sessions" | "rdv" | "observations" | "documents">("stagiaire");
+  const [generatingDoc, setGeneratingDoc] = useState<string | null>(null);
 
   // ── RDV
   const [showAddRdv, setShowAddRdv] = useState(false);
@@ -203,6 +205,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     { id: "stagiaire" as const, label: "Stagiaire" },
     { id: "sessions" as const, label: "Sessions" },
     { id: "rdv" as const, label: "RDV" },
+    { id: "documents" as const, label: "Documents" },
     { id: "observations" as const, label: "Observations" },
   ];
 
@@ -532,6 +535,59 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           </div>
         )}
 
+        {/* ── DOCUMENTS ── */}
+        {activeTab === "documents" && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-2">
+              <FileText className="w-4 h-4" style={{ color: "var(--brand-navy)" }} />
+              <h4 className="text-sm font-semibold text-foreground">Documents du dossier</h4>
+            </div>
+
+            {/* Checklist documents dossier */}
+            {stagiaire.documentsDossier && Object.keys(stagiaire.documentsDossier).length > 0 ? (
+              <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+                {Object.entries(stagiaire.documentsDossier).map(([key, checked], idx) => (
+                  <div key={key} className="flex items-center gap-3 px-4 py-2.5"
+                    style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: idx > 0 ? "1px solid var(--border)" : undefined }}>
+                    <div className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: checked ? "oklch(0.94 0.05 145)" : "var(--muted)", border: `1px solid ${checked ? "oklch(0.40 0.15 145)" : "var(--border)"}` }}>
+                      {checked && <Check className="w-3 h-3" style={{ color: "oklch(0.40 0.15 145)" }} />}
+                    </div>
+                    <span className="text-xs font-medium text-foreground">{key}</span>
+                    <span className="ml-auto text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: checked ? "oklch(0.94 0.05 145)" : "oklch(0.97 0.03 25)", color: checked ? "oklch(0.40 0.15 145)" : "oklch(0.45 0.20 25)" }}>
+                      {checked ? "Reçu" : "Manquant"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground italic">Aucun document de dossier configuré.</p>
+            )}
+
+            {/* Documents générables */}
+            <div>
+              <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Générer des documents</h5>
+              <div className="space-y-2">
+                {/* Situation financière */}
+                <div className="flex items-center justify-between p-3 rounded-xl border"
+                  style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: "oklch(0.94 0.05 270)" }}>
+                      <Receipt className="w-4 h-4" style={{ color: "oklch(0.35 0.15 270)" }} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">Situation financière</p>
+                      <p className="text-[10px] text-muted-foreground">Récapitulatif des paiements</p>
+                    </div>
+                  </div>
+                  <GenerateSituationFinanciereButton stagiaireId={stagiaire.id} stagiaireNom={stagiaire.name} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── OBSERVATIONS ── */}
         {activeTab === "observations" && (
           <div className="space-y-4">
@@ -701,7 +757,56 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
             </div>
           </div>
         </div>
+       )}
+    </div>
+  );
+}
+
+// ─── Bouton génération situation financière ────────────────────────────────────
+function GenerateSituationFinanciereButton({ stagiaireId, stagiaireNom }: { stagiaireId: number; stagiaireNom: string }) {
+  const [loading, setLoading] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
+
+  const { data: sessions } = trpc.stagiaires.getSessions.useQuery({ stagiaireId });
+
+  const generateMutation = trpc.stagiaires.situationFinanciere.useMutation({
+    onSuccess: (data: { url: string }) => {
+      setLoading(false);
+      if (data?.url) window.open(data.url, "_blank");
+    },
+    onError: (e: { message: string }) => {
+      setLoading(false);
+      toast.error(e.message);
+    },
+  });
+
+  const sessionId = selectedSessionId ?? sessions?.[0]?.session?.id;
+
+  return (
+    <div className="flex items-center gap-2">
+      {sessions && sessions.length > 1 && (
+        <select
+          value={selectedSessionId ?? ""}
+          onChange={e => setSelectedSessionId(e.target.value ? Number(e.target.value) : null)}
+          className="text-xs px-2 py-1 rounded-lg border bg-background focus:outline-none"
+          style={{ borderColor: "var(--border)", maxWidth: 140 }}>
+          {sessions.map(s => (
+            <option key={s.session.id} value={s.session.id}>{s.session.titre}</option>
+          ))}
+        </select>
       )}
+      <button
+        onClick={() => {
+          if (!sessionId) { toast.error("Aucune session trouvée"); return; }
+          setLoading(true);
+          generateMutation.mutate({ stagiaireId, sessionId });
+        }}
+        disabled={loading || !sessionId}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        style={{ backgroundColor: "oklch(0.35 0.15 270)" }}>
+        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+        {loading ? "Génération..." : "Générer PDF"}
+      </button>
     </div>
   );
 }

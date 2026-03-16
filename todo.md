@@ -708,3 +708,21 @@
 - [x] StagiaireSlideOver : onglet Sessions avec formationSuivie
 - [x] SessionSlideOver : colonne formation depuis formationSuivie, filtre FORMATIONS_ALL
 - [x] Filtres et KPI synchronisés
+
+## Phase 44 — Refonte complète SessionSlideOver + Panneaux + Documents
+
+- [x] Migration DB : genre, lieuNaissance, adresse, ville, situationPro, numeroCarte, prefectureDelivrance, dateFinValiditeCarte dans stagiaires
+- [x] Migration DB : dateFinValiditeAttestation, numeroDossierCPF, dateEntreeFormation, dateSortieFormation, notifEntreeCPF, notifSortieCPF, commentaireFinancement, commentaireCMA, numeroCMA, datePaiementCMA dans inscriptions_sessions
+- [x] Migration DB : table notes_cma
+- [x] Migration DB : table paiements_inscriptions
+- [x] shared/financement.ts : 7 types officiels CPF/ALMA/France Travail/CB/Virement/Espèces/Chèque
+- [x] SessionSlideOver : tableau adaptatif selon typeSession (Préparation / FCO / Mobilité)
+- [x] Panneau Financement : slide-over complet avec versements, CPF, email, documents
+- [x] Panneau CMA : slide-over complet avec notes, email (Préparation uniquement)
+- [x] Onglet Documents dans StagiaireSlideOver : checklist dossier + génération situation financière PDF
+- [x] Feuilles émargement : composant EmargementPanel par formule + par semaine
+- [ ] Modèles emails personnalisables dans Paramètres
+- [ ] DOC_TYPE_INFO : refonte par type de session avec nommage officiel
+- [ ] Feuilles émargement Préparation : séparation Initiaux/Passerelles dernière semaine
+- [ ] Correction pagination PDF : suppression pages blanches sur tous les templates
+- [ ] Synchronisation page Inscriptions : accès panneaux Financement et CMA

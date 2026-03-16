@@ -84,11 +84,15 @@ export const stagiaires = mysqlTable("stagiaires", {
   notes: text("notes"),
   customFields: json("customFields").$type<{ key: string; label: string; value: string }[]>(),
   documentsDossier: json("documentsDossier").$type<Record<string, boolean>>(),
+  // Identité complémentaire
+  genre: mysqlEnum("genre", ["M", "F"]),
+  situationPro: varchar("situationPro", { length: 128 }), // ex: "Salarié", "Demandeur d'emploi"
   // FCO / Mobilité
   dateNaissance: varchar("dateNaissance", { length: 32 }),
   lieuNaissance: varchar("lieuNaissance", { length: 128 }),
   numCarteProf: varchar("numCarteProf", { length: 64 }),
   prefectureDelivrance: varchar("prefectureDelivrance", { length: 128 }),
+  dateFinValiditeCarte: varchar("dateFinValiditeCarte", { length: 32 }), // date fin validité carte professionnelle
   typeFormationFCO: varchar("typeFormationFCO", { length: 64 }), // "FCO Taxi", "FCO VTC", "Mobilité Taxi"
   dateAttestationFCO: varchar("dateAttestationFCO", { length: 32 }), // date de délivrance attestation FCO
   // Traçabilité prospect d'origine
@@ -177,12 +181,64 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   // Montants liés à cette inscription
   montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),
   montantPaye: decimal("montantPaye", { precision: 10, scale: 2 }).default("0"),
+  // Financement détaillé
+  numeroDossierCPF: varchar("numeroDossierCPF", { length: 64 }),
+  dateEntreeFormation: varchar("dateEntreeFormation", { length: 32 }),
+  dateSortieFormation: varchar("dateSortieFormation", { length: 32 }),
+  notifEntreeCPF: varchar("notifEntreeCPF", { length: 32 }), // date notification entrée CPF
+  notifSortieCPF: varchar("notifSortieCPF", { length: 32 }), // date notification sortie CPF
+  commentaireFinancement: text("commentaireFinancement"),
+  // CMA détaillé
+  commentaireCMA: text("commentaireCMA"),
+  // Attestation
+  dateFinValiditeAttestation: varchar("dateFinValiditeAttestation", { length: 32 }),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 export type InscriptionSession = typeof inscriptionsSessions.$inferSelect;
 export type InsertInscriptionSession = typeof inscriptionsSessions.$inferInsert;
+
+// ─── Notes CMA (horodatées, par inscription) ─────────────────────────────────
+export const notesCma = mysqlTable("notes_cma", {
+  id: int("id").autoincrement().primaryKey(),
+  inscriptionId: int("inscriptionId").notNull().references(() => inscriptionsSessions.id, { onDelete: "cascade" }),
+  auteur: varchar("auteur", { length: 128 }),
+  contenu: text("contenu").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type NoteCma = typeof notesCma.$inferSelect;
+export type InsertNoteCma = typeof notesCma.$inferInsert;
+
+// ─── Modèles d'emails ─────────────────────────────────────────────────────────
+export const modelesEmails = mysqlTable("modeles_emails", {
+  id: int("id").autoincrement().primaryKey(),
+  nom: varchar("nom", { length: 256 }).notNull(),
+  categorie: mysqlEnum("categorie", ["financement", "cma", "convocation", "relance", "autre"]).default("autre").notNull(),
+  objet: varchar("objet", { length: 512 }).notNull(),
+  corps: text("corps").notNull(),
+  variables: json("variables").$type<string[]>(), // ex: ["{{stagiaire.nom}}", "{{session.titre}}"]
+  isSystem: boolean("isSystem").default(false).notNull(),
+  actif: boolean("actif").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ModeleEmail = typeof modelesEmails.$inferSelect;
+export type InsertModeleEmail = typeof modelesEmails.$inferInsert;
+
+// ─── Paiements par inscription (versements Financement) ───────────────────────
+export const paiementsInscriptions = mysqlTable("paiements_inscriptions", {
+  id: int("id").autoincrement().primaryKey(),
+  inscriptionId: int("inscriptionId").notNull().references(() => inscriptionsSessions.id, { onDelete: "cascade" }),
+  date: varchar("date", { length: 32 }).notNull(),
+  montant: decimal("montant", { precision: 10, scale: 2 }).notNull(),
+  mode: varchar("mode", { length: 64 }).notNull(), // CPF, ALMA, France Travail, CB, Virement, Espèces, Chèque
+  ref: varchar("ref", { length: 128 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type PaiementInscription = typeof paiementsInscriptions.$inferSelect;
+export type InsertPaiementInscription = typeof paiementsInscriptions.$inferInsert;
 
 // ─── Factures ──────────────────────────────────────────────────────────────────────────────
 

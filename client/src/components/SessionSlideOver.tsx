@@ -1,9 +1,12 @@
 import { useState, useRef, type ReactNode } from "react";
+import FinancementPanel from "./FinancementPanel";
+import CMAPanel from "./CMAPanel";
+import EmargementPanel from "./EmargementPanel";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
   FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
-  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2, Zap, Mail,
+  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2, Zap, Mail, Award,
 } from "lucide-react";
 import { FORMATIONS_ALL } from "@shared/formations";
 import { getFinancementsByTypeSession } from "@/shared/financement";
@@ -97,6 +100,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [showDeleteSessionConfirm, setShowDeleteSessionConfirm] = useState(false);
   const [pendingDesinscrireId, setPendingDesinscrireId] = useState<number | null>(null);
   const [activeMainSection, setActiveMainSection] = useState<"inscrits" | "stats">("inscrits");
+  // Panneaux Financement et CMA
+  const [financementPanelInscription, setFinancementPanelInscription] = useState<{ inscriptionId: number; stagiaireNom: string; inscription: any } | null>(null);
+  const [cmaPanelInscription, setCmaPanelInscription] = useState<{ inscriptionId: number; stagiaireNom: string; inscription: any } | null>(null);
+  const [showEmargementPanel, setShowEmargementPanel] = useState(false);
 
   const utils = trpc.useUtils();
 
@@ -423,6 +430,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
               style={{ backgroundColor: "oklch(0.45 0.18 145)" }}>
               <UserPlus className="w-3.5 h-3.5" /> Nouvelle inscription
+            </button>
+            <button
+              onClick={() => setShowEmargementPanel(true)}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
+              style={{ borderColor: "oklch(0.45 0.18 85)", color: "oklch(0.45 0.18 85)" }}
+              title="Générer les feuilles d'émargement">
+              <FileText className="w-3.5 h-3.5" /> Émargement
             </button>
             <button
               onClick={handleExportCSV}
@@ -1325,6 +1339,50 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             <Send className="w-3 h-3" />
                                           </button>
                                         )}
+                                        {/* Bouton Financement */}
+                                        <button
+                                          title="Panneau Financement"
+                                          onClick={() => setFinancementPanelInscription({
+                                            inscriptionId: inscription.id,
+                                            stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                            inscription: {
+                                              financement: (inscription as any).financement,
+                                              statutFinancement: (inscription as any).statutFinancement,
+                                              numeroDossierCPF: (inscription as any).numeroDossierCPF,
+                                              dateEntreeFormation: (inscription as any).dateEntreeFormation,
+                                              dateSortieFormation: (inscription as any).dateSortieFormation,
+                                              notifEntreeCPF: (inscription as any).notifEntreeCPF,
+                                              notifSortieCPF: (inscription as any).notifSortieCPF,
+                                              commentaireFinancement: (inscription as any).commentaireFinancement,
+                                              montantTotal: montantTotal,
+                                              montantPaye: montantPaye,
+                                            },
+                                          })}
+                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
+                                          style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
+                                          <CreditCard className="w-3 h-3" />
+                                        </button>
+                                        {/* Bouton CMA (initiale only) */}
+                                        {isInitiale && (
+                                          <button
+                                            title="Panneau CMA"
+                                            onClick={() => setCmaPanelInscription({
+                                              inscriptionId: inscription.id,
+                                              stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                              inscription: {
+                                                statutCMA: (inscription as any).statutCMA ?? stagiaire.statutCMA,
+                                                numeroCMA: (inscription as any).numeroCMA ?? stagiaire.numeroCMA,
+                                                datePaiementCMA: (inscription as any).datePaiementCMA,
+                                                dateEnvoiCMA: (inscription as any).dateEnvoiCMA,
+                                                dateValidationCMA: (inscription as any).dateValidationCMA,
+                                                commentaireCMA: (inscription as any).commentaireCMA,
+                                              },
+                                            })}
+                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
+                                            style={{ backgroundColor: "oklch(0.94 0.05 145)", color: "oklch(0.35 0.15 145)" }}>
+                                            <Award className="w-3 h-3" />
+                                          </button>
+                                        )}
                                         <button
                                           onClick={() => setPendingDesinscrireId(inscription.id)}
                                           title="Annuler l'inscription"
@@ -1633,11 +1691,41 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           </div>
         </div>
       )}
+      {/* Panneau Émargement */}
+      {showEmargementPanel && session && (
+        <EmargementPanel
+          sessionId={sessionId}
+          sessionTitre={session.titre}
+          typeSession={session.typeSession}
+          dateDebut={session.dateDebut}
+          dateFin={session.dateFin}
+          onClose={() => setShowEmargementPanel(false)}
+        />
+      )}
+      {/* Panneau Financement */}
+      {financementPanelInscription && (
+        <FinancementPanel
+          inscriptionId={financementPanelInscription.inscriptionId}
+          sessionId={sessionId}
+          stagiaireNom={financementPanelInscription.stagiaireNom}
+          inscription={financementPanelInscription.inscription}
+          onClose={() => setFinancementPanelInscription(null)}
+        />
+      )}
+      {/* Panneau CMA */}
+      {cmaPanelInscription && (
+        <CMAPanel
+          inscriptionId={cmaPanelInscription.inscriptionId}
+          sessionId={sessionId}
+          stagiaireNom={cmaPanelInscription.stagiaireNom}
+          inscription={cmaPanelInscription.inscription}
+          onClose={() => setCmaPanelInscription(null)}
+        />
+      )}
     </>
   );
 }
-
-export function FlyerSection({ sessionId, flyerUrl, onUpdate }: { sessionId: number; flyerUrl?: string | null; onUpdate: () => void }) {
+export function FlyerSectionn({ sessionId, flyerUrl, onUpdate }: { sessionId: number; flyerUrl?: string | null; onUpdate: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const uploadMutation = trpc.sessions.uploadFlyer.useMutation({
