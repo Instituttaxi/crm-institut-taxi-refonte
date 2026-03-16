@@ -988,25 +988,21 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           <table className="w-full text-sm">
                             <thead>
                               <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                                <Th col="nom" label="Stagiaire" />
-                                {isInitiale && <Th col="formation" label="Formation" />}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Dept</th>}
-                                {isInitiale && <Th col="creneau" label="Formule" />}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Financement</th>}
-                                {isInitiale && <Th col="cma" label="CMA" />}
-                                <Th col="paye" label="Total" />
-                                <Th col="paye" label="Payé" />
-                                {isInitiale && <Th col="reste" label="Reste" />}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Zone</th>}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Financement</th>}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Carte pro</th>}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Attestation FCO</th>}
-                                {isInitiale && <Th col="theorique" label="Théorique" />}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Dossier</th>}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Priorité</th>}
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Présence</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Résultat</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[180px]">Stagiaire</th>
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[110px]">Formation</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[80px]">Formule</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Financement</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[110px]">CMA</th>}
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[130px]">Paiement</th>
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Zone</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Financement</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Carte pro</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[120px]">Attestation FCO</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Théorique</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Dossier</th>}
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Présence</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Résultat</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Actions</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -1177,24 +1173,28 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         ) : <span className="text-xs text-muted-foreground">—</span>}
                                       </td>
                                     )}
-                                    {/* Total */}
-                                    <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap text-foreground">
-                                      {montantTotal > 0 ? `${montantTotal.toFixed(0)} €` : "—"}
-                                    </td>
-                                    {/* Payé */}
+                                    {/* Paiement fusionné : Total / Payé / Reste */}
                                     <td className="px-4 py-3 whitespace-nowrap">
                                       <div className="flex flex-col gap-0.5">
-                                        <span className="text-xs font-semibold text-foreground">{montantPaye.toFixed(0)} €</span>
-                                        <span className="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold" style={{ backgroundColor: paiCfg.bg, color: paiCfg.color }}>{statutPaiement}</span>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[10px] text-muted-foreground w-10">Total</span>
+                                          <span className="text-xs font-semibold text-foreground">{montantTotal > 0 ? `${montantTotal.toFixed(0)} €` : "—"}</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[10px] text-muted-foreground w-10">Payé</span>
+                                          <span className="text-xs font-semibold text-foreground">{montantPaye.toFixed(0)} €</span>
+                                        </div>
+                                        {(montantTotal > 0 || reste > 0) && (
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-[10px] text-muted-foreground w-10">Reste</span>
+                                            <span className="text-xs font-bold" style={{ color: reste > 0 ? "oklch(0.45 0.20 25)" : "oklch(0.40 0.15 145)" }}>{reste.toFixed(0)} €</span>
+                                          </div>
+                                        )}
+                                        {montantTotal > 0 && (
+                                          <span className="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold mt-0.5" style={{ backgroundColor: paiCfg.bg, color: paiCfg.color }}>{statutPaiement}</span>
+                                        )}
                                       </div>
                                     </td>
-                                    {/* Reste */}
-                                    {isInitiale && (
-                                      <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap"
-                                        style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>
-                                        {reste.toFixed(0)} €
-                                      </td>
-                                    )}
                                     {/* Parcours/Catégorie (non-initiale) — remplacé par formationSuivie */}
                                     {/* Zone (non-initiale) */}
                                     {!isInitiale && (
@@ -1284,27 +1284,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         );
                                       })()}
                                     </td>}
-                                    {/* Priorité (initiale uniquement) */}
-                                    {isInitiale && <td className="px-4 py-3">
-                                      <div className="flex items-center gap-1.5">
-                                        <span
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
-                                          style={{ backgroundColor: priorite.bg, color: priorite.color }}
-                                        >
-                                          {priorite.label === "Urgent" && <AlertTriangle className="w-2.5 h-2.5" />}
-                                          {priorite.label}
-                                        </span>
-                                        {alertes.length > 0 && (
-                                          <span
-                                            title={alertes.join("\n")}
-                                            className="cursor-help flex-shrink-0"
-                                            style={{ color: "oklch(0.50 0.17 70)" }}
-                                          >
-                                            <AlertTriangle className="w-3.5 h-3.5" />
-                                          </span>
-                                        )}
-                                      </div>
-                                    </td>}
+                                    {/* Priorité supprimée du tableau principal - visible dans le panneau Financement */}
                                     {/* Présence */}
                                     <td className="px-4 py-3">
                                       {(() => {

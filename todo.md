@@ -782,3 +782,11 @@
 - [x] Badge rouge dynamique sur l'item Sessions dans CRMLayout (rafraîchissement auto 5 min)
 - [x] Export Excel (.xlsx) du tableau candidats : colonnes adaptées par type de session
 - [x] Bouton Excel (vert) + bouton CSV (gris) dans la barre d'actions du SessionSlideOver
+
+## Phase 50 — Audit et correction tableau candidats SessionSlideOver
+
+- [ ] Supprimer le scroll horizontal : réduire le nombre de colonnes visibles par défaut
+- [ ] Harmoniser le style des lignes : avatar, hover, padding cohérent
+- [ ] Colonne Nom non coupée : min-width correct
+- [ ] Affichage "Non payé" en rouge uniquement si montant total > 0 et reste > 0
+- [ ] Colonnes secondaires masquables (Dossier, Priorité, Observation)
