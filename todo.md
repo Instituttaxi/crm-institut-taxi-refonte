@@ -735,3 +735,10 @@
 - [x] Colonne "Documents" dans le tableau SessionSlideOver (bouton par ligne de stagiaire)
 - [x] Génération individuelle PDF par stagiaire depuis le tableau (convention, attestation, bulletin, etc.)
 - [x] Indicateur visuel d'étape (avant formation / en cours / terminé) dans le panneau
+
+## Phase 46 — Refonte feuilles d'émargement (champs vierges + grandes cases signature)
+
+- [x] Feuilles émargement Préparation : supprimer dates/semaine/horaires/durée dans le header (laisser vierge à remplir au stylo)
+- [x] Feuilles émargement FCO/Mobilité : supprimer dates/semaine/horaires/durée dans le header (laisser vierge)
+- [x] Cases de signature matin/après-midi : agrandir pour permettre une vraie signature (hauteur 44px par demi-journée)
+- [x] Garder uniquement : nom du stagiaire, nom de la formation, nom de l'organisme dans le header

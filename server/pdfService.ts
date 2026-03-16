@@ -332,31 +332,34 @@ export async function generateEmargementPdf(
     drawDocumentHeader(doc, organisme ?? {}, "FEUILLE\nD'ÉMARGEMENT", "À signer par les stagiaires", logoBuffer);
 
     let y = 115;
+    // Bloc info session — dates/horaires laissés vierges (à remplir au stylo)
     doc.rect(40, y, 515, 90).fill("#f0f4ff").stroke(colors.navy);
     y += 10;
     doc.fillColor(colors.navy).fontSize(11).font("Helvetica-Bold").text(session.titre, 50, y, { width: 505 });
     y += 18;
     doc.fillColor(colors.gray).fontSize(9).font("Helvetica");
-    const dateStr = session.dateDebut === session.dateFin
-      ? `Le ${session.dateDebut}`
-      : `Du ${session.dateDebut} au ${session.dateFin}`;
-    const heuresStr = session.heureDebut && session.heureFin
-      ? `  -  ${session.heureDebut} - ${session.heureFin}` : "";
-    doc.text(`Date : ${dateStr}${heuresStr}`, 50, y, { width: 250 });
+    // Semaine / Date : ligne vierge à remplir au stylo
+    doc.text("Semaine / Date : ", 50, y, { continued: true, width: 180 });
+    doc.moveTo(195, y + 11).lineTo(380, y + 11).stroke(colors.gray);
     if (session.lieu) doc.text(`Lieu : ${session.lieu}`, 310, y, { width: 245 });
     y += 16;
-    doc.text(`Type : ${session.typeFormation}`, 50, y, { width: 250 });
+    // Horaires : ligne vierge à remplir au stylo
+    doc.text("Horaires : ", 50, y, { continued: true, width: 100 });
+    doc.moveTo(130, y + 11).lineTo(300, y + 11).stroke(colors.gray);
     if (session.formateur) doc.text(`Formateur : ${session.formateur}`, 310, y, { width: 245 });
     y += 16;
-    doc.text(`Nombre de stagiaires : ${stagiaires.length}`, 50, y, { width: 505 });
+    doc.fillColor(colors.gray).fontSize(9).font("Helvetica")
+      .text(`Nombre de stagiaires : ${stagiaires.length}`, 50, y, { width: 505 });
     y += 30;
 
-    const colWidths = [30, 155, 110, 85, 55, 55, 25];
-    const colX = [40, 70, 225, 335, 420, 475, 530];
-    const tableHeaders = ["N", "Nom complet", "Formation", "Financement", "Matin", "Apres-midi", ""];
+    // Tableau avec grandes cases de signature (hauteur 42px par ligne)
+    const colWidths = [25, 175, 120, 90, 52, 52];
+    const colX =     [40,  65, 240, 360, 450, 502];
+    const tableHeaders = ["N°", "Nom complet", "Formation", "Financement", "Matin", "Après-midi"];
+    const rowH = 42; // hauteur suffisante pour signer
 
     const drawHeaders = (yy: number) => {
-      doc.rect(40, yy, 515, 22).fill(colors.navy);
+      doc.rect(40, yy, 514, 22).fill(colors.navy);
       doc.fillColor(colors.white).fontSize(8).font("Helvetica-Bold");
       tableHeaders.forEach((h, i) => {
         const align = i >= 4 ? "center" : "left";
@@ -367,21 +370,25 @@ export async function generateEmargementPdf(
     y += 22;
 
     stagiaires.forEach((s, idx) => {
-      const rowH = 28;
       const bg = idx % 2 === 0 ? colors.white : "#f8faff";
-      doc.rect(40, y, 515, rowH).fill(bg).stroke(colors.border);
+      doc.rect(40, y, 514, rowH).fill(bg).stroke(colors.border);
       const fullName = `${(s.prenom ?? "").trim()} ${s.nom.trim()}`.trim().toUpperCase();
       const formation = s.formation ?? "-";
       const financement = s.financement ?? "-";
       doc.fillColor(colors.dark).fontSize(8).font("Helvetica");
-      doc.text(String(idx + 1), colX[0]!, y + 10, { width: colWidths[0], align: "center" });
-      doc.text(fullName, colX[1]!, y + 10, { width: colWidths[1]! - 4 });
-      doc.text(formation, colX[2]!, y + 10, { width: colWidths[2]! - 4 });
-      doc.text(financement, colX[3]!, y + 10, { width: colWidths[3]! - 4 });
-      [colX[4]!, colX[5]!].forEach(cx => { doc.rect(cx + 15, y + 8, 12, 12).stroke(colors.navy); });
-      doc.moveTo(colX[6]! + 2, y + 22).lineTo(colX[6]! + colWidths[6]! - 2, y + 22).stroke(colors.gray);
+      doc.text(String(idx + 1), colX[0]!, y + (rowH / 2) - 4, { width: colWidths[0], align: "center" });
+      doc.text(fullName, colX[1]!, y + (rowH / 2) - 4, { width: colWidths[1]! - 4 });
+      doc.text(formation, colX[2]!, y + (rowH / 2) - 4, { width: colWidths[2]! - 4 });
+      doc.text(financement, colX[3]!, y + (rowH / 2) - 4, { width: colWidths[3]! - 4 });
+      // Cases de signature larges et hautes pour signer confortablement
+      [colX[4]!, colX[5]!].forEach(cx => {
+        doc.rect(cx + 2, y + 4, colWidths[4] - 4, rowH - 8).stroke(colors.navy);
+      });
+      // Séparateur vertical entre les colonnes
+      doc.moveTo(colX[4]!, y).lineTo(colX[4]!, y + rowH).stroke(colors.border);
+      doc.moveTo(colX[5]!, y).lineTo(colX[5]!, y + rowH).stroke(colors.border);
       y += rowH;
-      if (y > 750 && idx < stagiaires.length - 1) {
+      if (y > 730 && idx < stagiaires.length - 1) {
         doc.addPage();
         y = 40;
         drawHeaders(y);

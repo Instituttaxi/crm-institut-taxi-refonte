@@ -1714,53 +1714,65 @@ export async function generateFeuilleEmargementFCO(
   drawHeader(doc, org, "FEUILLE\nD'ÉMARGEMENT FCO", logoBuffer);
   let y = 125;
   y = drawSectionTitle(doc, y, "INFORMATIONS DE LA SESSION");
-  const { duree } = resolveDureeFormation(stagiaires[0] ?? { id: 0, nom: "", prenom: null, phone: "", email: null, adresse: null, codePostal: null, ville: null, formation: null, financement: null, montantTotal: null }, session.dureeHeures);
+  // Bloc info : dates/horaires/durée laissés vierges (à remplir au stylo par le formateur)
   y = drawInfoBox(doc, y, [
     { label: "Intitulé", value: session.titre },
     { label: "Type", value: session.typeFormation },
-    { label: "Dates", value: `Du ${formatDateFr(session.dateDebut)} au ${formatDateFr(session.dateFin)}` },
-    { label: "Horaires", value: `${session.heureDebut || "08:00"} — ${session.heureFin || "17:00"}` },
     { label: "Lieu", value: session.lieu || "—" },
-    ...(duree ? [{ label: "Durée", value: `${duree} heures` }] : []),
     ...(session.formateur ? [{ label: "Formateur", value: session.formateur }] : []),
+    { label: "Semaine / Date", value: "" },   // vierge — à remplir au stylo
+    { label: "Horaires", value: "" },          // vierge — à remplir au stylo
+    { label: "Durée (heures)", value: "" },    // vierge — à remplir au stylo
   ]);
   y = checkPageBreak(doc, y, 80);
   y = drawSectionTitle(doc, y, "LISTE DES STAGIAIRES");
-  // En-tête du tableau
-  const colW = [30, 160, 130, 90, 85];
-  const colX = [50, 80, 240, 370, 460];
-  const headers = ["#", "Nom / Prénom", "N° Carte Pro", "Matin", "Après-midi"];
-  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold");
-  headers.forEach((h, i) => {
-    doc.text(h, colX[i], y + 5, { width: colW[i], lineBreak: false });
-  });
-  doc.rect(50, y, 495, 20).fillAndStroke(colors.light, colors.navy);
-  doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold");
-  headers.forEach((h, i) => {
-    doc.text(h, colX[i], y + 6, { width: colW[i], lineBreak: false });
-  });
+  // En-tête du tableau avec grandes cases de signature
+  const ROW_H = 44; // hauteur suffisante pour signer confortablement
+  const colW = [25, 155, 130, 90, 47, 47];
+  const colX = [50, 75, 230, 360, 450, 497];
+  const headers = ["N°", "Nom / Prénom", "N° Carte Pro", "Financement", "Matin", "Après-midi"];
+
+  const drawTableHeader = (yy: number) => {
+    doc.rect(50, yy, 494, 22).fillAndStroke(colors.light, colors.navy);
+    doc.fillColor(colors.navy).fontSize(8).font("Helvetica-Bold");
+    headers.forEach((h, i) => {
+      const align = i >= 4 ? "center" : "left";
+      doc.text(h, colX[i], yy + 7, { width: colW[i], align, lineBreak: false });
+    });
+  };
+  drawTableHeader(y);
   y += 22;
+
   // Lignes stagiaires
   stagiaires.forEach((s, idx) => {
-    y = checkPageBreak(doc, y, 22);
+    y = checkPageBreak(doc, y, ROW_H + 4);
     if (idx % 2 === 0) {
-      doc.rect(50, y, 495, 20).fill("oklch(0.97 0.01 240)");
+      doc.rect(50, y, 494, ROW_H).fill("oklch(0.97 0.01 240)");
     }
+    doc.rect(50, y, 494, ROW_H).stroke(colors.navy);
     doc.fillColor("#111827").fontSize(8).font("Helvetica");
-    doc.text(String(idx + 1), colX[0], y + 6, { width: colW[0], lineBreak: false });
-    doc.text(fullName(s), colX[1], y + 6, { width: colW[1], lineBreak: false });
-    doc.text(s.numCarteProf || s.numeroCMA || "—", colX[2], y + 6, { width: colW[2], lineBreak: false });
-    // Colonnes signature (vides)
-    doc.rect(colX[3] + 5, y + 3, 70, 14).stroke(colors.navy);
-    doc.rect(colX[4] + 5, y + 3, 70, 14).stroke(colors.navy);
-    y += 22;
+    const midY = y + (ROW_H / 2) - 4;
+    doc.text(String(idx + 1), colX[0], midY, { width: colW[0], align: "center", lineBreak: false });
+    doc.text(fullName(s), colX[1], midY, { width: colW[1] - 2, lineBreak: false });
+    doc.text(s.numCarteProf || s.numeroCMA || "—", colX[2], midY, { width: colW[2] - 2, lineBreak: false });
+    doc.text(s.financement || "—", colX[3], midY, { width: colW[3] - 2, lineBreak: false });
+    // Grandes cases de signature (toute la hauteur de la ligne)
+    doc.rect(colX[4] + 2, y + 3, colW[4] - 4, ROW_H - 6).stroke(colors.navy);
+    doc.rect(colX[5] + 2, y + 3, colW[5] - 4, ROW_H - 6).stroke(colors.navy);
+    y += ROW_H;
+    if (y > 720 && idx < stagiaires.length - 1) {
+      doc.addPage();
+      y = 40;
+      drawTableHeader(y);
+      y += 22;
+    }
   });
   y += 15;
-  y = checkPageBreak(doc, y, 50);
+  y = checkPageBreak(doc, y, 55);
   doc.fillColor(colors.navy).fontSize(9).font("Helvetica-Bold")
     .text("Signature du formateur :", 50, y, { width: 200, lineBreak: false });
-  doc.rect(250, y - 3, 295, 35).stroke(colors.navy);
-  y += 45;
+  doc.rect(250, y - 3, 294, 40).stroke(colors.navy);
+  y += 50;
   drawFooter(doc, org, "Feuille d'émargement FCO — Conforme Qualiopi");
   const bufferPromise = getBuffer();
   doc.end();
