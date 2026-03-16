@@ -176,8 +176,27 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   });
 
   const presenceMutation = trpc.sessions.marquerPresence.useMutation({
-    onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
-    onError: (e) => toast.error("Erreur : " + e.message),
+    onMutate: async (vars) => {
+      await utils.sessions.getById.cancel({ id: sessionId! });
+      const prev = utils.sessions.getById.getData({ id: sessionId! });
+      utils.sessions.getById.setData({ id: sessionId! }, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          inscrits: old.inscrits.map((i: any) =>
+            i.inscription.id === vars.inscriptionId
+              ? { ...i, inscription: { ...i.inscription, present: vars.present, statutPresence: vars.statutPresence } }
+              : i
+          ),
+        };
+      });
+      return { prev };
+    },
+    onError: (e, _vars, ctx) => {
+      if (ctx?.prev) utils.sessions.getById.setData({ id: sessionId! }, ctx.prev);
+      toast.error("Erreur : " + e.message);
+    },
+    onSettled: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
   });
 
   const [pendingExamenStagId, setPendingExamenStagId] = useState<number | null>(null);
@@ -189,9 +208,30 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
 
   const [pendingRowId, setPendingRowId] = useState<number | null>(null);
   const updateCreneauMutation = trpc.sessions.updateCreneau.useMutation({
-    onMutate: (vars) => { setPendingRowId(vars.inscriptionId); },
-    onSettled: () => { setPendingRowId(null); },
-    onSuccess: () => { utils.sessions.getById.invalidate({ id: sessionId! }); },
+    onMutate: async (vars) => {
+      setPendingRowId(vars.inscriptionId);
+      await utils.sessions.getById.cancel({ id: sessionId! });
+      const prev = utils.sessions.getById.getData({ id: sessionId! });
+      utils.sessions.getById.setData({ id: sessionId! }, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          inscrits: old.inscrits.map((i: any) =>
+            i.inscription.id === vars.inscriptionId
+              ? { ...i, inscription: { ...i.inscription, creneau: vars.creneau } }
+              : i
+          ),
+        };
+      });
+      return { prev };
+    },
+    onError: (_e, _vars, ctx) => {
+      if (ctx?.prev) utils.sessions.getById.setData({ id: sessionId! }, ctx.prev);
+    },
+    onSettled: () => {
+      setPendingRowId(null);
+      utils.sessions.getById.invalidate({ id: sessionId! });
+    },
   });
 
   const updateStatutMutation = trpc.sessions.update.useMutation({
@@ -884,33 +924,30 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                     }
 
                     return (
-                      <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+                      <div className="bg-card rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)", border: "1px solid var(--border)" }}>
                         <div className="overflow-x-auto">
                           <table className="w-full text-sm">
-                            <thead style={{ backgroundColor: "var(--muted)" }}>
-                              <tr>
+                            <thead>
+                              <tr className="border-b" style={{ borderColor: "var(--border)" }}>
                                 <Th col="nom" label="Stagiaire" />
                                 {isInitiale && <Th col="formation" label="Formation" />}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dept Taxi</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Dept</th>}
                                 {isInitiale && <Th col="creneau" label="Formule" />}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Financement</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Financement</th>}
                                 {isInitiale && <Th col="cma" label="CMA" />}
                                 <Th col="paye" label="Total" />
                                 <Th col="paye" label="Payé" />
                                 {isInitiale && <Th col="reste" label="Reste" />}
-                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Parcours</th>}
-                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Catégorie</th>}
-                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Zone</th>}
-                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Financement</th>}
-                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Carte pro</th>}
-                                {!isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Attestation FCO</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Zone</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Financement</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Carte pro</th>}
+                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Attestation FCO</th>}
                                 {isInitiale && <Th col="theorique" label="Théorique" />}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Observation</th>}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Dossier</th>}
-                                {isInitiale && <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Priorité</th>}
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Présence</th>
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Résultat</th>
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Actions</th>
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Dossier</th>}
+                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Priorité</th>}
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Présence</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Résultat</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -951,11 +988,20 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 if (isInitiale && cmaStatutRow === "En attente") alertes.push("CMA à envoyer");
                                 return (
                                   <tr key={inscription.id}
-                                    style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)", opacity: isAnnule ? 0.5 : 1 }}>
-                                    {/* Nom (sans initiales) */}
-                                    <td className="px-3 py-2">
+                                    className="border-b transition-colors hover:bg-muted/40"
+                                    style={{ borderColor: "var(--border)", opacity: isAnnule ? 0.5 : 1 }}>
+                                    {/* Nom avec avatar */}
+                                    <td className="px-4 py-3">
+                                      <div className="flex items-center gap-3">
+                                        <div
+                                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                          style={{ background: "linear-gradient(135deg, oklch(0.30 0.12 250), oklch(0.45 0.16 250))" }}
+                                        >
+                                          {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
+                                        </div>
+                                        <div>
                                       <span
-                                        className="font-semibold text-foreground whitespace-nowrap cursor-pointer hover:underline hover:opacity-80 transition-opacity"
+                                        className="text-sm font-semibold text-foreground whitespace-nowrap cursor-pointer hover:underline transition-colors"
                                         onClick={() => setSelectedStagiaire({
                                           id: stagiaire.id,
                                           initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
@@ -979,9 +1025,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         })}>
                                         {stagiaire.prenom} {stagiaire.nom}
                                       </span>
+                                      <div className="text-xs text-muted-foreground">{stagiaire.ville || stagiaire.phone || ""}</div>
+                                        </div>
+                                      </div>
                                     </td>
                                     {/* Formation suivie */}
-                                    <td className="px-3 py-2 whitespace-nowrap">
+                                    <td className="px-4 py-3 whitespace-nowrap">
                                       {(inscription as any).formationSuivie ? (
                                         <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
                                           {(inscription as any).formationSuivie}
@@ -994,7 +1043,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     </td>
                                     {/* Dept Taxi (initiale only) */}
                                     {isInitiale && (
-                                      <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap">
+                                      <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap">
                                         {inscription.zone ? (
                                           <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
                                             {inscription.zone}
@@ -1013,7 +1062,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       };
                                       const cfg = crCfg[crVal] ?? crCfg.jour;
                                       return (
-                                        <td className="px-3 py-2">
+                                        <td className="px-4 py-3">
                                           <select
                                             value={crVal}
                                             disabled={isRowPending}
@@ -1042,7 +1091,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       };
                                       const cfg = cmaCfg[cmaVal] ?? cmaCfg["Non initié"];
                                       return (
-                                        <td className="px-3 py-2">
+                                        <td className="px-4 py-3">
                                           <select
                                             value={cmaVal}
                                             disabled={isRowPending}
@@ -1061,7 +1110,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     })()}
                                     {/* Financement (initiale only) */}
                                     {isInitiale && (
-                                      <td className="px-3 py-2 whitespace-nowrap">
+                                      <td className="px-4 py-3 whitespace-nowrap">
                                         {(inscription as any).financement ? (
                                           <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
                                             {(inscription as any).financement}
@@ -1070,11 +1119,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       </td>
                                     )}
                                     {/* Total */}
-                                    <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap text-foreground">
+                                    <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap text-foreground">
                                       {montantTotal > 0 ? `${montantTotal.toFixed(0)} €` : "—"}
                                     </td>
                                     {/* Payé */}
-                                    <td className="px-3 py-2 whitespace-nowrap">
+                                    <td className="px-4 py-3 whitespace-nowrap">
                                       <div className="flex flex-col gap-0.5">
                                         <span className="text-xs font-semibold text-foreground">{montantPaye.toFixed(0)} €</span>
                                         <span className="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold" style={{ backgroundColor: paiCfg.bg, color: paiCfg.color }}>{statutPaiement}</span>
@@ -1082,7 +1131,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     </td>
                                     {/* Reste */}
                                     {isInitiale && (
-                                      <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap"
+                                      <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap"
                                         style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>
                                         {reste.toFixed(0)} €
                                       </td>
@@ -1090,13 +1139,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     {/* Parcours/Catégorie (non-initiale) — remplacé par formationSuivie */}
                                     {/* Zone (non-initiale) */}
                                     {!isInitiale && (
-                                      <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                                         {inscription.zone ?? "—"}
                                       </td>
                                     )}
                                     {/* Financement (non-initiale) */}
                                     {!isInitiale && (
-                                      <td className="px-3 py-2 whitespace-nowrap">
+                                      <td className="px-4 py-3 whitespace-nowrap">
                                         {(inscription as any).financement ? (
                                           <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
                                             {(inscription as any).financement}
@@ -1106,13 +1155,13 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     )}
                                     {/* Carte pro (non-initiale) */}
                                     {!isInitiale && (
-                                      <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                                         {(stagiaire as any).numCarteProf ?? stagiaire.numeroCMA ?? "—"}
                                       </td>
                                     )}
                                     {/* Attestation FCO (non-initiale) */}
                                     {!isInitiale && (
-                                      <td className="px-3 py-2 whitespace-nowrap">
+                                      <td className="px-4 py-3 whitespace-nowrap">
                                         {(stagiaire as any).dateAttestationFCO ? (
                                           <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" }}>
                                             {(stagiaire as any).dateAttestationFCO}
@@ -1124,7 +1173,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                     )}
                                     {/* Examen théorique (initiale only) */}
                                     {isInitiale && (
-                                      <td className="px-3 py-2">
+                                      <td className="px-4 py-3">
                                           <select
                                           value={examen}
                                           disabled={isRowPending}
@@ -1140,11 +1189,11 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         </select>
                                       </td>
                                     )}
-                                    {/* Observation (initiale only) */}
-                                    {isInitiale && (
-                                      <td className="px-3 py-2 max-w-[140px]">
+                                    {/* Observation (initiale only) — masquée, info dans Priorité */}
+                                    {false && isInitiale && (
+                                      <td className="px-4 py-3 max-w-[140px]">
                                         {stagiaire.notes ? (
-                                          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-full" title={stagiaire.notes}>
+                                          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-full" title={stagiaire.notes ?? undefined}>
                                             <span>📄</span>
                                             <span className="truncate">{stagiaire.notes}</span>
                                           </span>
@@ -1154,7 +1203,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       </td>
                                     )}
                                     {/* Dossier documents (initiale uniquement) */}
-                                    {isInitiale && <td className="px-3 py-2">
+                                    {isInitiale && <td className="px-4 py-3">
                                       {(() => {
                                         const docs = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
                                         const manquants = DOCS_REQUIS_KEYS.filter(k => !docs?.[k]);
@@ -1177,7 +1226,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       })()}
                                     </td>}
                                     {/* Priorité (initiale uniquement) */}
-                                    {isInitiale && <td className="px-3 py-2">
+                                    {isInitiale && <td className="px-4 py-3">
                                       <div className="flex items-center gap-1.5">
                                         <span
                                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
@@ -1198,7 +1247,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       </div>
                                     </td>}
                                     {/* Présence */}
-                                    <td className="px-3 py-2">
+                                    <td className="px-4 py-3">
                                       {(() => {
                                         const presVal = inscription.statutPresence ?? "Inscrit";
                                         const presCfg: Record<string, { bg: string; color: string }> = {
@@ -1226,7 +1275,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       })()}
                                     </td>
                                     {/* Résultat examen */}
-                                    <td className="px-3 py-2">
+                                    <td className="px-4 py-3">
                                       {(() => {
                                         const resVal = inscription.resultatExamen ?? "en_attente";
                                         const resCfg: Record<string, { bg: string; color: string; label: string }> = {
@@ -1254,7 +1303,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       })()}
                                     </td>
                                     {/* Actions */}
-                                    <td className="px-3 py-2">
+                                    <td className="px-4 py-3">
                                       <div className="flex items-center gap-1">
                                         {isRowPending && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                                         <button

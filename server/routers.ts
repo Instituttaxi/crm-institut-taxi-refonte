@@ -729,7 +729,23 @@ export const appRouter = router({
     getSessions: protectedProcedure
       .input(z.object({ stagiaireId: z.number() }))
       .query(async ({ input }) => {
-        return getSessionsByStagiaire(input.stagiaireId);
+        const rows = await getSessionsByStagiaire(input.stagiaireId);
+        // Enrichir chaque inscription avec les paiements et montants
+        const enriched = await Promise.all(rows.map(async (row) => {
+          const paiements = await listPaiementsByStagiaire(input.stagiaireId);
+          const montantTotal = Number(row.inscription.montantTotal ?? 0);
+          const montantPaye = paiements.reduce((sum, p) => sum + Number(p.montant), 0);
+          return {
+            ...row,
+            inscription: {
+              ...row.inscription,
+              montantTotal,
+              montantPaye,
+              paiements: paiements.map(p => ({ date: p.date, montant: Number(p.montant), mode: p.mode, ref: p.ref ?? "" })),
+            },
+          };
+        }));
+        return enriched;
       }),
 
     sessionsDisponibles: protectedProcedure

@@ -354,10 +354,10 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
               <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
-                    <thead style={{ backgroundColor: "var(--muted)" }}>
-                      <tr>
-                        {["Session", "Formation", "Date", "Créneau", "Présence", "Résultat"].map(h => (
-                          <th key={h} className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]" style={{ color: "var(--muted-foreground)" }}>{h}</th>
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: "var(--border)" }}>
+                        {["Session", "Formation", "Date", "Créneau", "Présence", "Résultat", "Financement", "Total", "Payé", "Reste"].map(h => (
+                          <th key={h} className="px-3 py-2 text-left font-semibold uppercase tracking-wider text-xs text-muted-foreground">{h}</th>
                         ))}
                       </tr>
                     </thead>
@@ -368,7 +368,7 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                         const resultatCfg = RESULTAT_CFG[resultat] ?? RESULTAT_CFG["en_attente"];
                         const isAnnule = (inscription as any).statut === "annule";
                         return (
-                          <tr key={inscription.id} style={{ backgroundColor: idx % 2 === 0 ? "var(--card)" : "var(--background)", borderTop: "1px solid var(--border)", opacity: isAnnule ? 0.55 : 1 }}>
+                          <tr key={inscription.id} className="border-b transition-colors hover:bg-muted/40" style={{ borderColor: "var(--border)", opacity: isAnnule ? 0.55 : 1 }}>
                             {/* Session */}
                             <td className="px-3 py-2 whitespace-nowrap">
                               <span
@@ -408,20 +408,39 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
                                 {inscription.statutPresence || "Inscrit"}
                               </span>
                             </td>
-                            {/* Résultat — sélecteur inline */}
+                                {/* Résultat — lecture seule dans la fiche stagiaire */}
                             <td className="px-3 py-2 whitespace-nowrap">
-                              <select
-                                value={resultat}
-                                onChange={e => updateResultatMutation.mutate({ inscriptionId: inscription.id, resultatExamen: e.target.value as any })}
-                                className="text-[10px] font-semibold px-2 py-0.5 rounded-full border-0 cursor-pointer outline-none appearance-none"
-                                style={{ backgroundColor: resultatCfg.bg, color: resultatCfg.color }}
-                                disabled={updateResultatMutation.isPending}
-                              >
-                                {Object.entries(RESULTAT_CFG).map(([val, cfg]) => (
-                                  <option key={val} value={val}>{cfg.label}</option>
-                                ))}
-                              </select>
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: resultatCfg.bg, color: resultatCfg.color }}>
+                                {resultatCfg.label}
+                              </span>
                             </td>
+                            {/* Financement */}
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {(inscription as any).financement ? (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
+                                  {(inscription as any).financement}
+                                </span>
+                              ) : <span className="text-muted-foreground">—</span>}
+                            </td>
+                            {/* Total */}
+                            <td className="px-3 py-2 whitespace-nowrap text-xs font-semibold text-foreground">
+                              {Number((inscription as any).montantTotal ?? 0) > 0 ? `${Number((inscription as any).montantTotal).toFixed(0)} €` : "—"}
+                            </td>
+                            {/* Payé */}
+                            <td className="px-3 py-2 whitespace-nowrap text-xs font-semibold" style={{ color: "oklch(0.40 0.15 145)" }}>
+                              {Number((inscription as any).montantPaye ?? 0).toFixed(0)} €
+                            </td>
+                            {/* Reste */}
+                            {(() => {
+                              const total = Number((inscription as any).montantTotal ?? 0);
+                              const paye = Number((inscription as any).montantPaye ?? 0);
+                              const reste = Math.max(0, total - paye);
+                              return (
+                                <td className="px-3 py-2 whitespace-nowrap text-xs font-semibold" style={{ color: reste > 0 ? "var(--color-danger)" : "oklch(0.40 0.15 145)" }}>
+                                  {total > 0 ? `${reste.toFixed(0)} €` : "—"}
+                                </td>
+                              );
+                            })()}
                           </tr>
                         );
                       })}

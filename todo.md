@@ -742,3 +742,36 @@
 - [x] Feuilles émargement FCO/Mobilité : supprimer dates/semaine/horaires/durée dans le header (laisser vierge)
 - [x] Cases de signature matin/après-midi : agrandir pour permettre une vraie signature (hauteur 44px par demi-journée)
 - [x] Garder uniquement : nom du stagiaire, nom de la formation, nom de l'organisme dans le header
+
+## Phase 47 — Feuilles d'émargement en A4 Paysage
+
+- [ ] Feuille émargement Préparation (pdfService.ts) : passer en A4 Landscape, recalculer colonnes et marges
+- [ ] Feuille émargement FCO/Mobilité (qualiopiDocService.ts) : passer en A4 Landscape, recalculer colonnes et marges
+
+## Phase 48 — Refonte tableau candidats SessionSlideOver
+
+- [ ] Style cohérent avec Stagiaires.tsx : avatar initiales dégradé, hover bg-muted/40, px-4 py-3, ombre conteneur
+- [ ] Mises à jour optimistes : présence, créneau, CMA, résultat examen (onMutate + rollback onError)
+- [ ] Colonnes rationalisées : colonnes secondaires (Observation, Dossier, Priorité) masquables
+- [ ] Contrôles inline harmonisés : sélects avec apparence cohérente
+- [ ] Séparateur de lignes via border-b Tailwind (pas borderTop inline)
+
+## Phase 48 — Refonte tableau SessionSlideOver + Synchronisation fiche stagiaire
+
+- [ ] SessionSlideOver : style cohérent avec Stagiaires.tsx (avatar initiales dégradé, hover, px-4 py-3, ombre)
+- [ ] SessionSlideOver : mises à jour optimistes sur présence, créneau, CMA, résultat
+- [ ] SessionSlideOver : colonnes rationalisées (secondaires masquables)
+- [ ] Fiche stagiaire : historique de toutes les sessions (formation, financement, paiements, résultat) sans CMA
+- [ ] Backend : procédure getById stagiaire enrichie avec toutes les inscriptions/sessions
+
+## Phase 48 — Refonte tableau candidats SessionSlideOver + Synchronisation fiche stagiaire
+
+- [x] Audit complet du tableau (incohérences visuelles, mises à jour non instantanées)
+- [x] Tableau SessionSlideOver : avatar avec initiales + dégradé, hover bg-muted/40, border-b Tailwind, padding px-4 py-3
+- [x] Conteneur tableau : bg-card, ombre douce, border cohérent avec Stagiaires.tsx
+- [x] Mises à jour optimistes sur presenceMutation et updateCreneauMutation
+- [x] Colonne Observation masquée (info déjà dans Priorité)
+- [x] Backend getSessions enrichi : financement, montantTotal, montantPaye, paiements par session
+- [x] Fiche Stagiaire : colonnes Financement, Total, Payé, Reste dans historique sessions
+- [x] Fiche Stagiaire : Résultat en lecture seule (badge, pas de sélecteur)
+- [x] Fiche Stagiaire : hover sur lignes sessions, thead cohérent
