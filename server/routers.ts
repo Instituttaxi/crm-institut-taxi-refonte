@@ -3088,6 +3088,99 @@ export const appRouter = router({
         return { generated: results, count: results.length };
       }),
 
+    // Générer un document individuel pour un stagiaire spécifique
+    generateForStagiaire: protectedProcedure
+      .input(z.object({
+        type: z.string(),
+        sessionId: z.number(),
+        stagiaireId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const docType = input.type as QualiopiDocType;
+        const info = DOC_TYPE_INFO[docType];
+        if (!info) throw new TRPCError({ code: "BAD_REQUEST", message: "Type de document inconnu" });
+
+        const [orgSettings, session, stagiaire] = await Promise.all([
+          getOrganismeSettings(),
+          getSessionById(input.sessionId),
+          getStagiaireById(input.stagiaireId),
+        ]);
+        if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session introuvable" });
+        if (!stagiaire && info.needsStagiaire) throw new TRPCError({ code: "NOT_FOUND", message: "Stagiaire introuvable" });
+
+        const org: OrganismeData = {
+          nom: orgSettings?.nom || "INSTITUT TAXI",
+          siret: orgSettings?.siret || "",
+          nda: orgSettings?.nda || "",
+          adresse: orgSettings?.adresse || "",
+          codePostal: orgSettings?.codePostal || "",
+          ville: orgSettings?.ville || "",
+          telephone: orgSettings?.telephone || "",
+          email: orgSettings?.email || "",
+          siteWeb: orgSettings?.siteWeb || "",
+          logoUrl: orgSettings?.logoUrl || undefined,
+          couleurPrincipale: orgSettings?.couleurPrincipale || undefined,
+          cachetUrl: orgSettings?.cachetUrl || undefined,
+        };
+
+        const sessionData: SessionData = {
+          id: session.id,
+          titre: session.titre,
+          typeFormation: session.typeFormation || "",
+          dateDebut: session.dateDebut,
+          dateFin: session.dateFin,
+          heureDebut: session.heureDebut,
+          heureFin: session.heureFin,
+          lieu: session.lieu,
+          formateur: session.formateur,
+          capaciteMax: session.capaciteMax || 30,
+          dureeHeures: session.dureeHeures ?? undefined,
+          modalite: (session as any).modalite ?? undefined,
+        };
+
+        let stagiaireData: StagiaireData | null = null;
+        if (stagiaire) {
+          // Récupérer le financement depuis l'inscription
+          const inscriptions = await listInscriptionsBySession(input.sessionId);
+          const insc = inscriptions.find(i => i.inscription.stagiaireId === input.stagiaireId);
+          stagiaireData = {
+            id: stagiaire.id,
+            nom: stagiaire.nom,
+            prenom: stagiaire.prenom,
+            phone: stagiaire.phone || "",
+            email: stagiaire.email,
+            adresse: stagiaire.adresse ?? null,
+            codePostal: stagiaire.codePostal ?? null,
+            ville: stagiaire.ville,
+            formation: stagiaire.formation,
+            montantTotal: stagiaire.montantTotal,
+            numeroCMA: stagiaire.numeroCMA ?? undefined,
+            dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
+            formule: stagiaire.formule ?? null,
+            financement: (insc?.inscription as any)?.financement ?? null,
+          };
+        }
+
+        const contratNumeroGenere = docType === "contrat" ? await getNextNumeroContrat() : undefined;
+        const pdfBuffer = await generateQualiopiDocument(docType, stagiaireData, sessionData, org, 0, contratNumeroGenere);
+        const nomFichier = stagiaire ? `${stagiaire.nom.replace(/\s/g, "_")}` : "session";
+        const fileKey = `qualiopi/${session.id}/${docType}_${nomFichier}_${Date.now()}.pdf`;
+        const { url } = await storagePut(fileKey, pdfBuffer, "application/pdf");
+
+        const docId = await createGeneratedDocument({
+          type: docType as any,
+          stagiaireId: stagiaire?.id,
+          sessionId: input.sessionId,
+          titre: `${info.label} — ${stagiaire ? `${stagiaire.prenom || ""} ${stagiaire.nom}`.trim() : session.titre}`,
+          pdfUrl: url,
+          statut: "genere",
+          bloc: info.bloc,
+          ...(contratNumeroGenere ? { contratNumero: contratNumeroGenere } : {}),
+        } as any);
+
+        return { id: docId, url, titre: info.label };
+      }),
+
     // Lister les documents générés (filtrables)
     list: protectedProcedure
       .input(z.object({

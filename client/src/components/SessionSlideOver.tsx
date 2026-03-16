@@ -2,6 +2,7 @@ import { useState, useRef, type ReactNode } from "react";
 import FinancementPanel from "./FinancementPanel";
 import CMAPanel from "./CMAPanel";
 import EmargementPanel from "./EmargementPanel";
+import DocumentsStagiairePanel from "./DocumentsStagiairePanel";
 import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
@@ -104,6 +105,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [financementPanelInscription, setFinancementPanelInscription] = useState<{ inscriptionId: number; stagiaireNom: string; inscription: any } | null>(null);
   const [cmaPanelInscription, setCmaPanelInscription] = useState<{ inscriptionId: number; stagiaireNom: string; inscription: any } | null>(null);
   const [showEmargementPanel, setShowEmargementPanel] = useState(false);
+  const [documentsStagiairePanel, setDocumentsStagiairePanel] = useState<{ stagiaireId: number; stagiaireNom: string; stagiairePrenom?: string | null } | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -1383,6 +1385,18 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             <Award className="w-3 h-3" />
                                           </button>
                                         )}
+                                        {/* Bouton Documents */}
+                                        <button
+                                          title="Documents du stagiaire"
+                                          onClick={() => setDocumentsStagiairePanel({
+                                            stagiaireId: stagiaire.id,
+                                            stagiaireNom: stagiaire.nom,
+                                            stagiairePrenom: stagiaire.prenom,
+                                          })}
+                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
+                                          style={{ backgroundColor: "oklch(0.94 0.05 200)", color: "oklch(0.35 0.15 200)" }}>
+                                          <FileText className="w-3 h-3" />
+                                        </button>
                                         <button
                                           onClick={() => setPendingDesinscrireId(inscription.id)}
                                           title="Annuler l'inscription"
@@ -1720,6 +1734,25 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           stagiaireNom={cmaPanelInscription.stagiaireNom}
           inscription={cmaPanelInscription.inscription}
           onClose={() => setCmaPanelInscription(null)}
+        />
+      )}
+      {/* Panneau Documents par stagiaire */}
+      {documentsStagiairePanel && session && (
+        <DocumentsStagiairePanel
+          open={true}
+          onClose={() => setDocumentsStagiairePanel(null)}
+          stagiaire={{
+            id: documentsStagiairePanel.stagiaireId,
+            nom: documentsStagiairePanel.stagiaireNom,
+            prenom: documentsStagiairePanel.stagiairePrenom,
+          }}
+          session={{
+            id: session.id,
+            titre: session.titre,
+            typeFormation: session.typeSession,
+            dateDebut: session.dateDebut,
+            dateFin: session.dateFin,
+          }}
         />
       )}
     </>

@@ -726,3 +726,12 @@
 - [ ] Feuilles émargement Préparation : séparation Initiaux/Passerelles dernière semaine
 - [ ] Correction pagination PDF : suppression pages blanches sur tous les templates
 - [ ] Synchronisation page Inscriptions : accès panneaux Financement et CMA
+
+## Phase 45 — Documents contextuels par stagiaire dans SessionSlideOver
+
+- [x] shared/documentsParSession.ts : logique de documents par type de session (Préparation / FCO / Mobilité) et par étape (avant / pendant / après)
+- [x] Backend : procédure generateForStagiaire (génération individuelle PDF pour un stagiaire spécifique)
+- [x] DocumentsStagiairePanel : slide-over individuel par stagiaire avec liste de documents générables
+- [x] Colonne "Documents" dans le tableau SessionSlideOver (bouton par ligne de stagiaire)
+- [x] Génération individuelle PDF par stagiaire depuis le tableau (convention, attestation, bulletin, etc.)
+- [x] Indicateur visuel d'étape (avant formation / en cours / terminé) dans le panneau
