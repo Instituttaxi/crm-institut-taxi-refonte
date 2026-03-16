@@ -104,6 +104,13 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [location] = useLocation();
   const { user, logout } = useAuth();
+
+  // Alertes sessions : badge rouge sur l'item Sessions
+  const { data: alertesData } = trpc.sessions.alertes.useQuery(undefined, {
+    enabled: !!user,
+    refetchInterval: 5 * 60 * 1000, // rafraîchir toutes les 5 min
+    staleTime: 2 * 60 * 1000,
+  });
   const logoutMutation = trpc.auth.logout.useMutation({
     onSuccess: () => { logout(); },
   });
@@ -218,6 +225,8 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
             {group.items.map((item) => {
               const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
               const Icon = item.icon;
+              // Badge dynamique pour Sessions
+              const dynamicBadge = item.href === "/sessions" && alertesData?.total ? alertesData.total : item.badge;
 
               if (collapsed && !isMobile) {
                 return (
@@ -267,10 +276,10 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
                     }}>
                     <Icon className="w-4 h-4 flex-shrink-0" />
                     <span className="truncate">{item.label}</span>
-                    {item.badge !== undefined && item.badge > 0 && (
+                    {dynamicBadge !== undefined && dynamicBadge > 0 && (
                       <span className="ml-auto text-xs font-bold px-1.5 py-0.5 rounded-full"
-                        style={{ backgroundColor: "var(--brand-gold)", color: "var(--brand-navy)" }}>
-                        {item.badge}
+                        style={{ backgroundColor: item.href === "/sessions" ? "oklch(0.55 0.22 25)" : "var(--brand-gold)", color: "white" }}>
+                        {dynamicBadge}
                       </span>
                     )}
                   </div>

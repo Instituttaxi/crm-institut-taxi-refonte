@@ -48,6 +48,21 @@ function formatDate(d: string) {
   return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
+function exportExcel(rows: any[], filename: string) {
+  if (!rows.length) return;
+  import("xlsx").then(XLSX => {
+    const ws = XLSX.utils.json_to_sheet(rows);
+    // Largeur des colonnes auto
+    const colWidths = Object.keys(rows[0]).map(k => ({
+      wch: Math.max(k.length, ...rows.map(r => String(r[k] ?? "").length)) + 2,
+    }));
+    ws["!cols"] = colWidths;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Candidats");
+    XLSX.writeFile(wb, filename);
+  });
+}
+
 function exportCSV(rows: any[], filename: string) {
   if (!rows.length) return;
   const headers = Object.keys(rows[0]);
@@ -405,6 +420,43 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
     exportCSV(rows, `session-${session.id}-${session.typeSession ?? "export"}.csv`);
   }
 
+  function handleExportExcel() {
+    if (!session) return;
+    const rows = sortAndFilter(getTabInscrits()).map(({ inscription, stagiaire }) => {
+      const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
+      const montantTotal = Number(stagiaire.montantTotal ?? 0);
+      const reste = Math.max(0, montantTotal - montantPaye);
+      const base: Record<string, string | number> = {
+        "Nom": `${stagiaire.prenom ?? ""} ${stagiaire.nom}`.trim(),
+        "Téléphone": stagiaire.phone ?? "",
+        "Email": stagiaire.email ?? "",
+        "Présence": inscription.statutPresence ?? "Inscrit",
+        "Financement": (inscription as any).financement ?? "",
+        "Total (€)": montantTotal,
+        "Payé (€)": montantPaye,
+        "Reste (€)": reste,
+        "Résultat": EXAMEN_CFG[(inscription as any).resultatExamen ?? "en_attente"]?.label ?? "",
+      };
+      if (session.typeSession === "preparation") {
+        base["Formation"] = stagiaire.formation ?? "";
+        base["Formule"] = (inscription as any).creneau ?? "";
+        base["Statut CMA"] = (inscription as any).statutCMA ?? "";
+        base["N° CMA"] = (inscription as any).numeroCMA ?? "";
+      }
+      if (session.typeSession === "fco" || session.typeSession === "mobilite") {
+        base["Catégorie"] = (inscription as any).categorie ?? "";
+        base["Zone"] = (inscription as any).zone ?? "";
+        base["Type FCO"] = (stagiaire as any).typeFormationFCO ?? "";
+        base["Date attestation FCO"] = (stagiaire as any).dateAttestationFCO ?? "";
+      }
+      return base;
+    });
+    if (!rows.length) { toast.error("Aucun candidat à exporter"); return; }
+    const sessionNom = (session.titre ?? `session-${session.id}`).replace(/\s+/g, "_").toLowerCase();
+    exportExcel(rows, `session_${sessionNom}_${new Date().toISOString().split("T")[0]}.xlsx`);
+    toast.success(`${rows.length} candidat(s) exporté(s) en Excel`);
+  }
+
   function handleExportCMA() {
     if (!session) return;
     const sessionNom = (session.titre ?? `session-${session.id}`).replace(/\s+/g, "_").toLowerCase();
@@ -481,10 +533,17 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               <FileText className="w-3.5 h-3.5" /> Émargement
             </button>
             <button
+              onClick={handleExportExcel}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
+              style={{ borderColor: "oklch(0.40 0.15 145)", color: "oklch(0.35 0.15 145)" }}
+              title="Exporter le tableau en Excel (.xlsx)">
+              <Download className="w-3.5 h-3.5" /> Excel
+            </button>
+            <button
               onClick={handleExportCSV}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-muted"
               style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
-              <Download className="w-3.5 h-3.5" /> Export CSV
+              <Download className="w-3.5 h-3.5" /> CSV
             </button>
 {session?.typeSession === "preparation" && (
             <button

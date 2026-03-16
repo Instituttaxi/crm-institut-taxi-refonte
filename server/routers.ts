@@ -1518,6 +1518,40 @@ export const appRouter = router({
         const { url } = await storagePut(key, pdfBuffer, "application/pdf");
         return { url };
       }),
+    // ─── Alertes sidebar ──────────────────────────────────────────────────────
+    alertes: protectedProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) return { total: 0, impayes: 0, dossiers: 0 };
+      const { inscriptionsSessions: is, sessions: sess } = await import("../drizzle/schema.js");
+      const { inArray, and } = await import("drizzle-orm");
+      const activeSessions = await db.select({ id: sess.id })
+        .from(sess)
+        .where(inArray(sess.statut, ["planifiee", "en_cours"]));
+      if (activeSessions.length === 0) return { total: 0, impayes: 0, dossiers: 0 };
+      const sessionIds = activeSessions.map((s: { id: number }) => s.id);
+      const { eq: eqDrizzle } = await import("drizzle-orm");
+      const inscriptions = await db.select().from(is)
+        .where(and(
+          inArray(is.sessionId, sessionIds),
+          eqDrizzle(is.statut, "actif"),
+        ));
+      const impayes = inscriptions.filter((i: any) => {
+        const total = Number(i.montantTotal ?? 0);
+        const paye = Number(i.montantPaye ?? 0);
+        return total > 0 && paye < total;
+      }).length;
+      const dossiers = inscriptions.filter((i: any) => !i.financement).length;
+      const alertedSessions = new Set([
+        ...inscriptions.filter((i: any) => {
+          const total = Number(i.montantTotal ?? 0);
+          const paye = Number(i.montantPaye ?? 0);
+          return total > 0 && paye < total;
+        }).map((i: any) => i.sessionId),
+        ...inscriptions.filter((i: any) => !i.financement).map((i: any) => i.sessionId),
+      ]).size;
+      return { total: alertedSessions, impayes, dossiers };
+    }),
   }),
   search: router({
     global: protectedProcedure

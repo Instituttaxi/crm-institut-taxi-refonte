@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, CreditCard, Plus, Trash2, Save, CheckCircle2, Clock, XCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { X, CreditCard, Plus, Trash2, Save, CheckCircle2, Clock, XCircle, ChevronDown, ChevronUp, Zap } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { TYPES_FINANCEMENT, FINANCEMENT_COLORS, isCPF } from "@shared/financement";
@@ -47,6 +47,7 @@ export default function FinancementPanel({ inscriptionId, sessionId, stagiaireNo
   const [montantTotal, setMontantTotal] = useState(String(inscription.montantTotal ?? 0));
   const [montantPaye, setMontantPaye] = useState(String(inscription.montantPaye ?? 0));
   const [saving, setSaving] = useState(false);
+  const [confirmRegler, setConfirmRegler] = useState(false);
 
   // Paiements
   const [showAddPaiement, setShowAddPaiement] = useState(false);
@@ -375,7 +376,49 @@ export default function FinancementPanel({ inscriptionId, sessionId, stagiaireNo
         </div>
 
         {/* Footer */}
-        <div className="flex-shrink-0 px-5 py-4 border-t" style={{ borderColor: "var(--border)" }}>
+        <div className="flex-shrink-0 px-5 py-4 border-t space-y-2" style={{ borderColor: "var(--border)" }}>
+          {/* Bouton Tout régler — visible seulement si reste > 0 */}
+          {reste > 0 && !confirmRegler && (
+            <button onClick={() => setConfirmRegler(true)}
+              className="w-full py-2.5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all hover:opacity-90 border"
+              style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.40 0.14 70)", borderColor: "oklch(0.88 0.08 70)" }}>
+              <Zap className="w-4 h-4" />
+              Tout régler ({reste.toFixed(0)} € restant)
+            </button>
+          )}
+          {/* Confirmation Tout régler */}
+          {confirmRegler && (
+            <div className="p-3 rounded-xl space-y-2" style={{ backgroundColor: "oklch(0.97 0.04 70)", border: "1px solid oklch(0.88 0.08 70)" }}>
+              <p className="text-xs font-semibold text-center" style={{ color: "oklch(0.40 0.14 70)" }}>
+                Solder les {reste.toFixed(0)} € restants en un versement ?
+              </p>
+              <div className="flex gap-2">
+                <button onClick={() => setConfirmRegler(false)}
+                  className="flex-1 py-2 text-xs font-semibold rounded-lg border transition-colors hover:bg-muted"
+                  style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}>
+                  Annuler
+                </button>
+                <button
+                  onClick={() => {
+                    setConfirmRegler(false);
+                    addPaiementMutation.mutate({
+                      inscriptionId,
+                      date: new Date().toISOString().split("T")[0],
+                      montant: reste,
+                      mode: paiMode,
+                      ref: "Solde",
+                      notes: "Règlement solde",
+                    });
+                  }}
+                  disabled={addPaiementMutation.isPending}
+                  className="flex-1 py-2 text-xs font-semibold rounded-lg text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  style={{ backgroundColor: "oklch(0.45 0.18 145)" }}>
+                  <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" />
+                  Confirmer
+                </button>
+              </div>
+            </div>
+          )}
           <button onClick={handleSave} disabled={saving}
             className="w-full py-2.5 text-sm font-semibold rounded-xl text-white flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: "oklch(0.45 0.18 145)" }}>

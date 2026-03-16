@@ -745,8 +745,7 @@
 
 ## Phase 47 — Feuilles d'émargement en A4 Paysage
 
-- [ ] Feuille émargement Préparation (pdfService.ts) : passer en A4 Landscape, recalculer colonnes et marges
-- [ ] Feuille émargement FCO/Mobilité (qualiopiDocService.ts) : passer en A4 Landscape, recalculer colonnes et marges
+- [x] Annulé — format portrait conservé (décision utilisateur)
 
 ## Phase 48 — Refonte tableau candidats SessionSlideOver
 
@@ -775,3 +774,11 @@
 - [x] Fiche Stagiaire : colonnes Financement, Total, Payé, Reste dans historique sessions
 - [x] Fiche Stagiaire : Résultat en lecture seule (badge, pas de sélecteur)
 - [x] Fiche Stagiaire : hover sur lignes sessions, thead cohérent
+
+## Phase 49 — Trois améliorations SessionSlideOver
+
+- [x] Bouton "Tout régler" dans FinancementPanel : dialog de confirmation + création paiement solde
+- [x] Alerte sidebar : procédure sessions.alertes (impayés + dossiers sans financement)
+- [x] Badge rouge dynamique sur l'item Sessions dans CRMLayout (rafraîchissement auto 5 min)
+- [x] Export Excel (.xlsx) du tableau candidats : colonnes adaptées par type de session
+- [x] Bouton Excel (vert) + bouton CSV (gris) dans la barre d'actions du SessionSlideOver
