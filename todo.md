@@ -803,3 +803,11 @@
 - [x] P8 : DatePicker français jj/mm/aaaa en remplacement des input type=date (SessionFormModal, FinancementPanel, CMAPanel)
 - [x] P9 : Accessibilité — aria-label sur boutons icônes CRMLayout, SessionSlideOver, Stagiaires
 - [x] P10 : Performance — lazy loading React.lazy/Suspense sur 14 pages secondaires
+
+## Phase 51 — Refonte tableau SessionPage : tout tenir sur 1 écran
+
+- [x] Réduire les colonnes visibles à l'essentiel : Stagiaire · Formation · Créneau · Financement · Paiement · Présence · Résultat · ⋯
+- [x] Supprimer les colonnes CMA, Théorique, Dossier, Zone, Carte pro, Attestation FCO du tableau principal
+- [x] Boutons d'action regroupés dans un menu ⋯ (DropdownMenu) par ligne : Présent/Absent, Financement, CMA, Documents, Fiche, Annuler
+- [x] Réduire le padding des cellules (px-4→px-3, py-3→py-2.5)
+- [x] Tableau compact : 8 colonnes max, tient sur 1 écran sans scroll horizontal

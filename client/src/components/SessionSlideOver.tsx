@@ -7,7 +7,7 @@ import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
   FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
-  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2, Zap, Mail, Award,
+  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2, Zap, Mail, Award, MoreHorizontal,
 } from "lucide-react";
 import { FORMATIONS_ALL } from "@shared/formations";
 import { getFinancementsByTypeSession } from "@/shared/financement";
@@ -21,6 +21,7 @@ import StagiaireFormModal from "./StagiaireFormModal";
 import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
 import { NouvelleInscriptionSlideOver } from "@/components/NouvelleInscriptionSlideOver";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const DOCS_REQUIS_KEYS = ["permis_recto_verso", "piece_identite", "photo_identite", "justificatif_domicile", "signature"] as const;
 const DOCS_REQUIS_LABELS: Record<string, string> = {
@@ -989,21 +990,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           <table className="w-full text-sm">
                             <thead>
                               <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[180px]">Stagiaire</th>
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[110px]">Formation</th>}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[80px]">Formule</th>}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Financement</th>}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[110px]">CMA</th>}
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[130px]">Paiement</th>
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Zone</th>}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Financement</th>}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Carte pro</th>}
-                                {!isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[120px]">Attestation FCO</th>}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Théorique</th>}
-                                {isInitiale && <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Dossier</th>}
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Présence</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Résultat</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Actions</th>
+                                <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[160px]">Stagiaire</th>
+                                {isInitiale && <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[100px]">Formation</th>}
+                                {isInitiale && <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Créneau</th>}
+                                {isInitiale && <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[110px]">Financement</th>}
+                                <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[120px]">Paiement</th>
+                                <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Présence</th>
+                                <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[90px]">Résultat</th>
+                                <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider w-10"></th>
                               </tr>
                             </thead>
                             <tbody>
@@ -1086,7 +1080,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       </div>
                                     </td>
                                     {/* Formation suivie */}
-                                    <td className="px-4 py-3 whitespace-nowrap">
+                                    {isInitiale && <td className="px-3 py-2.5 whitespace-nowrap">
                                       {(inscription as any).formationSuivie ? (
                                         <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
                                           {(inscription as any).formationSuivie}
@@ -1096,17 +1090,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           {stagiaire.formation}
                                         </span>
                                       ) : <span className="text-xs text-muted-foreground">—</span>}
-                                    </td>
-                                    {/* Dept Taxi (initiale only) */}
-                                    {isInitiale && (
-                                      <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap">
-                                        {inscription.zone ? (
-                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" }}>
-                                            {inscription.zone}
-                                          </span>
-                                        ) : <span className="text-muted-foreground">—</span>}
-                                      </td>
-                                    )}
+                                    </td>}
                                     {/* Créneau inline select (initiale only) */}
                                     {isInitiale && (() => {
                                       const crVal = inscription.creneau ?? "jour";
@@ -1118,7 +1102,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       };
                                       const cfg = crCfg[crVal] ?? crCfg.jour;
                                       return (
-                                        <td className="px-4 py-3">
+                                        <td className="px-3 py-2.5">
                                           <select
                                             value={crVal}
                                             disabled={isRowPending}
@@ -1135,38 +1119,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         </td>
                                       );
                                     })()}
-                                    {/* CMA inline dropdown (initiale only) */}
-                                    {isInitiale && (() => {
-                                      const cmaVal = stagiaire.statutCMA ?? "Non initié";
-                                      const cmaCfg: Record<string, { bg: string; color: string }> = {
-                                        "Non initié": { bg: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" },
-                                        "En cours": { bg: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.12 70)" },
-                                        "Validé CMA": { bg: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" },
-                                        "Payé traitement": { bg: "oklch(0.96 0.04 240)", color: "oklch(0.40 0.15 240)" },
-                                        "En attente": { bg: "oklch(0.97 0.01 0)", color: "oklch(0.50 0.00 0)" },
-                                      };
-                                      const cfg = cmaCfg[cmaVal] ?? cmaCfg["Non initié"];
-                                      return (
-                                        <td className="px-4 py-3">
-                                          <select
-                                            value={cmaVal}
-                                            disabled={isRowPending}
-                                            onChange={e => {
-                                              updateExamenMutation.mutate({ id: stagiaire.id, data: { statutCMA: e.target.value } });
-                                            }}
-                                            className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-                                            style={{ backgroundColor: cfg.bg, color: cfg.color }}>
-                                            <option value="En attente">En attente</option>
-                                            <option value="En cours">En cours</option>
-                                            <option value="Validé CMA">Validé CMA</option>
-                                            <option value="Payé traitement">Payé traitement</option>
-                                          </select>
-                                        </td>
-                                      );
-                                    })()}
+                                    {/* CMA masqué du tableau principal → dans le menu ⋯ */}
                                     {/* Financement (initiale only) */}
                                     {isInitiale && (
-                                      <td className="px-4 py-3 whitespace-nowrap">
+                                      <td className="px-3 py-2.5 whitespace-nowrap">
                                         {(inscription as any).financement ? (
                                           <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
                                             {(inscription as any).financement}
@@ -1175,7 +1131,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       </td>
                                     )}
                                     {/* Paiement fusionné : Total / Payé / Reste */}
-                                    <td className="px-4 py-3 whitespace-nowrap">
+                                    <td className="px-3 py-2.5 whitespace-nowrap">
                                       <div className="flex flex-col gap-0.5">
                                         <div className="flex items-center gap-1.5">
                                           <span className="text-[10px] text-muted-foreground w-10">Total</span>
@@ -1197,103 +1153,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       </div>
                                     </td>
                                     {/* Parcours/Catégorie (non-initiale) — remplacé par formationSuivie */}
-                                    {/* Zone (non-initiale) */}
-                                    {!isInitiale && (
-                                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                                        {inscription.zone ?? "—"}
-                                      </td>
-                                    )}
-                                    {/* Financement (non-initiale) */}
-                                    {!isInitiale && (
-                                      <td className="px-4 py-3 whitespace-nowrap">
-                                        {(inscription as any).financement ? (
-                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
-                                            {(inscription as any).financement}
-                                          </span>
-                                        ) : <span className="text-xs text-muted-foreground">—</span>}
-                                      </td>
-                                    )}
-                                    {/* Carte pro (non-initiale) */}
-                                    {!isInitiale && (
-                                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                                        {(stagiaire as any).numCarteProf ?? stagiaire.numeroCMA ?? "—"}
-                                      </td>
-                                    )}
-                                    {/* Attestation FCO (non-initiale) */}
-                                    {!isInitiale && (
-                                      <td className="px-4 py-3 whitespace-nowrap">
-                                        {(stagiaire as any).dateAttestationFCO ? (
-                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: "oklch(0.94 0.05 145)", color: "oklch(0.40 0.15 145)" }}>
-                                            {(stagiaire as any).dateAttestationFCO}
-                                          </span>
-                                        ) : (
-                                          <span className="text-xs text-muted-foreground">—</span>
-                                        )}
-                                      </td>
-                                    )}
-                                    {/* Examen théorique (initiale only) */}
-                                    {isInitiale && (
-                                      <td className="px-4 py-3">
-                                          <select
-                                          value={examen}
-                                          disabled={isRowPending}
-                                          onChange={e => {
-                                            const val = e.target.value as "en_attente" | "reussi" | "echoue";
-                                            updateExamenMutation.mutate({ id: stagiaire.id, data: { statutExamenTheorique: val } });
-                                          }}
-                                          className="text-[10px] font-semibold rounded-full px-2 py-0.5 border-0 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-                                          style={{ backgroundColor: exCfg.bg, color: exCfg.color }}>
-                                          <option value="en_attente">En attente</option>
-                                          <option value="reussi">Réussi</option>
-                                          <option value="echoue">Échoué</option>
-                                        </select>
-                                      </td>
-                                    )}
-                                    {/* Observation (initiale only) — masquée, info dans Priorité */}
-                                    {false && isInitiale && (
-                                      <td className="px-4 py-3 max-w-[140px]">
-                                        {stagiaire.notes ? (
-                                          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-full" title={stagiaire.notes ?? undefined}>
-                                            <span>📄</span>
-                                            <span className="truncate">{stagiaire.notes}</span>
-                                          </span>
-                                        ) : (
-                                          <span className="text-xs text-muted-foreground">—</span>
-                                        )}
-                                      </td>
-                                    )}
-                                    {/* Dossier documents (initiale uniquement) */}
-                                    {isInitiale && <td className="px-4 py-3">
-                                      {(() => {
-                                        const docs = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
-                                        const manquants = DOCS_REQUIS_KEYS.filter(k => !docs?.[k]);
-                                        const total = DOCS_REQUIS_KEYS.length;
-                                        const fournis = total - manquants.length;
-                                        const pct = Math.round((fournis / total) * 100);
-                                        const isComplet = manquants.length === 0;
-                                        const barColor = isComplet ? "oklch(0.55 0.15 145)" : manquants.length <= 2 ? "oklch(0.65 0.18 70)" : "oklch(0.55 0.20 25)";
-                                        const tooltipText = isComplet ? "Dossier complet" : `Manquants : ${manquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")}`;
-                                        return (
-                                          <Tooltip delayDuration={100}>
-                                            <TooltipTrigger asChild>
-                                              <div className="flex flex-col gap-1 cursor-help min-w-[72px]">
-                                                <div className="flex items-center justify-between">
-                                                  <span className="text-[10px] font-semibold" style={{ color: barColor }}>{fournis}/{total}</span>
-                                                  {isComplet && <span className="text-[9px] font-bold" style={{ color: "oklch(0.45 0.15 145)" }}>✔</span>}
-                                                </div>
-                                                <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: "oklch(0.92 0 0)" }}>
-                                                  <div className="h-1.5 rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: barColor }} />
-                                                </div>
-                                              </div>
-                                            </TooltipTrigger>
-                                            <TooltipContent side="top" className="max-w-xs text-xs">{tooltipText}</TooltipContent>
-                                          </Tooltip>
-                                        );
-                                      })()}
-                                    </td>}
-                                    {/* Priorité supprimée du tableau principal - visible dans le panneau Financement */}
+                                    {/* Zone, Financement non-initiale, Carte pro, Attestation FCO, Théorique, Dossier → masqués du tableau, accessibles via menu ⋯ */}
+                                    {/* Dossier masqué du tableau → dans le menu ⋯ */}
                                     {/* Présence */}
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-2.5">
                                       {(() => {
                                         const presVal = inscription.statutPresence ?? "Inscrit";
                                         const presCfg: Record<string, { bg: string; color: string }> = {
@@ -1321,7 +1184,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       })()}
                                     </td>
                                     {/* Résultat examen */}
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-2.5">
                                       {(() => {
                                         const resVal = inscription.resultatExamen ?? "en_attente";
                                         const resCfg: Record<string, { bg: string; color: string; label: string }> = {
@@ -1348,157 +1211,113 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         );
                                       })()}
                                     </td>
-                                    {/* Actions */}
-                                    <td className="px-4 py-3">
-                                      <div className="flex items-center gap-1">
+                                    {/* Menu ⋯ — toutes les actions en dropdown */}
+                                    <td className="px-2 py-2.5 text-right">
+                                      <div className="flex items-center justify-end gap-1">
                                         {isRowPending && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
-                                        <button
-                                          onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
-                                          title="Présent" aria-label="Marquer présent"
-                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors"
-                                          style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
-                                          <CheckCircle2 className="w-3 h-3" />
-                                        </button>
-                                        <button
-                                          onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
-                                          title="Absent" aria-label="Marquer absent"
-                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors"
-                                          style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
-                                          <XCircle className="w-3 h-3" />
-                                        </button>
-                                        {/* Quick actions */}
-                                        {paiementEnRetard && (
-                                          <button
-                                            title="Ajouter un paiement" aria-label="Ajouter un paiement"
-                                            onClick={() => setSelectedStagiaire({
-                                              id: stagiaire.id,
-                                              initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
-                                              name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
-                                              nom: stagiaire.nom ?? undefined,
-                                              prenom: stagiaire.prenom ?? undefined,
-                                              formation: stagiaire.formation ?? undefined,
-                                              phone: stagiaire.phone ?? "",
-                                              email: stagiaire.email ?? "",
-                                              adresse: stagiaire.adresse ?? undefined,
-                                              codePostal: stagiaire.codePostal ?? undefined,
-                                              ville: stagiaire.ville ?? undefined,
-                                              financement: (inscription as any).financement ?? "",
-                                              formations: 0,
-                                              inscrit: "",
-                                              numeroCMA: stagiaire.numeroCMA ?? undefined,
-                                              statutCMA: stagiaire.statutCMA ?? undefined,
-                                              montantTotal: montantTotal,
-                                              montantPaye: montantPaye,
-                                              paiements: (stagiaire as any).paiements ?? [],
-                                              notes: stagiaire.notes ?? undefined,
-                                            })}
-                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
-                                            style={{ backgroundColor: "oklch(0.97 0.04 25)", color: "oklch(0.45 0.20 25)" }}>
-                                            <CreditCard className="w-3 h-3" />
-                                          </button>
-                                        )}
-                                        {isInitiale && dossierIncomplet && (
-                                          <button
-                                            title="Ouvrir le dossier documents"
-                                            onClick={() => setSelectedStagiaire({
-                                              id: stagiaire.id,
-                                              initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
-                                              name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
-                                              nom: stagiaire.nom ?? undefined,
-                                              prenom: stagiaire.prenom ?? undefined,
-                                              formation: stagiaire.formation ?? undefined,
-                                              phone: stagiaire.phone ?? "",
-                                              email: stagiaire.email ?? "",
-                                              adresse: stagiaire.adresse ?? undefined,
-                                              codePostal: stagiaire.codePostal ?? undefined,
-                                              ville: stagiaire.ville ?? undefined,
-                                              financement: (inscription as any).financement ?? "",
-                                              formations: 0,
-                                              inscrit: "",
-                                              numeroCMA: stagiaire.numeroCMA ?? undefined,
-                                              statutCMA: stagiaire.statutCMA ?? undefined,
-                                              montantTotal: montantTotal,
-                                              montantPaye: montantPaye,
-                                              paiements: (stagiaire as any).paiements ?? [],
-                                              notes: stagiaire.notes ?? undefined,
-                                            })}
-                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
-                                            style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.50 0.17 70)" }}>
-                                            <FolderOpen className="w-3 h-3" />
-                                          </button>
-                                        )}
-                                        {isInitiale && cmaStatutRow === "En attente" && (
-                                          <button
-                                            title="Passer CMA en cours"
-                                            onClick={() => updateExamenMutation.mutate({ id: stagiaire.id, data: { statutCMA: "En cours" } })}
-                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
-                                            style={{ backgroundColor: "oklch(0.97 0.04 85)", color: "oklch(0.50 0.16 85)" }}>
-                                            <Send className="w-3 h-3" />
-                                          </button>
-                                        )}
-                                        {/* Bouton Financement */}
-                                        <button
-                                          title="Panneau Financement" aria-label="Ouvrir le panneau financement"
-                                          onClick={() => setFinancementPanelInscription({
-                                            inscriptionId: inscription.id,
-                                            stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
-                                            inscription: {
-                                              financement: (inscription as any).financement,
-                                              statutFinancement: (inscription as any).statutFinancement,
-                                              numeroDossierCPF: (inscription as any).numeroDossierCPF,
-                                              dateEntreeFormation: (inscription as any).dateEntreeFormation,
-                                              dateSortieFormation: (inscription as any).dateSortieFormation,
-                                              notifEntreeCPF: (inscription as any).notifEntreeCPF,
-                                              notifSortieCPF: (inscription as any).notifSortieCPF,
-                                              commentaireFinancement: (inscription as any).commentaireFinancement,
-                                              montantTotal: montantTotal,
-                                              montantPaye: montantPaye,
-                                            },
-                                          })}
-                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
-                                          style={{ backgroundColor: "oklch(0.94 0.05 270)", color: "oklch(0.35 0.15 270)" }}>
-                                          <CreditCard className="w-3 h-3" />
-                                        </button>
-                                        {/* Bouton CMA (initiale only) */}
-                                        {isInitiale && (
-                                          <button
-                                            title="Panneau CMA" aria-label="Ouvrir le panneau CMA"
-                                            onClick={() => setCmaPanelInscription({
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <button
+                                              aria-label="Actions"
+                                              className="w-7 h-7 rounded flex items-center justify-center transition-colors hover:bg-muted"
+                                              style={{ color: "var(--muted-foreground)" }}>
+                                              <MoreHorizontal className="w-4 h-4" />
+                                            </button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent align="end" className="w-52">
+                                            {/* Présence rapide */}
+                                            <DropdownMenuItem onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}>
+                                              <CheckCircle2 className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.40 0.15 145)" }} />
+                                              Marquer présent
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}>
+                                              <XCircle className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.45 0.20 25)" }} />
+                                              Marquer absent
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            {/* Financement */}
+                                            <DropdownMenuItem onClick={() => setFinancementPanelInscription({
                                               inscriptionId: inscription.id,
                                               stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
                                               inscription: {
-                                                statutCMA: (inscription as any).statutCMA ?? stagiaire.statutCMA,
-                                                numeroCMA: (inscription as any).numeroCMA ?? stagiaire.numeroCMA,
-                                                datePaiementCMA: (inscription as any).datePaiementCMA,
-                                                dateEnvoiCMA: (inscription as any).dateEnvoiCMA,
-                                                dateValidationCMA: (inscription as any).dateValidationCMA,
-                                                commentaireCMA: (inscription as any).commentaireCMA,
+                                                financement: (inscription as any).financement,
+                                                statutFinancement: (inscription as any).statutFinancement,
+                                                numeroDossierCPF: (inscription as any).numeroDossierCPF,
+                                                dateEntreeFormation: (inscription as any).dateEntreeFormation,
+                                                dateSortieFormation: (inscription as any).dateSortieFormation,
+                                                notifEntreeCPF: (inscription as any).notifEntreeCPF,
+                                                notifSortieCPF: (inscription as any).notifSortieCPF,
+                                                commentaireFinancement: (inscription as any).commentaireFinancement,
+                                                montantTotal: montantTotal,
+                                                montantPaye: montantPaye,
                                               },
-                                            })}
-                                            className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
-                                            style={{ backgroundColor: "oklch(0.94 0.05 145)", color: "oklch(0.35 0.15 145)" }}>
-                                            <Award className="w-3 h-3" />
-                                          </button>
-                                        )}
-                                        {/* Bouton Documents */}
-                                        <button
-                                          title="Documents du stagiaire" aria-label="Ouvrir les documents du stagiaire"
-                                          onClick={() => setDocumentsStagiairePanel({
-                                            stagiaireId: stagiaire.id,
-                                            stagiaireNom: stagiaire.nom,
-                                            stagiairePrenom: stagiaire.prenom,
-                                          })}
-                                          className="w-6 h-6 rounded flex items-center justify-center transition-colors hover:opacity-80"
-                                          style={{ backgroundColor: "oklch(0.94 0.05 200)", color: "oklch(0.35 0.15 200)" }}>
-                                          <FileText className="w-3 h-3" />
-                                        </button>
-                                        <button
-                                          onClick={() => setPendingDesinscrireId(inscription.id)}
-                                          title="Annuler l'inscription" aria-label="Annuler l'inscription"
-                                          className="px-2 py-0.5 rounded text-[10px] font-semibold hover:opacity-80 transition-opacity"
-                                          style={{ backgroundColor: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" }}>
-                                          Annuler
-                                        </button>
+                                            })}>
+                                              <CreditCard className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 270)" }} />
+                                              Financement
+                                            </DropdownMenuItem>
+                                            {/* CMA (initiale only) */}
+                                            {isInitiale && (
+                                              <DropdownMenuItem onClick={() => setCmaPanelInscription({
+                                                inscriptionId: inscription.id,
+                                                stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                                inscription: {
+                                                  statutCMA: (inscription as any).statutCMA ?? stagiaire.statutCMA,
+                                                  numeroCMA: (inscription as any).numeroCMA ?? stagiaire.numeroCMA,
+                                                  datePaiementCMA: (inscription as any).datePaiementCMA,
+                                                  dateEnvoiCMA: (inscription as any).dateEnvoiCMA,
+                                                  dateValidationCMA: (inscription as any).dateValidationCMA,
+                                                  commentaireCMA: (inscription as any).commentaireCMA,
+                                                },
+                                              })}>
+                                                <Award className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 145)" }} />
+                                                Dossier CMA
+                                              </DropdownMenuItem>
+                                            )}
+                                            {/* Documents */}
+                                            <DropdownMenuItem onClick={() => setDocumentsStagiairePanel({
+                                              stagiaireId: stagiaire.id,
+                                              stagiaireNom: stagiaire.nom,
+                                              stagiairePrenom: stagiaire.prenom,
+                                            })}>
+                                              <FileText className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 200)" }} />
+                                              Documents
+                                            </DropdownMenuItem>
+                                            {/* Fiche stagiaire */}
+                                            <DropdownMenuItem onClick={() => setSelectedStagiaire({
+                                              id: stagiaire.id,
+                                              initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
+                                              name: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                              nom: stagiaire.nom ?? undefined,
+                                              prenom: stagiaire.prenom ?? undefined,
+                                              formation: stagiaire.formation ?? undefined,
+                                              phone: stagiaire.phone ?? "",
+                                              email: stagiaire.email ?? "",
+                                              adresse: stagiaire.adresse ?? undefined,
+                                              codePostal: stagiaire.codePostal ?? undefined,
+                                              ville: stagiaire.ville ?? undefined,
+                                              financement: (inscription as any).financement ?? "",
+                                              formations: 0,
+                                              inscrit: "",
+                                              numeroCMA: stagiaire.numeroCMA ?? undefined,
+                                              statutCMA: stagiaire.statutCMA ?? undefined,
+                                              montantTotal: montantTotal,
+                                              montantPaye: montantPaye,
+                                              paiements: (stagiaire as any).paiements ?? [],
+                                              notes: stagiaire.notes ?? undefined,
+                                            })}>
+                                              <User className="w-3.5 h-3.5 mr-2" />
+                                              Fiche stagiaire
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            {/* Annuler */}
+                                            <DropdownMenuItem
+                                              onClick={() => setPendingDesinscrireId(inscription.id)}
+                                              className="text-destructive focus:text-destructive">
+                                              <XCircle className="w-3.5 h-3.5 mr-2" />
+                                              Annuler l’inscription
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
                                       </div>
                                     </td>
                                   </tr>
