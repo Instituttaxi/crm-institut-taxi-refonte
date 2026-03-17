@@ -73,6 +73,8 @@ export default function FinancementPanel({ inscriptionId, sessionId, stagiaireNo
     onSuccess: () => {
       toast.success("Paiement ajouté");
       refetchPaiements();
+      // BUG FIX : invalider la session pour synchroniser le tableau
+      utils.sessions.getById.invalidate({ id: sessionId });
       setShowAddPaiement(false);
       setPaiMontant("");
       setPaiRef("");
@@ -82,7 +84,12 @@ export default function FinancementPanel({ inscriptionId, sessionId, stagiaireNo
   });
 
   const deletePaiementMutation = trpc.sessions.deletePaiementInscription.useMutation({
-    onSuccess: () => { toast.success("Paiement supprimé"); refetchPaiements(); },
+    onSuccess: () => {
+      toast.success("Paiement supprimé");
+      refetchPaiements();
+      // BUG FIX : invalider la session pour synchroniser le tableau
+      utils.sessions.getById.invalidate({ id: sessionId });
+    },
     onError: (e) => toast.error(e.message),
   });
 

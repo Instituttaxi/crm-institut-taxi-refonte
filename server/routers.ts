@@ -1036,15 +1036,29 @@ export const appRouter = router({
         if (!s) return null;
         const inscrits = await listInscriptionsBySession(s.id, true); // inclure les annulés pour l'affichage
         const inscritsEnriched = await Promise.all(inscrits.map(async (i) => {
+          // BUG FIX : lire montantTotal et montantPaye DEPUIS l'inscription (source de vérité unique)
+          // Ne pas recalculer depuis listPaiementsByStagiaire qui mélange toutes les sessions
+          const montantTotal = Number(i.inscription.montantTotal ?? 0);
+          const montantPaye = Number(i.inscription.montantPaye ?? 0);
+          const resteDu = Math.max(0, montantTotal - montantPaye);
+          // Paiements globaux conservés uniquement pour l'historique dans la fiche stagiaire
           const paiements = await listPaiementsByStagiaire(i.stagiaire.id);
-          const montantPaye = paiements.reduce((sum, p) => sum + Number(p.montant), 0);
           const paiementsMapped = paiements.map(p => ({
             date: p.date,
             montant: Number(p.montant),
             mode: p.mode,
             ref: p.ref ?? "",
           }));
-          return { ...i, stagiaire: { ...i.stagiaire, montantPaye, paiements: paiementsMapped } };
+          return {
+            ...i,
+            stagiaire: {
+              ...i.stagiaire,
+              montantTotal,
+              montantPaye,
+              resteDu,
+              paiements: paiementsMapped,
+            },
+          };
         }));
         return { ...s, inscrits: inscritsEnriched };
       }),
@@ -1058,6 +1072,8 @@ export const appRouter = router({
         categorie: z.enum(["taxi", "vtc"]).optional(),
         zone: z.string().max(8).optional(),
         financement: z.string().optional(),
+        montantTotal: z.number().min(0).optional(), // BUG FIX : stocker le montant dès la création
+        montantPaye: z.number().min(0).optional(),  // BUG FIX : stocker l'acompte initial si présent
       }))
       .mutation(async ({ input }) => inscrireStagiaire({
         ...input,
@@ -1065,6 +1081,8 @@ export const appRouter = router({
         present: false,
         statutPresence: "Inscrit",
         financement: input.financement ?? undefined,
+        montantTotal: input.montantTotal !== undefined ? String(input.montantTotal) : "0",
+        montantPaye: input.montantPaye !== undefined ? String(input.montantPaye) : "0",
       })),
 
     marquerPresence: protectedProcedure

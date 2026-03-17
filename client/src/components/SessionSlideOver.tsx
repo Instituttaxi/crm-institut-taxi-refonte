@@ -1002,9 +1002,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             </thead>
                             <tbody>
                               {rows.map(({ inscription, stagiaire }, idx) => {
-                                const montantPaye = Number((stagiaire as any).montantPaye ?? 0);
-                                const montantTotal = Number(stagiaire.montantTotal ?? 0);
-                                const reste = Math.max(0, montantTotal - montantPaye);
+                                // BUG FIX : lire montantTotal/montantPaye depuis l'objet enrichi par getById
+                                // Le backend les injecte dans stagiaire depuis inscription.montantTotal/montantPaye
+                                const montantTotal = Number((stagiaire as any).montantTotal ?? inscription.montantTotal ?? 0);
+                                const montantPaye = Number((stagiaire as any).montantPaye ?? inscription.montantPaye ?? 0);
+                                // resteDu est pré-calculé côté serveur, on l'utilise en priorité
+                                const reste = (stagiaire as any).resteDu !== undefined
+                                  ? Number((stagiaire as any).resteDu)
+                                  : Math.max(0, montantTotal - montantPaye);
                                 const statutPaiement = calcStatutPaiement(montantTotal, montantPaye);
                                 const paiCfg = STATUT_PAIEMENT_CFG[statutPaiement];
                                 const examen = (stagiaire as any).statutExamenTheorique ?? "en_attente";
@@ -1255,24 +1260,43 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               <CreditCard className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 270)" }} />
                                               Financement
                                             </DropdownMenuItem>
-                                            {/* CMA (initiale only) */}
-                                            {isInitiale && (
-                                              <DropdownMenuItem onClick={() => setCmaPanelInscription({
-                                                inscriptionId: inscription.id,
-                                                stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
-                                                inscription: {
-                                                  statutCMA: (inscription as any).statutCMA ?? stagiaire.statutCMA,
-                                                  numeroCMA: (inscription as any).numeroCMA ?? stagiaire.numeroCMA,
-                                                  datePaiementCMA: (inscription as any).datePaiementCMA,
-                                                  dateEnvoiCMA: (inscription as any).dateEnvoiCMA,
-                                                  dateValidationCMA: (inscription as any).dateValidationCMA,
-                                                  commentaireCMA: (inscription as any).commentaireCMA,
-                                                },
-                                              })}>
-                                                <Award className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 145)" }} />
-                                                Dossier CMA
-                                              </DropdownMenuItem>
-                                            )}
+                                            {/* CMA (initiale only) — avec statut visible pour accès rapide */}
+                                            {isInitiale && (() => {
+                                              const cmaStatutLabel = cmaStatutRow || "Non initié";
+                                              const cmaCfg: Record<string, { color: string; dot: string }> = {
+                                                "Validé": { color: "oklch(0.40 0.15 145)", dot: "oklch(0.50 0.18 145)" },
+                                                "En cours": { color: "oklch(0.45 0.15 85)", dot: "oklch(0.55 0.16 85)" },
+                                                "En attente": { color: "oklch(0.45 0.12 70)", dot: "oklch(0.55 0.14 70)" },
+                                                "Non initié": { color: "oklch(0.55 0.00 0)", dot: "oklch(0.65 0.00 0)" },
+                                                "Refusé": { color: "oklch(0.45 0.20 25)", dot: "oklch(0.55 0.22 25)" },
+                                              };
+                                              const cfg = cmaCfg[cmaStatutLabel] ?? cmaCfg["Non initié"];
+                                              return (
+                                                <DropdownMenuItem onClick={() => setCmaPanelInscription({
+                                                  inscriptionId: inscription.id,
+                                                  stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                                  inscription: {
+                                                    statutCMA: (inscription as any).statutCMA ?? stagiaire.statutCMA,
+                                                    numeroCMA: (inscription as any).numeroCMA ?? stagiaire.numeroCMA,
+                                                    datePaiementCMA: (inscription as any).datePaiementCMA,
+                                                    dateEnvoiCMA: (inscription as any).dateEnvoiCMA,
+                                                    dateValidationCMA: (inscription as any).dateValidationCMA,
+                                                    commentaireCMA: (inscription as any).commentaireCMA,
+                                                  },
+                                                })}>
+                                                  <div className="flex items-center justify-between w-full">
+                                                    <div className="flex items-center">
+                                                      <Award className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 145)" }} />
+                                                      Dossier CMA
+                                                    </div>
+                                                    <span className="flex items-center gap-1 text-[10px] font-semibold ml-3" style={{ color: cfg.color }}>
+                                                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: cfg.dot }} />
+                                                      {cmaStatutLabel}
+                                                    </span>
+                                                  </div>
+                                                </DropdownMenuItem>
+                                              );
+                                            })()}
                                             {/* Documents */}
                                             <DropdownMenuItem onClick={() => setDocumentsStagiairePanel({
                                               stagiaireId: stagiaire.id,

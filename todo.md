@@ -811,3 +811,13 @@
 - [x] Boutons d'action regroupés dans un menu ⋯ (DropdownMenu) par ligne : Présent/Absent, Financement, CMA, Documents, Fiche, Annuler
 - [x] Réduire le padding des cellules (px-4→px-3, py-3→py-2.5)
 - [x] Tableau compact : 8 colonnes max, tient sur 1 écran sans scroll horizontal
+
+## Phase 52 — Bug critique : synchronisation financement + statut CMA dans menu ⋯
+
+- [x] Analyser le schéma DB et les helpers pour localiser les bugs de data flow
+- [x] Vérifier que montant_total et montant_paye sont bien dans inscriptions_sessions
+- [x] Corriger le calcul reste_du = montant_total - montant_paye (pré-calculé côté serveur)
+- [x] Corriger la procédure tRPC de création inscription (stocker montant_total/montant_paye)
+- [x] Corriger la procédure tRPC sessions.getById (lire depuis inscription, pas depuis paiements globaux)
+- [x] Invalider la query sessions.getById après addPaiement et deletePaiement dans FinancementPanel
+- [x] Afficher le statut CMA avec point coloré dans le menu ⋯ (Validé/En cours/En attente/Non initié/Refusé)
