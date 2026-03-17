@@ -5,38 +5,48 @@ import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { PreferencesProvider } from "./contexts/PreferencesContext";
-import Migration from "./pages/Migration";
 import { useAuth } from "./_core/hooks/useAuth";
 import { getLoginUrl } from "./const";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 
 // Layout
 import CRMLayout from "./components/CRMLayout";
 
-// Pages
+// Pages critiques (chargées immédiatement)
 import Dashboard from "./pages/Dashboard";
-import Organisme from "./pages/Organisme";
-import Prospects from "./pages/Prospects";
-import Stagiaires from "./pages/Stagiaires";
-import Inscriptions from "./pages/Inscriptions";
 import Sessions from "./pages/Sessions";
-import SessionPage from "./pages/SessionPage";
-import Finances from "./pages/Finances";
-import Parametres from "./pages/Parametres";
-import IntelligenceIA from "./pages/IntelligenceIA";
-import Facturation from "./pages/Facturation";
-import Pedagogie from "./pages/Pedagogie";
-import DocumentsPage from "./pages/Documents";
-import Formations from "./pages/Formations";
-import Partenaires from "./pages/Partenaires";
-import Archives from "./pages/Archives";
-import RenouvellementsFCO from "./pages/RenouvellementsFCO";
-import Plannings from "./pages/Plannings";
-import ConformiteQualiopi from "./pages/ConformiteQualiopi";
-import DossierProspect from "./pages/DossierProspect";
+import Stagiaires from "./pages/Stagiaires";
+import Prospects from "./pages/Prospects";
 import Login from "./pages/Login";
 
-import Utilisateurs from "./pages/Utilisateurs";
+// Pages secondaires (lazy-loadées à la demande)
+const Organisme = lazy(() => import("./pages/Organisme"));
+const Inscriptions = lazy(() => import("./pages/Inscriptions"));
+const SessionPage = lazy(() => import("./pages/SessionPage"));
+const Finances = lazy(() => import("./pages/Finances"));
+const Parametres = lazy(() => import("./pages/Parametres"));
+const IntelligenceIA = lazy(() => import("./pages/IntelligenceIA"));
+const Facturation = lazy(() => import("./pages/Facturation"));
+const Pedagogie = lazy(() => import("./pages/Pedagogie"));
+const DocumentsPage = lazy(() => import("./pages/Documents"));
+const Formations = lazy(() => import("./pages/Formations"));
+const Partenaires = lazy(() => import("./pages/Partenaires"));
+const Archives = lazy(() => import("./pages/Archives"));
+const RenouvellementsFCO = lazy(() => import("./pages/RenouvellementsFCO"));
+const Plannings = lazy(() => import("./pages/Plannings"));
+const ConformiteQualiopi = lazy(() => import("./pages/ConformiteQualiopi"));
+const DossierProspect = lazy(() => import("./pages/DossierProspect"));
+const Migration = lazy(() => import("./pages/Migration"));
+const Utilisateurs = lazy(() => import("./pages/Utilisateurs"));
+
+// Composant de chargement léger pour Suspense
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center h-48">
+      <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
+    </div>
+  );
+}
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -74,37 +84,39 @@ function AppRoutes() {
     <AuthGuard>
       <PreferencesProvider>
       <CRMLayout>
-        <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/organisme" component={Organisme} />
-          <Route path="/prospects" component={Prospects} />
-          <Route path="/inscriptions" component={Inscriptions} />
-          <Route path="/stagiaires" component={Stagiaires} />
-          <Route path="/sessions" component={Sessions} />
-          <Route path="/sessions/:id">
-            {(params: { id: string }) => <SessionPage />}
-          </Route>
-          <Route path="/plannings">
-            {() => <Plannings />}
-          </Route>
-          <Route path="/documents" component={DocumentsPage} />
-          <Route path="/facturation" component={Facturation} />
-          <Route path="/finances" component={Finances} />
-          <Route path="/pedagogie" component={Pedagogie} />
-          <Route path="/conformite" component={ConformiteQualiopi} />
-          <Route path="/partenaires" component={Partenaires} />
-          <Route path="/formations">
-            {() => <Formations />}
-          </Route>
-          <Route path="/archivage" component={Archives} />
-          <Route path="/renouvellements-fco" component={RenouvellementsFCO} />
-          <Route path="/ia" component={IntelligenceIA} />
-          <Route path="/utilisateurs" component={Utilisateurs} />
-          <Route path="/migration" component={Migration} />
-          <Route path="/parametres" component={Parametres} />
-          <Route path="/404" component={NotFound} />
-          <Route component={NotFound} />
-        </Switch>
+        <Suspense fallback={<PageLoader />}>
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/organisme" component={Organisme} />
+            <Route path="/prospects" component={Prospects} />
+            <Route path="/inscriptions" component={Inscriptions} />
+            <Route path="/stagiaires" component={Stagiaires} />
+            <Route path="/sessions" component={Sessions} />
+            <Route path="/sessions/:id">
+              {(params: { id: string }) => <SessionPage />}
+            </Route>
+            <Route path="/plannings">
+              {() => <Plannings />}
+            </Route>
+            <Route path="/documents" component={DocumentsPage} />
+            <Route path="/facturation" component={Facturation} />
+            <Route path="/finances" component={Finances} />
+            <Route path="/pedagogie" component={Pedagogie} />
+            <Route path="/conformite" component={ConformiteQualiopi} />
+            <Route path="/partenaires" component={Partenaires} />
+            <Route path="/formations">
+              {() => <Formations />}
+            </Route>
+            <Route path="/archivage" component={Archives} />
+            <Route path="/renouvellements-fco" component={RenouvellementsFCO} />
+            <Route path="/ia" component={IntelligenceIA} />
+            <Route path="/utilisateurs" component={Utilisateurs} />
+            <Route path="/migration" component={Migration} />
+            <Route path="/parametres" component={Parametres} />
+            <Route path="/404" component={NotFound} />
+            <Route component={NotFound} />
+          </Switch>
+        </Suspense>
       </CRMLayout>
       </PreferencesProvider>
     </AuthGuard>

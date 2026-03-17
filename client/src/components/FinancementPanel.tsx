@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, CreditCard, Plus, Trash2, Save, CheckCircle2, Clock, XCircle, ChevronDown, ChevronUp, Zap } from "lucide-react";
+import { DatePickerFR } from "@/components/DatePickerFR";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { TYPES_FINANCEMENT, FINANCEMENT_COLORS, isCPF } from "@shared/financement";
@@ -207,29 +208,21 @@ export default function FinancementPanel({ inscriptionId, sessionId, stagiaireNo
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">Date entrée formation</label>
-                  <input type="date" value={dateEntreeFormation} onChange={e => setDateEntreeFormation(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }} />
+                  <DatePickerFR value={dateEntreeFormation} onChange={setDateEntreeFormation} placeholder="jj/mm/aaaa" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">Date sortie formation</label>
-                  <input type="date" value={dateSortieFormation} onChange={e => setDateSortieFormation(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }} />
+                  <DatePickerFR value={dateSortieFormation} onChange={setDateSortieFormation} placeholder="jj/mm/aaaa" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">Notif. entrée CPF</label>
-                  <input type="date" value={notifEntreeCPF} onChange={e => setNotifEntreeCPF(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }} />
+                  <DatePickerFR value={notifEntreeCPF} onChange={setNotifEntreeCPF} placeholder="jj/mm/aaaa" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">Notif. sortie CPF</label>
-                  <input type="date" value={notifSortieCPF} onChange={e => setNotifSortieCPF(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                    style={{ borderColor: "var(--border)" }} />
+                  <DatePickerFR value={notifSortieCPF} onChange={setNotifSortieCPF} placeholder="jj/mm/aaaa" />
                 </div>
               </div>
             </div>
@@ -298,9 +291,7 @@ export default function FinancementPanel({ inscriptionId, sessionId, stagiaireNo
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">Date</label>
-                    <input type="date" value={paiDate} onChange={e => setPaiDate(e.target.value)}
-                      className="w-full px-2 py-1.5 text-xs rounded-lg border bg-background focus:outline-none"
-                      style={{ borderColor: "var(--border)" }} />
+                    <DatePickerFR value={paiDate} onChange={setPaiDate} placeholder="jj/mm/aaaa" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">Montant (€)</label>

@@ -11,6 +11,7 @@ import ProspectSlideOver, { type Prospect as UIProspect } from "@/components/Pro
 import ProspectFormModal from "@/components/ProspectFormModal";
 import { trpc } from "@/lib/trpc";
 import { FORMATIONS_ALL } from "@shared/formations";
+import { ConfirmDialog, type ConfirmState } from "@/components/ConfirmDialog";
 
 const statusConfig: Record<string, { color: string; bg: string; dot: string }> = {
   "Nouveau":      { color: "oklch(0.44 0 0)",       bg: "oklch(0.93 0 0)",       dot: "oklch(0.60 0 0)" },
@@ -123,6 +124,8 @@ export default function Prospects() {
   });
 
   const prospects = rawProspects.map(toUIProspect);
+
+  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
   // Filtre relances=today depuis le Dashboard
   const [filterRelances, setFilterRelances] = useState(false);
@@ -384,7 +387,7 @@ export default function Prospects() {
                             </button>
                           )}
                           <button
-                            onClick={e => { e.stopPropagation(); if (confirm("Supprimer ce prospect ?")) deleteMutation.mutate({ id: p.id }); }}
+                            onClick={e => { e.stopPropagation(); setConfirmState({ title: "Supprimer ce prospect ?", description: `${p.name} sera supprimé définitivement.`, confirmLabel: "Supprimer", onConfirm: () => deleteMutation.mutate({ id: p.id }) }); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-red-500" />
@@ -453,6 +456,8 @@ export default function Prospects() {
           })}
         </div>
       )}
+
+      <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
 
       {/* Modal Nouveau Prospect */}
       <ProspectFormModal

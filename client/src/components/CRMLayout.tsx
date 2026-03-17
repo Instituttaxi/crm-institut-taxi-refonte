@@ -52,20 +52,15 @@ const navGroups: NavGroup[] = [
     title: "Principal",
     items: [
       { label: "Dashboard", href: "/", icon: LayoutDashboard },
-      { label: "Mon Organisme", href: "/organisme", icon: Building2 },
     ],
   },
   {
     title: "Gestion",
     items: [
       { label: "Prospects", href: "/prospects", icon: UserSearch },
-      { label: "Inscriptions", href: "/inscriptions", icon: ClipboardList },
       { label: "Stagiaires", href: "/stagiaires", icon: Users },
       { label: "Sessions", href: "/sessions", icon: CalendarDays },
-      { label: "Plannings", href: "/plannings", icon: Calendar },
       { label: "Documents", href: "/documents", icon: FileText },
-      { label: "Conformité Qualiopi", href: "/conformite", icon: ShieldCheck },
-      { label: "Renouvellements FCO", href: "/renouvellements-fco", icon: RotateCcw },
     ],
   },
   {
@@ -76,21 +71,29 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: "Pédagogie",
-    items: [
-      { label: "Pédagogie", href: "/pedagogie", icon: GraduationCap },
-      { label: "Partenaires", href: "/partenaires", icon: Handshake },
-      { label: "Formations", href: "/formations", icon: BookOpen },
-      { label: "Archivage", href: "/archivage", icon: Archive },
-    ],
-  },
-  {
     title: "Administration",
     items: [
       { label: "Intelligence IA", href: "/ia", icon: Sparkles },
+      { label: "Paramètres", href: "/parametres", icon: Settings },
+    ],
+  },
+];
+
+// Items avancés masqués par défaut (section repliable)
+const navGroupsAdvanced: NavGroup[] = [
+  {
+    title: "Avancé",
+    items: [
+      { label: "Mon Organisme", href: "/organisme", icon: Building2 },
+      { label: "Plannings", href: "/plannings", icon: Calendar },
+      { label: "Conformité Qualiopi", href: "/conformite", icon: ShieldCheck },
+      { label: "Renouvellements FCO", href: "/renouvellements-fco", icon: RotateCcw },
+      { label: "Pédagogie", href: "/pedagogie", icon: GraduationCap },
+      { label: "Formations", href: "/formations", icon: BookOpen },
+      { label: "Partenaires", href: "/partenaires", icon: Handshake },
+      { label: "Archivage", href: "/archivage", icon: Archive },
       { label: "Utilisateurs", href: "/utilisateurs", icon: UserCog },
       { label: "Migration", href: "/migration", icon: ArrowUpDown },
-      { label: "Paramètres", href: "/parametres", icon: Settings },
     ],
   },
 ];
@@ -102,6 +105,7 @@ interface CRMLayoutProps {
 export default function CRMLayout({ children }: CRMLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [location] = useLocation();
   const { user, logout } = useAuth();
 
@@ -185,6 +189,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
         )}
         {isMobile ? (
           <button onClick={() => setMobileOpen(false)}
+            aria-label="Fermer le menu"
             className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
             style={{ color: "oklch(0.65 0.04 255)" }}>
             <X className="w-5 h-5" />
@@ -193,6 +198,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
           <>
             {!collapsed && (
               <button onClick={() => setCollapsed(true)}
+                aria-label="Réduire la barre latérale"
                 className="flex-shrink-0 w-6 h-6 rounded flex items-center justify-center transition-colors"
                 style={{ color: "oklch(0.65 0.04 255)" }}
                 onMouseEnter={e => (e.currentTarget.style.color = "white")}
@@ -202,6 +208,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
             )}
             {collapsed && (
               <button onClick={() => setCollapsed(false)}
+                aria-label="Étendre la barre latérale"
                 className="absolute -right-3 top-6 w-6 h-6 rounded-full border flex items-center justify-center bg-white shadow-sm z-10"
                 style={{ borderColor: "var(--border)" }}>
                 <ChevronRight className="w-3 h-3" style={{ color: "var(--brand-navy)" }} />
@@ -288,6 +295,54 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
             })}
           </div>
         ))}
+
+        {/* Section Avancé repliable */}
+        {(!collapsed || isMobile) && (
+          <div className="mb-2">
+            <button
+              onClick={() => setShowAdvanced(v => !v)}
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider mb-1 transition-colors rounded-lg"
+              style={{ color: "oklch(0.50 0.04 255)" }}
+              onMouseEnter={e => (e.currentTarget.style.color = "oklch(0.75 0.03 255)")}
+              onMouseLeave={e => (e.currentTarget.style.color = "oklch(0.50 0.04 255)")}>
+              <ChevronRight className={cn("w-3 h-3 transition-transform", showAdvanced && "rotate-90")} />
+              Avancé
+            </button>
+            {showAdvanced && navGroupsAdvanced[0].items.map((item) => {
+              const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={item.href}>
+                  <div
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer mb-0.5",
+                      isActive ? "font-semibold" : ""
+                    )}
+                    style={
+                      isActive
+                        ? { backgroundColor: "oklch(0.78 0.16 85 / 0.15)", color: "var(--brand-gold)" }
+                        : { color: "oklch(0.75 0.03 255)" }
+                    }
+                    onMouseEnter={e => {
+                      if (!isActive) {
+                        e.currentTarget.style.backgroundColor = "oklch(0.32 0.09 255 / 0.6)";
+                        e.currentTarget.style.color = "white";
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      if (!isActive) {
+                        e.currentTarget.style.backgroundColor = "";
+                        e.currentTarget.style.color = "oklch(0.75 0.03 255)";
+                      }
+                    }}>
+                    <Icon className="w-4 h-4 flex-shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* User Profile */}
@@ -365,6 +420,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
           style={{ backgroundColor: "var(--brand-navy)" }}>
           {/* Hamburger left — 44px touch target */}
           <button onClick={() => setMobileOpen(true)}
+            aria-label="Ouvrir le menu de navigation"
             className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-opacity active:opacity-70"
             style={{ color: "white" }}>
             <Menu className="w-5 h-5" />
@@ -377,7 +433,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
 
           {/* Right actions — bell + avatar */}
           <div className="flex items-center gap-1 ml-auto">
-            <button className="w-11 h-11 rounded-xl flex items-center justify-center transition-opacity active:opacity-70"
+            <button aria-label="Notifications" className="w-11 h-11 rounded-xl flex items-center justify-center transition-opacity active:opacity-70"
               style={{ color: "white" }}>
               <Bell className="w-5 h-5" />
             </button>
@@ -402,7 +458,7 @@ export default function CRMLayout({ children }: CRMLayoutProps) {
             <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
               {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}
             </span>
-            <button className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted"
+            <button aria-label="Notifications" className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-muted"
               style={{ color: "var(--muted-foreground)" }}>
               <Bell className="w-4 h-4" />
             </button>

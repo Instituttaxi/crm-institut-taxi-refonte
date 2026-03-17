@@ -790,3 +790,16 @@
 - [ ] Colonne Nom non coupée : min-width correct
 - [ ] Affichage "Non payé" en rouge uniquement si montant total > 0 et reste > 0
 - [ ] Colonnes secondaires masquables (Dossier, Priorité, Observation)
+
+## Phases 51-60 — Refactoring UX complet (10 phases)
+
+- [ ] P1 : Analyse — lister fichiers concernés
+- [ ] P2 : Supprimer page Inscriptions de la navigation (conserver table)
+- [ ] P3 : Refactoring sidebar — 8 items + section Avancé repliable
+- [ ] P4 : Uniformiser <select> natifs → shadcn/ui Select (Stagiaires, filtres)
+- [ ] P5 : SessionSlideOver — tooltip dossier, barre progression, toggle vue compacte/détaillée
+- [ ] P6 : Validation Zod côté client dans NouvelleInscriptionSlideOver
+- [x] P7 : AlertDialog confirmation sur suppressions et annulations (ConfirmDialog dans Prospects, Partenaires, Stagiaires)
+- [x] P8 : DatePicker français jj/mm/aaaa en remplacement des input type=date (SessionFormModal, FinancementPanel, CMAPanel)
+- [x] P9 : Accessibilité — aria-label sur boutons icônes CRMLayout, SessionSlideOver, Stagiaires
+- [x] P10 : Performance — lazy loading React.lazy/Suspense sur 14 pages secondaires

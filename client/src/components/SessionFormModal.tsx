@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { X, Calendar, MapPin, User, Clock, Lightbulb } from "lucide-react";
+import { DatePickerFR } from "@/components/DatePickerFR";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
@@ -215,12 +216,11 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
               <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" /> Date début *
               </label>
-              <input
-                type="date"
+              <DatePickerFR
                 value={form.dateDebut}
-                onChange={e => set("dateDebut", e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-                style={{ borderColor: errors.dateDebut ? "var(--color-danger)" : "var(--border)" }}
+                onChange={val => set("dateDebut", val)}
+                placeholder="Date de début"
+                className={errors.dateDebut ? "border-red-500" : ""}
               />
               {errors.dateDebut && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.dateDebut}</p>}
             </div>
@@ -228,12 +228,11 @@ export default function SessionFormModal({ open, onClose, onSuccess, session }: 
               <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" /> Date fin *
               </label>
-              <input
-                type="date"
+              <DatePickerFR
                 value={form.dateFin}
-                onChange={e => set("dateFin", e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm border outline-none bg-background text-foreground"
-                style={{ borderColor: errors.dateFin ? "var(--color-danger)" : "var(--border)" }}
+                onChange={val => set("dateFin", val)}
+                placeholder="Date de fin"
+                className={errors.dateFin ? "border-red-500" : ""}
               />
               {errors.dateFin && <p className="text-xs mt-1" style={{ color: "var(--color-danger)" }}>{errors.dateFin}</p>}
             </div>

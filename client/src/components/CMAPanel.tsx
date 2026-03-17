@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, Award, Save, Send, Plus, Trash2 } from "lucide-react";
+import { DatePickerFR } from "@/components/DatePickerFR";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -145,21 +146,15 @@ export default function CMAPanel({ inscriptionId, sessionId, stagiaireNom, inscr
             <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-1">Date paiement traitement CMA</label>
-                <input type="date" value={datePaiementCMA} onChange={e => setDatePaiementCMA(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                  style={{ borderColor: "var(--border)" }} />
+                <DatePickerFR value={datePaiementCMA} onChange={setDatePaiementCMA} placeholder="jj/mm/aaaa" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-1">Date envoi dossier CMA</label>
-                <input type="date" value={dateEnvoiCMA} onChange={e => setDateEnvoiCMA(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                  style={{ borderColor: "var(--border)" }} />
+                <DatePickerFR value={dateEnvoiCMA} onChange={setDateEnvoiCMA} placeholder="jj/mm/aaaa" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-1">Date validation CMA</label>
-                <input type="date" value={dateValidationCMA} onChange={e => setDateValidationCMA(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
-                  style={{ borderColor: "var(--border)" }} />
+                <DatePickerFR value={dateValidationCMA} onChange={setDateValidationCMA} placeholder="jj/mm/aaaa" />
               </div>
             </div>
           </div>

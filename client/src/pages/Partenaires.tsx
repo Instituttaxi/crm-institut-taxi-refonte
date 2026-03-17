@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { ConfirmDialog, type ConfirmState } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
 import {
   Handshake, Plus, Pencil, Trash2, Phone, Mail, MapPin, Globe,
@@ -365,6 +366,7 @@ export default function Partenaires() {
   const [filterCategorie, setFilterCategorie] = useState<string>("toutes");
   const [showModal, setShowModal] = useState(false);
   const [editPartenaire, setEditPartenaire] = useState<any>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
   const { data: partenaires = [], isLoading, refetch } = trpc.partenaires.list.useQuery();
   const deleteMut = trpc.partenaires.delete.useMutation({
@@ -406,7 +408,7 @@ export default function Partenaires() {
 
   const handleEdit = (p: any) => { setEditPartenaire(p); setShowModal(true); };
   const handleDelete = (id: number) => {
-    if (confirm("Supprimer ce partenaire ?")) deleteMut.mutate({ id });
+    setConfirmState({ title: "Supprimer ce partenaire ?", description: "Ce partenaire sera supprimé définitivement.", confirmLabel: "Supprimer", onConfirm: () => deleteMut.mutate({ id }) });
   };
 
   return (
@@ -577,6 +579,8 @@ export default function Partenaires() {
           })}
         </div>
       )}
+
+      <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
 
       {/* Modal */}
       {showModal && (

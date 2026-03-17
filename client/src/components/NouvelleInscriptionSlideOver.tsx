@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
+import { z } from "zod";
 import {
   FORMATIONS_ALL,
   DEPARTEMENTS_TAXI,
@@ -25,6 +26,17 @@ import {
   type TypeSession,
 } from "@shared/formations";
 import { FINANCEMENTS_ALL } from "@shared/financement";
+
+// Schéma de validation Zod pour le formulaire d'inscription
+const inscriptionSchema = z.object({
+  sessionId: z.number().min(1, "Veuillez sélectionner une session."),
+  formationSuivie: z.string().min(1, "Veuillez sélectionner la formation suivie."),
+  nom: z.string().min(2, "Le nom doit contenir au moins 2 caractères.").optional(),
+  phone: z.string().regex(/^[0-9+\s]{8,15}$/, "Numéro de téléphone invalide.").optional(),
+  email: z.string().email("Adresse email invalide.").optional().or(z.literal("")),
+  montantTotal: z.number().min(0, "Le montant ne peut pas être négatif."),
+  montantPaye: z.number().min(0, "Le montant payé ne peut pas être négatif."),
+});
 
 interface Props {
   open: boolean;
@@ -70,6 +82,7 @@ export function NouvelleInscriptionSlideOver({
   const [ville, setVille] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Données
   const { data: sessions } = trpc.sessions.list.useQuery();
@@ -176,10 +189,29 @@ export function NouvelleInscriptionSlideOver({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!sessionId) { setError("Veuillez sélectionner une session."); return; }
-    if (!formationSuivie) { setError("Veuillez sélectionner la formation suivie."); return; }
-    if (needsDepartement(formationSuivie) && !departement) { setError("Veuillez sélectionner le département cible."); return; }
-    if (!foundStagiaire && (!nom || !phone)) { setError("Nom et téléphone requis."); return; }
+    setFieldErrors({});
+
+    // Validation Zod
+    const parseResult = inscriptionSchema.safeParse({
+      sessionId: sessionId ?? 0,
+      formationSuivie,
+      nom: nom || undefined,
+      phone: phone || undefined,
+      email: email || undefined,
+      montantTotal,
+      montantPaye,
+    });
+    if (!parseResult.success) {
+      const errs: Record<string, string> = {};
+      parseResult.error.issues.forEach((issue: z.ZodIssue) => {
+        if (issue.path[0]) errs[String(issue.path[0])] = issue.message;
+      });
+      setFieldErrors(errs);
+      setError("Veuillez corriger les erreurs ci-dessous.");
+      return;
+    }
+    if (needsDepartement(formationSuivie) && !departement) { setFieldErrors(p => ({ ...p, departement: "Veuillez sélectionner le département cible." })); setError("Veuillez corriger les erreurs ci-dessous."); return; }
+    if (!foundStagiaire && (!nom || !phone)) { setFieldErrors(p => ({ ...p, nom: "Nom requis.", phone: "Téléphone requis." })); setError("Nom et téléphone requis pour un nouveau stagiaire."); return; }
     createMutation.mutate({
       stagiaireId: foundStagiaire?.id,
       prospectId: foundProspectId,
@@ -189,7 +221,7 @@ export function NouvelleInscriptionSlideOver({
       email: email || undefined,
       formation: formationSuivie || undefined,
       formationSuivie: formationSuivie || undefined,
-      sessionId,
+      sessionId: sessionId!,
       creneau,
       zone: departement || undefined,
       financement: financement || undefined,

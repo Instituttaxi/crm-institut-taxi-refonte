@@ -6,10 +6,12 @@ import { useState, useEffect } from "react";
 import { useSearch } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SlideOver from "@/components/SlideOver";
 import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "@/components/StagiaireSlideOver";
 import StagiaireFormModal from "@/components/StagiaireFormModal";
 import { trpc } from "@/lib/trpc";
+import { ConfirmDialog, type ConfirmState } from "@/components/ConfirmDialog";
 
 
 function getInitials(name: string) {
@@ -87,6 +89,7 @@ export default function Stagiaires() {
     onError: (e) => toast.error(`Erreur : ${e.message}`),
   });
 
+  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const deleteMutation = trpc.stagiaires.delete.useMutation({
     onSuccess: () => { utils.stagiaires.list.invalidate(); toast.success("Stagiaire supprimé"); },
     onError: (e) => toast.error(`Erreur : ${e.message}`),
@@ -199,22 +202,39 @@ export default function Stagiaires() {
         </div>
         {/* Desktop selects (≥ 768px) */}
         <div className="hidden md:flex items-center gap-3">
-          <select value={filterStatut} onChange={e => setFilterStatut(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-            <option value="Tous">Statut</option>
-            {["En formation", "Formation terminée", "Examen réussi", "Examen échoué"].map(s => <option key={s}>{s}</option>)}
-          </select>
-          <select value={filterFormation} onChange={e => setFilterFormation(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-            <option value="Tous">Formation</option>
-            {["Taxi initial", "Passerelle Taxi", "FCO Taxi", "Mobilité Taxi 75", "Mobilité Taxi 92", "VTC initial", "Passerelle VTC", "FCO VTC"].map(f => <option key={f}>{f}</option>)}
-          </select>
-          <select value={filterSession} onChange={e => setFilterSession(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }}>
-            <option value="Tous">Session</option>
-            {sessionOptions.map((s: any) => <option key={s.id} value={String(s.id)}>{s.titre}</option>)}
-          </select>
-
+          <Select value={filterStatut} onValueChange={setFilterStatut}>
+            <SelectTrigger className="w-44 text-sm">
+              <SelectValue placeholder="Statut" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Tous">Tous les statuts</SelectItem>
+              {["En formation", "Formation terminée", "Examen réussi", "Examen échoué"].map(s => (
+                <SelectItem key={s} value={s}>{s}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filterFormation} onValueChange={setFilterFormation}>
+            <SelectTrigger className="w-48 text-sm">
+              <SelectValue placeholder="Formation" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Tous">Toutes les formations</SelectItem>
+              {["Taxi initial", "Passerelle Taxi", "FCO Taxi", "Mobilité Taxi 75", "Mobilité Taxi 92", "VTC initial", "Passerelle VTC", "FCO VTC"].map(f => (
+                <SelectItem key={f} value={f}>{f}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filterSession} onValueChange={setFilterSession}>
+            <SelectTrigger className="w-44 text-sm">
+              <SelectValue placeholder="Session" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Tous">Toutes les sessions</SelectItem>
+              {sessionOptions.map((s: any) => (
+                <SelectItem key={s.id} value={String(s.id)}>{s.titre}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         {/* Mobile chips (< 768px) */}
         <div className="md:hidden flex flex-col gap-1.5">
@@ -392,13 +412,15 @@ export default function Stagiaires() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
                           <button
+                            aria-label={`Voir la fiche de ${s.nom} ${s.prenom ?? ""}`}
                             onClick={e => { e.stopPropagation(); setSelectedStagiaireId(s.id); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
                           >
                             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                           </button>
                           <button
-                            onClick={e => { e.stopPropagation(); if (confirm("Supprimer ce stagiaire ?")) deleteMutation.mutate({ id: s.id }); }}
+                            aria-label={`Supprimer ${s.nom} ${s.prenom ?? ""}`}
+                            onClick={e => { e.stopPropagation(); setConfirmState({ title: "Supprimer ce stagiaire ?", description: `${s.nom} ${s.prenom ?? ""} sera supprimé définitivement.`, confirmLabel: "Supprimer", onConfirm: () => deleteMutation.mutate({ id: s.id }) }); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-red-500" />
@@ -421,6 +443,8 @@ export default function Stagiaires() {
         onCreated={() => utils.stagiaires.list.invalidate()}
         defaultFormation={defaultFormation}
       />
+
+      <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
 
       {/* SlideOver Stagiaire */}
       <SlideOver open={!!selectedStagiaireId} onClose={() => setSelectedStagiaireId(null)}>

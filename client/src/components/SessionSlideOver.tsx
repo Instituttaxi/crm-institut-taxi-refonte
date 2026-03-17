@@ -20,6 +20,7 @@ import StagiaireSlideOver, { type Stagiaire as UIStagiaire } from "./StagiaireSl
 import StagiaireFormModal from "./StagiaireFormModal";
 import { calcStatutPaiement, STATUT_PAIEMENT_CFG } from "@/shared/financement";
 import { NouvelleInscriptionSlideOver } from "@/components/NouvelleInscriptionSlideOver";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const DOCS_REQUIS_KEYS = ["permis_recto_verso", "piece_identite", "photo_identite", "justificatif_domicile", "signature"] as const;
 const DOCS_REQUIS_LABELS: Record<string, string> = {
@@ -1266,21 +1267,27 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                       {(() => {
                                         const docs = (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined;
                                         const manquants = DOCS_REQUIS_KEYS.filter(k => !docs?.[k]);
-                                        if (manquants.length === 0) {
-                                          return (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: "oklch(0.93 0.06 145)", color: "oklch(0.35 0.15 145)" }}>
-                                              ✔ Complet
-                                            </span>
-                                          );
-                                        }
+                                        const total = DOCS_REQUIS_KEYS.length;
+                                        const fournis = total - manquants.length;
+                                        const pct = Math.round((fournis / total) * 100);
+                                        const isComplet = manquants.length === 0;
+                                        const barColor = isComplet ? "oklch(0.55 0.15 145)" : manquants.length <= 2 ? "oklch(0.65 0.18 70)" : "oklch(0.55 0.20 25)";
+                                        const tooltipText = isComplet ? "Dossier complet" : `Manquants : ${manquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")}`;
                                         return (
-                                          <span
-                                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full cursor-help"
-                                            style={{ backgroundColor: "oklch(0.97 0.04 70)", color: "oklch(0.45 0.18 70)" }}
-                                            title={manquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")}
-                                          >
-                                            ⚠ {manquants.length} manquant{manquants.length > 1 ? "s" : ""}
-                                          </span>
+                                          <Tooltip delayDuration={100}>
+                                            <TooltipTrigger asChild>
+                                              <div className="flex flex-col gap-1 cursor-help min-w-[72px]">
+                                                <div className="flex items-center justify-between">
+                                                  <span className="text-[10px] font-semibold" style={{ color: barColor }}>{fournis}/{total}</span>
+                                                  {isComplet && <span className="text-[9px] font-bold" style={{ color: "oklch(0.45 0.15 145)" }}>✔</span>}
+                                                </div>
+                                                <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: "oklch(0.92 0 0)" }}>
+                                                  <div className="h-1.5 rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: barColor }} />
+                                                </div>
+                                              </div>
+                                            </TooltipTrigger>
+                                            <TooltipContent side="top" className="max-w-xs text-xs">{tooltipText}</TooltipContent>
+                                          </Tooltip>
                                         );
                                       })()}
                                     </td>}
@@ -1347,14 +1354,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         {isRowPending && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                                         <button
                                           onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: true, statutPresence: "Présent" })}
-                                          title="Présent"
+                                          title="Présent" aria-label="Marquer présent"
                                           className="w-6 h-6 rounded flex items-center justify-center transition-colors"
                                           style={{ backgroundColor: isPresent ? "oklch(0.94 0.05 145)" : "var(--muted)", color: isPresent ? "oklch(0.40 0.15 145)" : "var(--muted-foreground)" }}>
                                           <CheckCircle2 className="w-3 h-3" />
                                         </button>
                                         <button
                                           onClick={() => presenceMutation.mutate({ inscriptionId: inscription.id, present: false, statutPresence: "Absent" })}
-                                          title="Absent"
+                                          title="Absent" aria-label="Marquer absent"
                                           className="w-6 h-6 rounded flex items-center justify-center transition-colors"
                                           style={{ backgroundColor: !isPresent && statPres === "Absent" ? "oklch(0.97 0.03 25)" : "var(--muted)", color: !isPresent && statPres === "Absent" ? "var(--color-danger)" : "var(--muted-foreground)" }}>
                                           <XCircle className="w-3 h-3" />
@@ -1362,7 +1369,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         {/* Quick actions */}
                                         {paiementEnRetard && (
                                           <button
-                                            title="Ajouter un paiement"
+                                            title="Ajouter un paiement" aria-label="Ajouter un paiement"
                                             onClick={() => setSelectedStagiaire({
                                               id: stagiaire.id,
                                               initials: ((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase(),
@@ -1431,7 +1438,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         )}
                                         {/* Bouton Financement */}
                                         <button
-                                          title="Panneau Financement"
+                                          title="Panneau Financement" aria-label="Ouvrir le panneau financement"
                                           onClick={() => setFinancementPanelInscription({
                                             inscriptionId: inscription.id,
                                             stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
@@ -1455,7 +1462,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         {/* Bouton CMA (initiale only) */}
                                         {isInitiale && (
                                           <button
-                                            title="Panneau CMA"
+                                            title="Panneau CMA" aria-label="Ouvrir le panneau CMA"
                                             onClick={() => setCmaPanelInscription({
                                               inscriptionId: inscription.id,
                                               stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
@@ -1475,7 +1482,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         )}
                                         {/* Bouton Documents */}
                                         <button
-                                          title="Documents du stagiaire"
+                                          title="Documents du stagiaire" aria-label="Ouvrir les documents du stagiaire"
                                           onClick={() => setDocumentsStagiairePanel({
                                             stagiaireId: stagiaire.id,
                                             stagiaireNom: stagiaire.nom,
@@ -1487,7 +1494,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                         </button>
                                         <button
                                           onClick={() => setPendingDesinscrireId(inscription.id)}
-                                          title="Annuler l'inscription"
+                                          title="Annuler l'inscription" aria-label="Annuler l'inscription"
                                           className="px-2 py-0.5 rounded text-[10px] font-semibold hover:opacity-80 transition-opacity"
                                           style={{ backgroundColor: "oklch(0.97 0.03 25)", color: "oklch(0.45 0.20 25)" }}>
                                           Annuler
