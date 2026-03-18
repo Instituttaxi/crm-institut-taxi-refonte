@@ -68,11 +68,8 @@ export const stagiaires = mysqlTable("stagiaires", {
   departement: varchar("departement", { length: 10 }), // "75" ou "93" pour les formations Taxi
   montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),
   // CMA
-  statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié").notNull(),
-  numeroCMA: varchar("numeroCMA", { length: 64 }),
+  statutCMA: varchar("statutCMA", { length: 64 }).default("non_initie").notNull(),
   datePaiementCMA: varchar("datePaiementCMA", { length: 32 }),
-  dateEnvoiCMA: varchar("dateEnvoiCMA", { length: 32 }),
-  dateValidationCMA: varchar("dateValidationCMA", { length: 32 }),
   // Examen théorique
   statutExamenTheorique: mysqlEnum("statutExamenTheorique", ["en_attente", "reussi", "echoue"]).default("en_attente").notNull(),
   // Formule et durée personnalisée
@@ -172,11 +169,8 @@ export const inscriptionsSessions = mysqlTable("inscriptions_sessions", {
   resultatExamen: mysqlEnum("resultatExamen", ["reussi", "echoue", "en_attente", "absent"]).default("en_attente"),
   // Financement et dossier
   statutFinancement: mysqlEnum("statutFinancement", ["en_attente", "valide", "refuse"]).default("en_attente").notNull(),
-  statutCMA: varchar("statutCMA", { length: 64 }).default("Non initié"),
-  numeroCMA: varchar("numeroCMA", { length: 64 }),
+  statutCMA: varchar("statutCMA", { length: 64 }).default("non_initie"),
   datePaiementCMA: varchar("datePaiementCMA", { length: 32 }),
-  dateEnvoiCMA: varchar("dateEnvoiCMA", { length: 32 }),
-  dateValidationCMA: varchar("dateValidationCMA", { length: 32 }),
   statutDossier: mysqlEnum("statutDossier", ["incomplet", "complet", "en_cours"]).default("incomplet").notNull(),
   // Montants liés à cette inscription
   montantTotal: decimal("montantTotal", { precision: 10, scale: 2 }).default("0"),

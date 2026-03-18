@@ -12,7 +12,7 @@ vi.mock("./db", () => ({
   deleteProspect: vi.fn().mockResolvedValue(undefined),
   getProspectById: vi.fn().mockResolvedValue(null),
   listStagiaires: vi.fn().mockResolvedValue([
-    { id: 1, nom: "TOUATI", prenom: "Hanene", phone: "0698765432", email: "h@test.fr", ville: "Montreuil", financement: "CPF", formation: "Initiale VTC", montantTotal: "1350.00", statutCMA: "Non initié", numeroCMA: null, notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date(), paiements: [], montantPaye: 0 },
+    { id: 1, nom: "TOUATI", prenom: "Hanene", phone: "0698765432", email: "h@test.fr", ville: "Montreuil", financement: "CPF", formation: "Initiale VTC", montantTotal: "1350.00", statutCMA: "non_initie", numeroCMA: null, notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date(), paiements: [], montantPaye: 0 },
   ]),
   createStagiaire: vi.fn().mockResolvedValue({ id: 99 }),
   updateStagiaire: vi.fn().mockResolvedValue(undefined),
@@ -87,7 +87,7 @@ describe("stagiaires router", () => {
       phone: "0698765432",
       financement: "CPF",
       montantTotal: 1350,
-      statutCMA: "Non initié",
+      statutCMA: "non_initie",
     });
     expect(result.id).toBe(99);
   });

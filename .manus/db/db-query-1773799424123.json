@@ -1,0 +1,9 @@
+{
+  "query": "\nUPDATE inscriptions_sessions SET statutCMA = 'en_attente' WHERE statutCMA IN ('en_cours', 'En cours', 'En attente');\nUPDATE inscriptions_sessions SET statutCMA = 'valide_cma' WHERE statutCMA IN ('dossier_complet', 'Validé CMA', 'Valide CMA', 'Dossier complexe');\nUPDATE inscriptions_sessions SET statutCMA = 'non_initie' WHERE statutCMA IN ('Non initié', 'Non initie', '') OR statutCMA IS NULL;\nUPDATE inscriptions_sessions SET statutCMA = 'paye_traitement' WHERE statutCMA = 'Payé traitement';\nUPDATE inscriptions_sessions SET statutCMA = 'refuse' WHERE statutCMA IN ('Refusé', 'Refuse');\nALTER TABLE inscriptions_sessions DROP COLUMN IF EXISTS dateValidationCMA;\nALTER TABLE inscriptions_sessions DROP COLUMN IF EXISTS dateEnvoiCMA;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 32F4kx9vk5wd9ge.root --database PafkoL9eWKaEitRqEwqZBm --execute \nUPDATE inscriptions_sessions SET statutCMA = 'en_attente' WHERE statutCMA IN ('en_cours', 'En cours', 'En attente');\nUPDATE inscriptions_sessions SET statutCMA = 'valide_cma' WHERE statutCMA IN ('dossier_complet', 'Validé CMA', 'Valide CMA', 'Dossier complexe');\nUPDATE inscriptions_sessions SET statutCMA = 'non_initie' WHERE statutCMA IN ('Non initié', 'Non initie', '') OR statutCMA IS NULL;\nUPDATE inscriptions_sessions SET statutCMA = 'paye_traitement' WHERE statutCMA = 'Payé traitement';\nUPDATE inscriptions_sessions SET statutCMA = 'refuse' WHERE statutCMA IN ('Refusé', 'Refuse');\nALTER TABLE inscriptions_sessions DROP COLUMN IF EXISTS dateValidationCMA;\nALTER TABLE inscriptions_sessions DROP COLUMN IF EXISTS dateEnvoiCMA;\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 3353
+}

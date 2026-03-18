@@ -204,7 +204,7 @@ const CRM_TOOLS: Tool[] = [
           nom: { type: "string" }, prenom: { type: "string" }, phone: { type: "string" },
           email: { type: "string" }, ville: { type: "string" }, formation: { type: "string" },
           financement: { type: "string" }, montantTotal: { type: "number" },
-          statutCMA: { type: "string" }, numeroCMA: { type: "string" }, notes: { type: "string" },
+          statutCMA: { type: "string" }, notes: { type: "string" },
         },
         required: ["id"],
       },
@@ -448,8 +448,7 @@ async function executeTool(name: string, args: any): Promise<{ result: string; d
           ville: args.ville || null,
           formation: args.formation || null,
           montantTotal: args.montantTotal ? String(args.montantTotal) : "0",
-          statutCMA: "Non initié",
-          numeroCMA: null,
+          statutCMA: "non_initie",
           notes: args.notes || null,
           customFields: [],
         });

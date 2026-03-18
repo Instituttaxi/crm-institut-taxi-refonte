@@ -87,8 +87,7 @@ const stagiaireCreateSchema = z.object({
   formule: z.string().optional(),
   dureePersonnalisee: z.number().int().positive().optional(),
   montantTotal: z.number().min(0).default(0),
-  statutCMA: z.string().default("Non initié"),
-  numeroCMA: z.string().optional(),
+  statutCMA: z.string().default("non_initie"),
   statutExamenTheorique: z.enum(["en_attente", "reussi", "echoue"]).optional(),
   // FCO / Mobilité
   dateNaissance: z.string().optional(),
@@ -289,7 +288,7 @@ export const appRouter = router({
             ville: prospect.ville ?? null,
             formation: prospect.formation ?? null,
             montantTotal: "0",
-            statutCMA: "Non initié",
+            statutCMA: "non_initie",
             notes: prospect.notes ?? null,
             customFields: (prospect.customFields as any) ?? [],
             // ── 3. Lien de traçabilité vers le prospect d'origine ─────────────
@@ -635,10 +634,7 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         statutCMA: z.string(),
-        numeroCMA: z.string().optional(),
         datePaiementCMA: z.string().optional(),
-        dateEnvoiCMA: z.string().optional(),
-        dateValidationCMA: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
@@ -1271,7 +1267,6 @@ export const appRouter = router({
           formation: r.stagiaire.formation ?? '',
           formule: r.stagiaire.formule ?? '',
           statutExamenTheorique: r.stagiaire.statutExamenTheorique,
-          numeroCMA: r.stagiaire.numeroCMA ?? '',
         }));
         // Comparaison toutes sessions
         const allSessions = await db.select().from(sess).orderBy(sess.dateDebut);
@@ -1392,10 +1387,7 @@ export const appRouter = router({
       .input(z.object({
         inscriptionId: z.number(),
         statutCMA: z.string().optional(),
-        numeroCMA: z.string().optional(),
         datePaiementCMA: z.string().optional(),
-        dateEnvoiCMA: z.string().optional(),
-        dateValidationCMA: z.string().optional(),
         commentaireCMA: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
@@ -1407,10 +1399,7 @@ export const appRouter = router({
         const { inscriptionId, ...data } = input;
         const updateData: Record<string, unknown> = {};
         if (data.statutCMA !== undefined) updateData.statutCMA = data.statutCMA;
-        if (data.numeroCMA !== undefined) updateData.numeroCMA = data.numeroCMA || null;
         if (data.datePaiementCMA !== undefined) updateData.datePaiementCMA = data.datePaiementCMA || null;
-        if (data.dateEnvoiCMA !== undefined) updateData.dateEnvoiCMA = data.dateEnvoiCMA || null;
-        if (data.dateValidationCMA !== undefined) updateData.dateValidationCMA = data.dateValidationCMA || null;
         if (data.commentaireCMA !== undefined) updateData.commentaireCMA = data.commentaireCMA || null;
         if (Object.keys(updateData).length > 0) {
           await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
@@ -1590,9 +1579,12 @@ export const appRouter = router({
         };
 
         const cmaColors: Record<string, { color: string; bg: string }> = {
-          "Validé CMA":      { color: "oklch(0.40 0.15 145)", bg: "oklch(0.96 0.04 145)" },
-          "Non initié":      { color: "oklch(0.44 0 0)",       bg: "oklch(0.87 0 0)" },
-          "En attente":      { color: "oklch(0.50 0.17 70)",   bg: "oklch(0.97 0.04 70)" },
+          "non_initie":      { color: "oklch(0.50 0.00 0)",   bg: "oklch(0.95 0.00 0)" },
+          "en_attente":      { color: "oklch(0.55 0.18 80)",  bg: "oklch(0.97 0.05 80)" },
+          "paye_traitement": { color: "oklch(0.40 0.15 290)", bg: "oklch(0.95 0.05 290)" },
+          "a_corriger":      { color: "oklch(0.55 0.18 40)",  bg: "oklch(0.97 0.05 40)" },
+          "valide_cma":      { color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
+          "refuse":          { color: "oklch(0.45 0.20 25)",  bg: "oklch(0.97 0.04 25)" },
         };
 
         const prospects = rawProspects.slice(0, 5).map(p => {
@@ -1611,7 +1603,7 @@ export const appRouter = router({
         });
 
         const stagiaires = rawStagiaires.slice(0, 5).map(s => {
-          const cma = cmaColors[s.statutCMA ?? "Non initié"] ?? cmaColors["Non initié"];
+          const cma = cmaColors[s.statutCMA ?? "non_initie"] ?? cmaColors["non_initie"];
           return {
             id: s.id,
             type: "stagiaire" as const,
@@ -1619,7 +1611,7 @@ export const appRouter = router({
             phone: s.phone,
             email: s.email ?? "",
             subtitle: `${s.formation ?? "—"}`,
-            badge: s.statutCMA ?? "Non initié",
+            badge: s.statutCMA ?? "non_initie",
             badgeColor: cma.color,
             badgeBg: cma.bg,
           };
@@ -2992,7 +2984,6 @@ export const appRouter = router({
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             montantTotal: stagiaire.montantTotal,
-            numeroCMA: stagiaire.numeroCMA ?? undefined,
             dateInscription: (stagiaire as any).dateInscription || undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
             formule: stagiaire.formule ?? null,
@@ -3092,7 +3083,6 @@ export const appRouter = router({
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             montantTotal: stagiaire.montantTotal,
-            numeroCMA: stagiaire.numeroCMA ?? undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
             formule: stagiaire.formule ?? null,
           };
@@ -3196,7 +3186,6 @@ export const appRouter = router({
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             montantTotal: stagiaire.montantTotal,
-            numeroCMA: stagiaire.numeroCMA ?? undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
             formule: stagiaire.formule ?? null,
             financement: (insc.inscription as any).financement ?? null,
@@ -3290,7 +3279,6 @@ export const appRouter = router({
             ville: stagiaire.ville,
             formation: stagiaire.formation,
             montantTotal: stagiaire.montantTotal,
-            numeroCMA: stagiaire.numeroCMA ?? undefined,
             dureePersonnalisee: stagiaire.dureePersonnalisee ?? null,
             formule: stagiaire.formule ?? null,
             financement: (insc?.inscription as any)?.financement ?? null,
@@ -3763,10 +3751,7 @@ export const appRouter = router({
         montantPaye: z.number().min(0).optional(),
         statutFinancement: z.enum(["en_attente", "valide", "refuse"]).optional(),
         statutCMA: z.string().optional(),
-        numeroCMA: z.string().optional(),
         datePaiementCMA: z.string().optional(),
-        dateEnvoiCMA: z.string().optional(),
-        dateValidationCMA: z.string().optional(),
         statutDossier: z.enum(["incomplet", "complet", "en_cours"]).optional(),
         notes: z.string().optional(),
       }))
@@ -3785,10 +3770,7 @@ export const appRouter = router({
         if (data.montantPaye !== undefined) updateData.montantPaye = String(data.montantPaye);
         if (data.statutFinancement !== undefined) updateData.statutFinancement = data.statutFinancement;
         if (data.statutCMA !== undefined) updateData.statutCMA = data.statutCMA;
-        if (data.numeroCMA !== undefined) updateData.numeroCMA = data.numeroCMA;
         if (data.datePaiementCMA !== undefined) updateData.datePaiementCMA = data.datePaiementCMA;
-        if (data.dateEnvoiCMA !== undefined) updateData.dateEnvoiCMA = data.dateEnvoiCMA;
-        if (data.dateValidationCMA !== undefined) updateData.dateValidationCMA = data.dateValidationCMA;
         if (data.statutDossier !== undefined) updateData.statutDossier = data.statutDossier;
         if (data.notes !== undefined) updateData.notes = data.notes;
         await db.update(is).set(updateData).where(eq(is.id, inscriptionId));
@@ -3818,7 +3800,7 @@ export const appRouter = router({
         // Administratif
         statutInscription: z.string().default("Inscrit"),
         statutDossier: z.enum(["incomplet", "complet", "en_cours"]).default("incomplet"),
-        statutCMA: z.string().default("Non initié"),
+        statutCMA: z.string().default("non_initie"),
         notes: z.string().optional(),
         // Adresse
         adresse: z.string().optional(),

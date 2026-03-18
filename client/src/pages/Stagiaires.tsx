@@ -39,11 +39,8 @@ function toUIStagiaire(s: any): UIStagiaire {
     inscrit: (s as any).dateInscription
       ? new Date((s as any).dateInscription).toLocaleDateString("fr-FR")
       : s.createdAt ? new Date(s.createdAt).toLocaleDateString("fr-FR") : "",
-    statutCMA: s.statutCMA ?? "Non initié",
-    numeroCMA: s.numeroCMA ?? undefined,
+    statutCMA: s.statutCMA ?? "non_initie",
     datePaiementCMA: s.datePaiementCMA ?? undefined,
-    dateEnvoiCMA: s.dateEnvoiCMA ?? undefined,
-    dateValidationCMA: s.dateValidationCMA ?? undefined,
     montantTotal: Number(s.montantTotal ?? 0),
     montantPaye: s.montantPaye ?? 0,
     paiements: s.paiements ?? [],
@@ -137,8 +134,7 @@ export default function Stagiaires() {
       formation: data.formations > 0 ? "Formation" : undefined,
       financement: data.financement,
       montantTotal: data.montantTotal ?? 0,
-      statutCMA: data.statutCMA ?? "Non initié",
-      numeroCMA: data.numeroCMA || undefined,
+      statutCMA: data.statutCMA ?? "non_initie",
       notes: data.notes || undefined,
       customFields: data.customFields ?? [],
       acompte: firstPaiement && firstPaiement.montant > 0 ? {

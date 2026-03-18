@@ -40,7 +40,6 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
     const rows = filteredListing.map(r => [
       r.nom, r.prenom, r.email, r.phone, r.formation, r.formule,
       r.statutExamenTheorique === "reussi" ? "Réussi" : r.statutExamenTheorique === "echoue" ? "Échoué" : "En attente",
-      r.numeroCMA,
     ]);
     const csvContent = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(";")).join("\n");
     const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
@@ -242,7 +241,6 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
           pdf.text(statLabel, margin + 110, y + 4.2);
           pdf.setTextColor(80, 80, 80);
           pdf.setFont("helvetica", "normal");
-          pdf.text(r.numeroCMA || "—", margin + 148, y + 4.2);
           y += 6.5;
         });
         y += 4;
@@ -524,7 +522,6 @@ export function SessionStats({ sessionId, sessionTitre }: SessionStatsProps) {
                       {theoriquelabel[r.statutExamenTheorique]}
                     </span>
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground font-mono">{r.numeroCMA || "—"}</td>
                 </tr>
               ))}
             </tbody>

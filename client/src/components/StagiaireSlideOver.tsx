@@ -26,12 +26,9 @@ export interface Stagiaire {
   financement: string;
   formations: number;
   inscrit: string;
-  // CMA (conservé pour compatibilité avec les autres pages)
-  numeroCMA?: string;
+  // CMA
   statutCMA?: string;
   datePaiementCMA?: string;
-  dateEnvoiCMA?: string;
-  dateValidationCMA?: string;
   // Financement
   montantTotal?: number;
   montantPaye?: number;

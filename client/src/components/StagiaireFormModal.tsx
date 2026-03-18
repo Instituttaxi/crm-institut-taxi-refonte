@@ -7,7 +7,14 @@ import { getFinancementsByTypeSession } from "@/shared/financement";
 import AddressAutocomplete from "./AddressAutocomplete";
 
 // ─── Constantes ────────────────────────────────────────────
-const CMA_STATUTS = ["Non initié", "En attente", "Payé traitement", "Dossier complexe", "Validé CMA"];
+const CMA_STATUTS: { value: string; label: string }[] = [
+  { value: "non_initie",      label: "Non initié" },
+  { value: "en_attente",      label: "En attente" },
+  { value: "paye_traitement", label: "Payé traitement" },
+  { value: "a_corriger",      label: "À corriger" },
+  { value: "valide_cma",      label: "Validé CMA" },
+  { value: "refuse",          label: "Refusé" },
+];
 const MODES_PAIEMENT = ["Virement", "CB", "Chèque", "Espèces", "CPF", "Prise en charge"];
 
 const CRENEAU_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
@@ -81,8 +88,7 @@ export default function StagiaireFormModal({
     formule: "",
     dureePersonnalisee: "",
     financement: "—",
-    statutCMA: "Non initié",
-    numeroCMA: "",
+    statutCMA: "non_initie",
     montantTotal: "",
     modePaiement: "Virement",
     montantAcompte: "",
@@ -178,7 +184,6 @@ export default function StagiaireFormModal({
         financement: form.financement,
         montantTotal,
         statutCMA: form.statutCMA,
-        numeroCMA: form.numeroCMA.trim() || undefined,
         dateNaissance: form.dateNaissance.trim() || undefined,
         lieuNaissance: form.lieuNaissance.trim() || undefined,
         numCarteProf: form.numCarteProf.trim() || undefined,
@@ -213,7 +218,6 @@ export default function StagiaireFormModal({
       toast.success(`✓ Stagiaire ${fullName} ajouté avec succès !`);
 
       // Reset
-      setForm({ nom: "", prenom: "", phone: "", email: "", adresse: "", codePostal: "", ville: "", formation: defaultFormation ?? "", formule: "", dureePersonnalisee: "", financement: "—", statutCMA: "Non initié", numeroCMA: "", montantTotal: "", modePaiement: "Virement", montantAcompte: "", notes: "", dateNaissance: "", lieuNaissance: "", numCarteProf: "", prefectureDelivrance: "", typeFormationFCO: "", dateAttestationFCO: "" });
       setSelectedTypeSession("");
       setSelectedSessionId("");
       setSelectedCreneau("");
@@ -699,15 +703,13 @@ export default function StagiaireFormModal({
                     className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                     style={{ borderColor: "var(--border)" }}
                   >
-                    {CMA_STATUTS.map(s => <option key={s}>{s}</option>)}
+                    {CMA_STATUTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Numéro CMA</label>
                   <input
                     type="text"
-                    value={form.numeroCMA}
-                    onChange={e => set("numeroCMA", e.target.value)}
                     placeholder="CMA-2026-XXX"
                     className="w-full px-3 py-2 text-sm rounded-xl border bg-background focus:outline-none"
                     style={{ borderColor: "var(--border)" }}

@@ -35,7 +35,7 @@ const DOCS_REQUIS_LABELS: Record<string, string> = {
 
 const STATUT_SESSION_COLORS: Record<string, { color: string; bg: string }> = {
   "Planifiée": { color: "oklch(0.40 0.15 240)", bg: "oklch(0.96 0.04 240)" },
-  "En cours": { color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
+  "en_attente": { color: "oklch(0.50 0.17 70)", bg: "oklch(0.97 0.04 70)" },
   "Terminée": { color: "oklch(0.40 0.15 145)", bg: "oklch(0.94 0.05 145)" },
   "Annulée": { color: "oklch(0.45 0.20 25)", bg: "oklch(0.97 0.03 25)" },
   "Complète": { color: "oklch(0.40 0.12 270)", bg: "oklch(0.96 0.04 270)" },
@@ -352,14 +352,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
       filtered = filtered.filter(({ inscription }) => (inscription.creneau ?? "jour") === filterFormule);
     }
     if (filterCMA !== "Tous") {
-      filtered = filtered.filter(({ stagiaire }) => (stagiaire.statutCMA ?? "Non initié") === filterCMA);
+      filtered = filtered.filter(({ stagiaire, inscription }) => ((inscription as any).statutCMA ?? stagiaire.statutCMA ?? "non_initie") === filterCMA);
     }
     if (filterPaiement !== "Tous") {
       filtered = filtered.filter(({ stagiaire }) => {
         const p = Number((stagiaire as any).montantPaye ?? 0);
         const t = Number(stagiaire.montantTotal ?? 0);
         if (filterPaiement === "Non payé") return p <= 0;
-        if (filterPaiement === "En cours") return p > 0 && p < t;
+        if (filterPaiement === "en_attente") return p > 0 && p < t;
         if (filterPaiement === "Payé") return p >= t;
         return true;
       });
@@ -385,9 +385,9 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
         return sortAsc ? fo_a - fo_b : fo_b - fo_a;
       }
       else if (sortCol === "cma") {
-        const cmaOrder: Record<string, number> = { "Non initié": 0, "En cours": 1, "Validé CMA": 2, "Payé traitement": 3 };
-        const cma_a = cmaOrder[a.stagiaire.statutCMA ?? "Non initié"] ?? 0;
-        const cma_b = cmaOrder[b.stagiaire.statutCMA ?? "Non initié"] ?? 0;
+        const cmaOrder: Record<string, number> = { "non_initie": 0, "en_attente": 1, "paye_traitement": 2, "a_corriger": 3, "valide_cma": 4, "refuse": 5 };
+        const cma_a = cmaOrder[(a.inscription as any).statutCMA ?? a.stagiaire.statutCMA ?? "non_initie"] ?? 0;
+        const cma_b = cmaOrder[(b.inscription as any).statutCMA ?? b.stagiaire.statutCMA ?? "non_initie"] ?? 0;
         return sortAsc ? cma_a - cma_b : cma_b - cma_a;
       }
       else if (sortCol === "creneau") {
@@ -427,7 +427,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
         "Nom": `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
         "Présence": presence,
         "Payé (€)": montantPaye,
-        "Numéro carte pro": stagiaire.numeroCMA ?? "",
       };
       if (session.typeSession === "preparation") {
         base["Formation"] = stagiaire.formation ?? "";
@@ -469,7 +468,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
         base["Formation"] = stagiaire.formation ?? "";
         base["Formule"] = (inscription as any).creneau ?? "";
         base["Statut CMA"] = (inscription as any).statutCMA ?? "";
-        base["N° CMA"] = (inscription as any).numeroCMA ?? "";
       }
       if (session.typeSession === "fco" || session.typeSession === "mobilite") {
         base["Catégorie"] = (inscription as any).categorie ?? "";
@@ -920,8 +918,16 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                     const isInit = session.typeSession === "preparation";
                     const formations = ["Tous", ...FORMATIONS_ALL];
                     const formules = [{ v: "Tous", l: "Tous" }, { v: "jour", l: "Jour" }, { v: "soir", l: "Soir" }, { v: "weekend", l: "Week-end" }, { v: "repassage", l: "Repassage" }];
-                    const cmaOpts = ["Tous", "Non initié", "En attente", "En cours", "Validé CMA", "Payé traitement", "Dossier complexe"];
-                    const paiOpts = ["Tous", "Non payé", "En cours", "Payé"];
+                    const cmaOpts = [
+                      { v: "Tous", l: "CMA" },
+                      { v: "non_initie", l: "non_initie" },
+                      { v: "en_attente", l: "En attente" },
+                      { v: "paye_traitement", l: "paye_traitement" },
+                      { v: "a_corriger", l: "À corriger" },
+                      { v: "valide_cma", l: "valide_cma" },
+                      { v: "refuse", l: "Refusé" },
+                    ];
+                    const paiOpts = ["Tous", "Non payé", "en_attente", "Payé"];
                     const theorieOpts = [{ v: "Tous", l: "Tous" }, { v: "en_attente", l: "En attente" }, { v: "reussi", l: "Réussi" }, { v: "echoue", l: "Échoué" }];
                     const selCls = "px-2.5 py-1.5 rounded-lg text-xs border outline-none bg-background text-foreground cursor-pointer";
                     const hasActiveFilters = filterFormation !== "Tous" || filterFormule !== "Tous" || filterCMA !== "Tous" || filterPaiement !== "Tous" || filterTheorie !== "Tous" || filterCategorie !== "Tous";
@@ -968,7 +974,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                           )}
                           {isInit && (
                             <select value={filterCMA} onChange={e => setFilterCMA(e.target.value)} className={selCls} style={{ borderColor: filterCMA !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterCMA !== "Tous" ? 600 : 400 }}>
-                              {cmaOpts.map(c => <option key={c} value={c}>{c === "Tous" ? "CMA" : c}</option>)}
+                              {cmaOpts.map(c => <option key={c.v} value={c.v}>{c.l}</option>)}
                             </select>
                           )}
                           <select value={filterPaiement} onChange={e => setFilterPaiement(e.target.value)} className={selCls} style={{ borderColor: filterPaiement !== "Tous" ? "var(--brand-navy)" : "var(--border)", fontWeight: filterPaiement !== "Tous" ? 600 : 400 }}>
@@ -1048,10 +1054,10 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 // ── Priorité calculée (initiale uniquement) ─────────────────
                                 const docsRow = isInitiale ? (stagiaire as any).documentsDossier as Record<string, boolean> | null | undefined : null;
                                 const docsManquants = isInitiale ? DOCS_REQUIS_KEYS.filter(k => !docsRow?.[k]) : [];
-                                const cmaStatutRow = isInitiale ? (stagiaire.statutCMA ?? "Non initié") : "";
+                                const cmaStatutRow = isInitiale ? ((inscription as any).statutCMA ?? stagiaire.statutCMA ?? "non_initie") : "";
                                 const paiementEnRetard = reste > 0 && montantTotal > 0;
                                 const dossierIncomplet = isInitiale && docsManquants.length > 0;
-                                const cmaEnAttente = isInitiale && (cmaStatutRow === "En attente" || cmaStatutRow === "Non initié");
+                                const cmaEnAttente = isInitiale && (cmaStatutRow === "en_attente" || cmaStatutRow === "non_initie");
 
                                 type Priorite = { label: string; color: string; bg: string; level: number };
                                 const priorite: Priorite = paiementEnRetard
@@ -1066,20 +1072,41 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                 const alertes: string[] = [];
                                 if (paiementEnRetard) alertes.push(`Paiement en retard (${reste.toFixed(0)} € restant)`);
                                 if (dossierIncomplet) alertes.push(`Dossier incomplet (${docsManquants.map(k => DOCS_REQUIS_LABELS[k]).join(", ")})`);
-                                if (isInitiale && cmaStatutRow === "En attente") alertes.push("CMA à envoyer");
+                                if (isInitiale && cmaStatutRow === "en_attente") alertes.push("CMA à envoyer");
                                 return (
                                   <tr key={inscription.id}
                                     className="border-b transition-colors hover:bg-muted/40"
                                     style={{ borderColor: "var(--border)", opacity: isAnnule ? 0.5 : 1 }}>
-                                    {/* Nom avec avatar */}
+                                    {/* Nom avec pastille CMA */}
                                     <td className="px-4 py-3">
                                       <div className="flex items-center gap-3">
-                                        <div
-                                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                                          style={{ background: "linear-gradient(135deg, oklch(0.30 0.12 250), oklch(0.45 0.16 250))" }}
-                                        >
-                                          {((stagiaire.prenom?.[0] ?? "") + (stagiaire.nom[0] ?? "")).toUpperCase()}
-                                        </div>
+                                        {isInitiale ? (() => {
+                                          const cmaDotMap: Record<string, { dot: string; label: string }> = {
+                                            "non_initie":      { dot: "oklch(0.70 0.00 0)",   label: "non_initie" },
+                                            "en_attente":      { dot: "oklch(0.65 0.18 80)",  label: "En attente" },
+                                            "paye_traitement": { dot: "oklch(0.55 0.18 290)", label: "paye_traitement" },
+                                            "a_corriger":      { dot: "oklch(0.65 0.20 40)",  label: "À corriger" },
+                                            "valide_cma":      { dot: "oklch(0.55 0.20 145)", label: "valide_cma" },
+                                            "refuse":          { dot: "oklch(0.60 0.22 25)",  label: "Refusé" },
+                                          };
+                                          const dotKey = cmaStatutRow || "non_initie";
+                                          const dotCfg = cmaDotMap[dotKey] ?? cmaDotMap["non_initie"];
+                                          return (
+                                            <Tooltip>
+                                              <TooltipTrigger asChild>
+                                                <div
+                                                  className="w-3 h-3 rounded-full flex-shrink-0 cursor-help"
+                                                  style={{ backgroundColor: dotCfg.dot }}
+                                                />
+                                              </TooltipTrigger>
+                                              <TooltipContent side="right" className="text-xs">
+                                                CMA : {dotCfg.label}
+                                              </TooltipContent>
+                                            </Tooltip>
+                                          );
+                                        })() : (
+                                          <div className="w-3 h-3 flex-shrink-0" />
+                                        )}
                                         <div>
                                       <span
                                         className="text-sm font-semibold text-foreground whitespace-nowrap cursor-pointer hover:underline transition-colors"
@@ -1098,7 +1125,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                           financement: (inscription as any).financement ?? "",
                                           formations: 0,
                                           inscrit: "",
-                                          numeroCMA: stagiaire.numeroCMA ?? undefined,
                                           statutCMA: stagiaire.statutCMA ?? undefined,
                                           montantTotal: Number(stagiaire.montantTotal ?? 0),
                                           montantPaye: Number((stagiaire as any).montantPaye ?? 0),
@@ -1288,26 +1314,24 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             </DropdownMenuItem>
                                             {/* CMA (initiale only) — avec statut visible pour accès rapide */}
                                             {isInitiale && (() => {
-                                              const cmaStatutLabel = cmaStatutRow || "Non initié";
-                                              const cmaCfg: Record<string, { color: string; dot: string }> = {
-                                                "Validé CMA":      { color: "oklch(0.38 0.15 145)", dot: "oklch(0.50 0.18 145)" },
-                                                "Payé traitement": { color: "oklch(0.40 0.14 200)", dot: "oklch(0.52 0.16 200)" },
-                                                "En cours":         { color: "oklch(0.45 0.15 85)",  dot: "oklch(0.55 0.16 85)"  },
-                                                "En attente":       { color: "oklch(0.48 0.14 70)",  dot: "oklch(0.58 0.16 70)"  },
-                                                "Dossier complexe": { color: "oklch(0.45 0.18 300)", dot: "oklch(0.55 0.20 300)" },
-                                                "Non initié":       { color: "oklch(0.55 0.00 0)",   dot: "oklch(0.65 0.00 0)"   },
+                                              const cmaCfgMap: Record<string, { label: string; color: string; dot: string }> = {
+                                                "non_initie":      { label: "non_initie",      color: "oklch(0.50 0.00 0)",   dot: "oklch(0.60 0.00 0)" },
+                                                "en_attente":      { label: "En attente",      color: "oklch(0.55 0.18 80)",  dot: "oklch(0.60 0.18 80)" },
+                                                "paye_traitement": { label: "paye_traitement", color: "oklch(0.40 0.15 290)", dot: "oklch(0.50 0.15 290)" },
+                                                "a_corriger":      { label: "À corriger",      color: "oklch(0.55 0.18 40)",  dot: "oklch(0.60 0.18 40)" },
+                                                "valide_cma":      { label: "valide_cma",      color: "oklch(0.40 0.15 145)", dot: "oklch(0.50 0.18 145)" },
+                                                "refuse":          { label: "Refusé",          color: "oklch(0.45 0.20 25)",  dot: "oklch(0.55 0.20 25)" },
                                               };
-                                              const cfg = cmaCfg[cmaStatutLabel] ?? cmaCfg["Non initié"];
+                                              const cmaKey = cmaStatutRow || "non_initie";
+                                              const cfg = cmaCfgMap[cmaKey] ?? cmaCfgMap["non_initie"];
+                                              const cmaStatutLabel = cfg.label;
                                               return (
                                                 <DropdownMenuItem onClick={() => setCmaPanelInscription({
                                                   inscriptionId: inscription.id,
                                                   stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
                                                   inscription: {
                                                     statutCMA: (inscription as any).statutCMA ?? stagiaire.statutCMA,
-                                                    numeroCMA: (inscription as any).numeroCMA ?? stagiaire.numeroCMA,
                                                     datePaiementCMA: (inscription as any).datePaiementCMA,
-                                                    dateEnvoiCMA: (inscription as any).dateEnvoiCMA,
-                                                    dateValidationCMA: (inscription as any).dateValidationCMA,
                                                     commentaireCMA: (inscription as any).commentaireCMA,
                                                   },
                                                 })}>
@@ -1343,7 +1367,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               montantTotal: Number(inscription.montantTotal ?? 0),
                                               montantPaye: Number(inscription.montantPaye ?? 0),
                                               resteDu: Math.max(0, Number(inscription.montantTotal ?? 0) - Number(inscription.montantPaye ?? 0)),
-                                              statutCMA: inscription.statutCMA ?? "Non initié",
+                                              statutCMA: inscription.statutCMA ?? "non_initie",
                                             })}>
                                               <Bell className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.45 0.18 50)" }} />
                                               Relance
@@ -1364,7 +1388,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                               financement: (inscription as any).financement ?? "",
                                               formations: 0,
                                               inscrit: "",
-                                              numeroCMA: stagiaire.numeroCMA ?? undefined,
                                               statutCMA: stagiaire.statutCMA ?? undefined,
                                               montantTotal: montantTotal,
                                               montantPaye: montantPaye,
@@ -1439,7 +1462,6 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                             financement: (inscription as any).financement ?? "",
                             formations: 0,
                             inscrit: "",
-                            numeroCMA: stagiaire.numeroCMA ?? undefined,
                             statutCMA: stagiaire.statutCMA ?? undefined,
                             montantTotal: Number(stagiaire.montantTotal ?? 0),
                             montantPaye: Number((stagiaire as any).montantPaye ?? 0),
@@ -1477,7 +1499,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                               <div className="grid grid-cols-3 gap-1.5 text-[10px]">
                                 <div className="rounded-lg px-2 py-1" style={{ backgroundColor: "var(--muted)" }}>
                                   <div className="text-muted-foreground mb-0.5">CMA</div>
-                                  <div className="font-semibold text-foreground truncate">{stagiaire.statutCMA ?? "Non initié"}</div>
+                                  <div className="font-semibold text-foreground truncate">{stagiaire.statutCMA ?? "non_initie"}</div>
                                 </div>
                                 <div className="rounded-lg px-2 py-1" style={{ backgroundColor: paiCfgCard.bg }}>
                                   <div className="mb-0.5" style={{ color: paiCfgCard.color, opacity: 0.75, fontSize: "0.625rem" }}>Paiement</div>
@@ -1757,7 +1779,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               <Award className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: "oklch(0.38 0.15 145)" }} />
               <div>
                 <div className="font-semibold text-sm text-foreground">Relance CMA</div>
-                <div className="text-xs text-muted-foreground mt-0.5">Statut actuel : <span className="font-medium">{relanceModal?.statutCMA ?? "Non initié"}</span> — Documents manquants du dossier</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Statut actuel : <span className="font-medium">{relanceModal?.statutCMA ?? "non_initie"}</span> — Documents manquants du dossier</div>
               </div>
             </button>
             {/* Relance Financement */}
@@ -2059,7 +2081,7 @@ function InscriptionRapideSessionModal({
         email: form.email.trim() || undefined,
         formation: form.formation,
         financement: form.financement,
-        statutCMA: "Non initié",
+        statutCMA: "non_initie",
       } as any);
       await inscrireMutation.mutateAsync({
         stagiaireId: id,

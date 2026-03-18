@@ -848,3 +848,13 @@
 - [x] Avertissement si le stagiaire n'a pas d'email
 - [x] Onglet "Relances" dans la fiche stagiaire avec historique complet
 - [x] Badges statut (Envoyé / Erreur) + date + auteur + destinataire
+
+## Phase 57 — Refonte module CMA
+
+- [x] DB : migrer anciens statuts (Non initié, En cours, Validé CMA, Payé traitement, Dossier complexe) vers les clés snake_case
+- [x] DB : supprimer colonnes numeroCMA, dateEnvoiCMA, dateValidationCMA (stagiaires + inscriptions_sessions)
+- [x] CMAPanel : 6 statuts uniquement (non_initie, en_attente, paye_traitement, a_corriger, valide_cma, refuse)
+- [x] CMAPanel : supprimer Date validation CMA, Date envoi dossier CMA, Numéro de carte pro
+- [x] Tableau session : remplacer avatar (initiales) par pastille CMA colorée + tooltip "CMA : [statut]"
+- [x] Menu ⋯ : conserver l'indicateur CMA coloré (point + texte statut) avec les 6 nouveaux statuts
+- [x] Nettoyage global : tous les fichiers mis à jour (routers.ts, db.ts, SessionSlideOver, StagiaireFormModal, Inscriptions, Stagiaires, iaAssistant.ts)

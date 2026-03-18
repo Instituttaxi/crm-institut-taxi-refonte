@@ -5,7 +5,7 @@ import { FINANCEMENTS_ALL } from "@shared/financement";
 import { useLocation } from "wouter";
 import { NouvelleInscriptionSlideOver } from "@/components/NouvelleInscriptionSlideOver";
 
-const STATUTS_CMA = ["Non initié", "En cours", "Payé traitement", "Envoyé CMA", "Validé CMA"];
+const STATUTS_CMA = ["non_initie", "en_attente", "paye_traitement", "en_attente", "valide_cma"];
 
 // ─── Slide-over Modifier Inscription ──────────────────────────────────────────
 function ModifierInscriptionSlideOver({ inscription, onClose }: { inscription: any; onClose: () => void }) {
@@ -15,11 +15,8 @@ function ModifierInscriptionSlideOver({ inscription, onClose }: { inscription: a
   const [montantTotal, setMontantTotal] = useState(Number(inscription.montantTotal ?? 0));
   const [montantPaye, setMontantPaye] = useState(Number(inscription.montantPaye ?? 0));
   const [statutFinancement, setStatutFinancement] = useState<"en_attente" | "valide" | "refuse">(inscription.statutFinancement ?? "en_attente");
-  const [statutCMA, setStatutCMA] = useState(inscription.statutCMA ?? "Non initié");
-  const [numeroCMA, setNumeroCMA] = useState(inscription.numeroCMA ?? "");
+  const [statutCMA, setStatutCMA] = useState(inscription.statutCMA ?? "non_initie");
   const [datePaiementCMA, setDatePaiementCMA] = useState(inscription.datePaiementCMA ?? "");
-  const [dateEnvoiCMA, setDateEnvoiCMA] = useState(inscription.dateEnvoiCMA ?? "");
-  const [dateValidationCMA, setDateValidationCMA] = useState(inscription.dateValidationCMA ?? "");
   const [statutDossier, setStatutDossier] = useState<"incomplet" | "complet" | "en_cours">(inscription.statutDossier ?? "incomplet");
   const [notes, setNotes] = useState(inscription.notes ?? "");
 
@@ -36,10 +33,7 @@ function ModifierInscriptionSlideOver({ inscription, onClose }: { inscription: a
       montantPaye,
       statutFinancement,
       statutCMA,
-      numeroCMA: numeroCMA || undefined,
       datePaiementCMA: datePaiementCMA || undefined,
-      dateEnvoiCMA: dateEnvoiCMA || undefined,
-      dateValidationCMA: dateValidationCMA || undefined,
       statutDossier,
       notes: notes || undefined,
     });
@@ -109,28 +103,25 @@ function ModifierInscriptionSlideOver({ inscription, onClose }: { inscription: a
                 {STATUTS_CMA.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
-            {statutCMA !== "Non initié" && (
+            {statutCMA !== "non_initie" && (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">N° CMA</label>
-                <input type="text" value={numeroCMA} onChange={e => setNumeroCMA(e.target.value)} placeholder="CMA-2026-001" className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
               </div>
             )}
-            {(statutCMA === "Payé traitement" || statutCMA === "Envoyé CMA" || statutCMA === "Validé CMA") && (
+            {(statutCMA === "paye_traitement" || statutCMA === "en_attente" || statutCMA === "valide_cma") && (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Date de paiement CMA</label>
                 <input type="date" value={datePaiementCMA} onChange={e => setDatePaiementCMA(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
               </div>
             )}
-            {(statutCMA === "Envoyé CMA" || statutCMA === "Validé CMA") && (
+            {(statutCMA === "en_attente" || statutCMA === "valide_cma") && (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Date d'envoi CMA</label>
-                <input type="date" value={dateEnvoiCMA} onChange={e => setDateEnvoiCMA(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
               </div>
             )}
-            {statutCMA === "Validé CMA" && (
+            {statutCMA === "valide_cma" && (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Date de validation CMA</label>
-                <input type="date" value={dateValidationCMA} onChange={e => setDateValidationCMA(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border bg-background focus:outline-none" style={{ borderColor: "var(--border)" }} />
               </div>
             )}
           </div>

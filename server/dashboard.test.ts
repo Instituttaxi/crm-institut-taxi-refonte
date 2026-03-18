@@ -7,8 +7,8 @@ vi.mock("./db", () => ({
     { id: 3, nom: "Martin", prenom: "Sophie", phone: "0611223344", email: null, ville: "Bordeaux", source: "Facebook", formation: "FCO Taxi", statut: "Perdu", priorite: "basse", relance: "J+7", nbRelances: 0, nbRepositionnements: 0, notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date() },
   ]),
   listStagiaires: vi.fn().mockResolvedValue([
-    { id: 1, nom: "TOUATI", prenom: "Hanene", phone: "0698765432", email: null, ville: "Montreuil", financement: "CPF", formation: "Initiale VTC", montantTotal: "1350.00", statutCMA: "Validé CMA", numeroCMA: "CMA-001", notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date() },
-    { id: 2, nom: "BENALI", prenom: "Karim", phone: "0611223344", email: null, ville: "Paris", financement: "Pôle Emploi", formation: "Initiale Taxi", montantTotal: "900.00", statutCMA: "Non initié", numeroCMA: null, notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date() },
+    { id: 1, nom: "TOUATI", prenom: "Hanene", phone: "0698765432", email: null, ville: "Montreuil", financement: "CPF", formation: "Initiale VTC", montantTotal: "1350.00", statutCMA: "valide_cma", numeroCMA: "CMA-001", notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date() },
+    { id: 2, nom: "BENALI", prenom: "Karim", phone: "0611223344", email: null, ville: "Paris", financement: "Pôle Emploi", formation: "Initiale Taxi", montantTotal: "900.00", statutCMA: "non_initie", numeroCMA: null, notes: null, customFields: [], createdAt: new Date(), updatedAt: new Date() },
   ]),
   listPaiementsByStagiaire: vi.fn().mockResolvedValue([]),
   paiementsStagiaires: {},
@@ -28,7 +28,7 @@ vi.mock("./db", () => ({
   }),
   getRecentActivity: vi.fn().mockResolvedValue([
     { id: 1, type: "prospect", name: "Mohamed Amara", detail: "MaFormation", statut: "Contacté", date: new Date() },
-    { id: 1, type: "stagiaire", name: "Hanene TOUATI", detail: "CPF", statut: "Validé CMA", date: new Date() },
+    { id: 1, type: "stagiaire", name: "Hanene TOUATI", detail: "CPF", statut: "valide_cma", date: new Date() },
   ]),
   getProspectsParStatut: vi.fn().mockResolvedValue([
     { statut: "Contacté", count: 1 },

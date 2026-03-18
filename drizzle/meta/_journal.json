@@ -309,6 +309,13 @@
       "when": 1773797174500,
       "tag": "0043_curly_ravenous",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1773800165380,
+      "tag": "0044_slippery_star_brand",
+      "breakpoints": true
     }
   ]
 }
