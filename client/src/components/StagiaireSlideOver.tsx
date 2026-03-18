@@ -161,6 +161,12 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     onSuccess: () => { toast.success("RDV supprimé"); refetchRdv(); },
   });
 
+  // ── Query relances (doit être avant le early return pour respecter les règles des hooks)
+  const { data: relancesData, isLoading: loadingRelances } = trpc.relancesStagiaires.listRelances.useQuery(
+    { stagiaireId: stagiaire?.id ?? 0 },
+    { enabled: !!stagiaire?.id && activeTab === "relances" }
+  );
+
   // ── Sync quand stagiaire change
   useEffect(() => {
     if (!stagiaire) return;
@@ -208,12 +214,6 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     { id: "observations" as const, label: "Observations" },
     { id: "relances" as const, label: "Relances" },
   ];
-
-  // ── Query relances
-  const { data: relancesData, isLoading: loadingRelances } = trpc.relancesStagiaires.listRelances.useQuery(
-    { stagiaireId: stagiaire?.id ?? 0 },
-    { enabled: !!stagiaire?.id && activeTab === "relances" }
-  );
 
   return (
     <div className="flex flex-col h-full">
