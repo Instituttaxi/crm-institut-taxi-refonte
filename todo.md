@@ -833,3 +833,8 @@
 - [x] Supprimer l'option "Documents" du menu ⋯ dans SessionSlideOver (obsolète)
 - [x] Ajouter l'option "Relance" dans le menu ⋯ (icône Bell orange)
 - [x] Modal Relance : 2 choix — Relance CMA (documents manquants) / Relance financement (paiement) avec toast de confirmation
+
+## Phase 55 — Correction erreur Phase 54 : onglet Documents fiche stagiaire
+
+- [x] Remettre l'option "Documents" dans le menu ⋯ du tableau de session (elle était utile)
+- [x] Supprimer l'onglet "Documents" de la fiche stagiaire (StagiaireSlideOver) — 4 onglets restants : Stagiaire · Sessions · RDV · Observations

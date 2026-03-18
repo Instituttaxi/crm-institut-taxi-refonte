@@ -1300,6 +1300,15 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                                 </DropdownMenuItem>
                                               );
                                             })()}
+                                            {/* Documents */}
+                                            <DropdownMenuItem onClick={() => setDocumentsStagiairePanel({
+                                              stagiaireId: stagiaire.id,
+                                              stagiaireNom: stagiaire.nom,
+                                              stagiairePrenom: stagiaire.prenom,
+                                            })}>
+                                              <FileText className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 200)" }} />
+                                              Documents
+                                            </DropdownMenuItem>
                                             {/* Relance */}
                                             <DropdownMenuItem onClick={() => setRelanceModal({
                                               stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
