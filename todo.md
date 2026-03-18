@@ -821,3 +821,9 @@
 - [x] Corriger la procédure tRPC sessions.getById (lire depuis inscription, pas depuis paiements globaux)
 - [x] Invalider la query sessions.getById après addPaiement et deletePaiement dans FinancementPanel
 - [x] Afficher le statut CMA avec point coloré dans le menu ⋯ (Validé/En cours/En attente/Non initié/Refusé)
+
+## Phase 53 — Statuts CMA réels (6 statuts)
+
+- [x] Mettre à jour les 6 statuts CMA dans le menu ⋯ : Non initié, En attente, En cours, Validé CMA, Payé traitement, Dossier complexe
+- [x] CMAPanel déjà aligné avec les 6 statuts réels (aucune modification nécessaire)
+- [x] Schéma DB : varchar(64) accepte tous les statuts sans migration

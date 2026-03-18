@@ -1264,11 +1264,12 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             {isInitiale && (() => {
                                               const cmaStatutLabel = cmaStatutRow || "Non initié";
                                               const cmaCfg: Record<string, { color: string; dot: string }> = {
-                                                "Validé": { color: "oklch(0.40 0.15 145)", dot: "oklch(0.50 0.18 145)" },
-                                                "En cours": { color: "oklch(0.45 0.15 85)", dot: "oklch(0.55 0.16 85)" },
-                                                "En attente": { color: "oklch(0.45 0.12 70)", dot: "oklch(0.55 0.14 70)" },
-                                                "Non initié": { color: "oklch(0.55 0.00 0)", dot: "oklch(0.65 0.00 0)" },
-                                                "Refusé": { color: "oklch(0.45 0.20 25)", dot: "oklch(0.55 0.22 25)" },
+                                                "Validé CMA":      { color: "oklch(0.38 0.15 145)", dot: "oklch(0.50 0.18 145)" },
+                                                "Payé traitement": { color: "oklch(0.40 0.14 200)", dot: "oklch(0.52 0.16 200)" },
+                                                "En cours":         { color: "oklch(0.45 0.15 85)",  dot: "oklch(0.55 0.16 85)"  },
+                                                "En attente":       { color: "oklch(0.48 0.14 70)",  dot: "oklch(0.58 0.16 70)"  },
+                                                "Dossier complexe": { color: "oklch(0.45 0.18 300)", dot: "oklch(0.55 0.20 300)" },
+                                                "Non initié":       { color: "oklch(0.55 0.00 0)",   dot: "oklch(0.65 0.00 0)"   },
                                               };
                                               const cfg = cmaCfg[cmaStatutLabel] ?? cmaCfg["Non initié"];
                                               return (
