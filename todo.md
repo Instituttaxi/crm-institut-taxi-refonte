@@ -827,3 +827,9 @@
 - [x] Mettre à jour les 6 statuts CMA dans le menu ⋯ : Non initié, En attente, En cours, Validé CMA, Payé traitement, Dossier complexe
 - [x] CMAPanel déjà aligné avec les 6 statuts réels (aucune modification nécessaire)
 - [x] Schéma DB : varchar(64) accepte tous les statuts sans migration
+
+## Phase 54 — Menu ⋯ : supprimer Documents, ajouter Relance
+
+- [x] Supprimer l'option "Documents" du menu ⋯ dans SessionSlideOver (obsolète)
+- [x] Ajouter l'option "Relance" dans le menu ⋯ (icône Bell orange)
+- [x] Modal Relance : 2 choix — Relance CMA (documents manquants) / Relance financement (paiement) avec toast de confirmation

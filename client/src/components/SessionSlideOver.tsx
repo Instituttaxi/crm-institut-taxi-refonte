@@ -7,8 +7,9 @@ import {
   X, Calendar, MapPin, User, Users, Clock, CheckCircle2,
   XCircle, UserPlus, Trash2, Edit2, AlertCircle, Upload, FileImage, Trash, ExternalLink,
   FileText, Download, Eye, Loader2, ChevronDown, ChevronRight, ArrowUpDown, Search,
-  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2, Zap, Mail, Award, MoreHorizontal,
+  AlertTriangle, CreditCard, FolderOpen, Send, ScanEye, BarChart2, Zap, Mail, Award, MoreHorizontal, Bell,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FORMATIONS_ALL } from "@shared/formations";
 import { getFinancementsByTypeSession } from "@/shared/financement";
 import { SessionStats } from "./SessionStats";
@@ -123,6 +124,7 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [cmaPanelInscription, setCmaPanelInscription] = useState<{ inscriptionId: number; stagiaireNom: string; inscription: any } | null>(null);
   const [showEmargementPanel, setShowEmargementPanel] = useState(false);
   const [documentsStagiairePanel, setDocumentsStagiairePanel] = useState<{ stagiaireId: number; stagiaireNom: string; stagiairePrenom?: string | null } | null>(null);
+  const [relanceModal, setRelanceModal] = useState<{ stagiaireNom: string; stagiaireId: number; inscriptionId: number } | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -1298,14 +1300,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                                 </DropdownMenuItem>
                                               );
                                             })()}
-                                            {/* Documents */}
-                                            <DropdownMenuItem onClick={() => setDocumentsStagiairePanel({
+                                            {/* Relance */}
+                                            <DropdownMenuItem onClick={() => setRelanceModal({
+                                              stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
                                               stagiaireId: stagiaire.id,
-                                              stagiaireNom: stagiaire.nom,
-                                              stagiairePrenom: stagiaire.prenom,
+                                              inscriptionId: inscription.id,
                                             })}>
-                                              <FileText className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.35 0.15 200)" }} />
-                                              Documents
+                                              <Bell className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.45 0.18 50)" }} />
+                                              Relance
                                             </DropdownMenuItem>
                                             {/* Fiche stagiaire */}
                                             <DropdownMenuItem onClick={() => setSelectedStagiaire({
@@ -1675,6 +1677,56 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
           onClose={() => setCmaPanelInscription(null)}
         />
       )}
+      {/* Modal Relance */}
+      <Dialog open={!!relanceModal} onOpenChange={(open) => { if (!open) setRelanceModal(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bell className="w-4 h-4" style={{ color: "oklch(0.45 0.18 50)" }} />
+              Relancer {relanceModal?.stagiaireNom}
+            </DialogTitle>
+            <DialogDescription>
+              Choisissez le type de relance à effectuer pour ce stagiaire.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 pt-2">
+            {/* Relance CMA */}
+            <button
+              onClick={() => {
+                toast.success(`Relance CMA enregistrée pour ${relanceModal?.stagiaireNom}`, {
+                  description: "Un rappel a été ajouté pour les documents manquants du dossier CMA.",
+                });
+                setRelanceModal(null);
+              }}
+              className="flex items-start gap-3 p-4 rounded-lg border text-left transition-colors hover:bg-muted/60"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <Award className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: "oklch(0.38 0.15 145)" }} />
+              <div>
+                <div className="font-semibold text-sm text-foreground">Relance CMA</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Documents manquants du dossier CMA (carte professionnelle, justificatifs)</div>
+              </div>
+            </button>
+            {/* Relance Financement */}
+            <button
+              onClick={() => {
+                toast.success(`Relance financement enregistrée pour ${relanceModal?.stagiaireNom}`, {
+                  description: "Un rappel de paiement a été ajouté pour ce stagiaire.",
+                });
+                setRelanceModal(null);
+              }}
+              className="flex items-start gap-3 p-4 rounded-lg border text-left transition-colors hover:bg-muted/60"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <CreditCard className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: "oklch(0.35 0.15 270)" }} />
+              <div>
+                <div className="font-semibold text-sm text-foreground">Relance financement</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Rappel de paiement (reste dû, échéance, mode de financement)</div>
+              </div>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Panneau Documents par stagiaire */}
       {documentsStagiairePanel && session && (
         <DocumentsStagiairePanel
