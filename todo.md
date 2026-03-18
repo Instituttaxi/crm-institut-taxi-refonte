@@ -838,3 +838,13 @@
 
 - [x] Remettre l'option "Documents" dans le menu ⋯ du tableau de session (elle était utile)
 - [x] Supprimer l'onglet "Documents" de la fiche stagiaire (StagiaireSlideOver) — 4 onglets restants : Stagiaire · Sessions · RDV · Observations
+
+## Phase 56 — Relance email réelle + historique en base
+
+- [x] Table relances_stagiaires créée en base (id, stagiaireId, inscriptionId, type, sujet, corps, envoyeA, auteur, statut, erreurMessage, createdAt)
+- [x] Helper DB : insertRelanceStagiaire, listRelancesByStagiaire
+- [x] Router tRPC relancesStagiaires : envoyer (envoi SMTP + historique), listRelances
+- [x] Modal Relance connectée à la mutation réelle (données pré-remplies : montant, CMA, email)
+- [x] Avertissement si le stagiaire n'a pas d'email
+- [x] Onglet "Relances" dans la fiche stagiaire avec historique complet
+- [x] Badges statut (Envoyé / Erreur) + date + auteur + destinataire

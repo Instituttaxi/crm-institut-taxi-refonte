@@ -302,6 +302,13 @@
       "when": 1773662858963,
       "tag": "0042_chilly_dragon_man",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1773797174500,
+      "tag": "0043_curly_ravenous",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,7 @@ import {
   activityLog, InsertActivityLog, ActivityLog,
   rdvNotifications, InsertRdvNotification, RdvNotification,
   rdvStagiaires, InsertRdvStagiaire, RdvStagiaire,
+  relancesStagiaires, InsertRelanceStagiaire, RelanceStagiaire,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1854,4 +1855,22 @@ export async function getSessionKpi(sessionId: number) {
   const dossiersComplets = rows.filter(r => r.statutDossier === "complet").length;
   const paiementsManquants = rows.filter(r => Number(r.montantTotal ?? 0) > 0 && Number(r.montantPaye ?? 0) < Number(r.montantTotal ?? 0)).length;
   return { nbInscrits, financementsValides, dossiersComplets, paiementsManquants };
+}
+
+// ─── Relances Stagiaires ──────────────────────────────────────────────────────
+
+export async function insertRelanceStagiaire(data: InsertRelanceStagiaire): Promise<{ id: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(relancesStagiaires).values(data);
+  return { id: Number(result[0].insertId) };
+}
+
+export async function listRelancesByStagiaire(stagiaireId: number): Promise<RelanceStagiaire[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select()
+    .from(relancesStagiaires)
+    .where(eq(relancesStagiaires.stagiaireId, stagiaireId))
+    .orderBy(desc(relancesStagiaires.createdAt));
 }

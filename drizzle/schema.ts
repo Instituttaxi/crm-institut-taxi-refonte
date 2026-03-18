@@ -729,3 +729,20 @@ export const rdvStagiaires = mysqlTable("rdv_stagiaires", {
 });
 export type RdvStagiaire = typeof rdvStagiaires.$inferSelect;
 export type InsertRdvStagiaire = typeof rdvStagiaires.$inferInsert;
+
+// ─── Relances stagiaires (emails de relance CMA / financement) ───────────────
+export const relancesStagiaires = mysqlTable("relances_stagiaires", {
+  id: int("id").autoincrement().primaryKey(),
+  stagiaireId: int("stagiaireId").notNull().references(() => stagiaires.id, { onDelete: "cascade" }),
+  inscriptionId: int("inscriptionId"), // optionnel : lié à une inscription spécifique
+  type: varchar("type", { length: 32 }).notNull(), // "cma" | "financement"
+  sujet: varchar("sujet", { length: 256 }).notNull(),
+  corps: text("corps").notNull(),
+  envoyeA: varchar("envoyeA", { length: 320 }).notNull(), // email destinataire
+  auteur: varchar("auteur", { length: 128 }),
+  statut: varchar("statut", { length: 32 }).notNull().default("envoye"), // "envoye" | "erreur"
+  erreurMessage: text("erreurMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type RelanceStagiaire = typeof relancesStagiaires.$inferSelect;
+export type InsertRelanceStagiaire = typeof relancesStagiaires.$inferInsert;

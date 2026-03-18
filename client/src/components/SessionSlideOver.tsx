@@ -124,7 +124,31 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
   const [cmaPanelInscription, setCmaPanelInscription] = useState<{ inscriptionId: number; stagiaireNom: string; inscription: any } | null>(null);
   const [showEmargementPanel, setShowEmargementPanel] = useState(false);
   const [documentsStagiairePanel, setDocumentsStagiairePanel] = useState<{ stagiaireId: number; stagiaireNom: string; stagiairePrenom?: string | null } | null>(null);
-  const [relanceModal, setRelanceModal] = useState<{ stagiaireNom: string; stagiaireId: number; inscriptionId: number } | null>(null);
+  const [relanceModal, setRelanceModal] = useState<{
+    stagiaireNom: string;
+    stagiaireId: number;
+    inscriptionId: number;
+    stagiairePrenom: string;
+    stagiaireEmail: string;
+    montantTotal: number;
+    montantPaye: number;
+    resteDu: number;
+    statutCMA: string;
+  } | null>(null);
+  const [relanceSending, setRelanceSending] = useState(false);
+  const envoyerRelanceMutation = trpc.relancesStagiaires.envoyer.useMutation({
+    onSuccess: (_result: unknown, vars: { type: string; stagiaireEmail: string }) => {
+      toast.success(`Relance ${vars.type === 'cma' ? 'CMA' : 'financement'} envoyée`, {
+        description: `Email envoyé à ${vars.stagiaireEmail}`,
+      });
+      setRelanceModal(null);
+      setRelanceSending(false);
+    },
+    onError: (err: { message?: string }) => {
+      toast.error("Erreur lors de l'envoi", { description: err.message });
+      setRelanceSending(false);
+    },
+  });
 
   const utils = trpc.useUtils();
 
@@ -1312,8 +1336,14 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
                                             {/* Relance */}
                                             <DropdownMenuItem onClick={() => setRelanceModal({
                                               stagiaireNom: `${stagiaire.prenom ?? ""} ${stagiaire.nom}`,
+                                              stagiairePrenom: stagiaire.prenom ?? "",
                                               stagiaireId: stagiaire.id,
                                               inscriptionId: inscription.id,
+                                              stagiaireEmail: stagiaire.email ?? "",
+                                              montantTotal: Number(inscription.montantTotal ?? 0),
+                                              montantPaye: Number(inscription.montantPaye ?? 0),
+                                              resteDu: Math.max(0, Number(inscription.montantTotal ?? 0) - Number(inscription.montantPaye ?? 0)),
+                                              statutCMA: inscription.statutCMA ?? "Non initié",
                                             })}>
                                               <Bell className="w-3.5 h-3.5 mr-2" style={{ color: "oklch(0.45 0.18 50)" }} />
                                               Relance
@@ -1698,33 +1728,57 @@ export default function SessionSlideOver({ sessionId, onClose, onDeleted, inline
               Choisissez le type de relance à effectuer pour ce stagiaire.
             </DialogDescription>
           </DialogHeader>
+          {/* Infos email si disponible */}
+          {relanceModal && !relanceModal.stagiaireEmail && (
+            <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-1">
+              Aucun email enregistré pour ce stagiaire. L'email ne sera pas envoyé.
+            </div>
+          )}
           <div className="flex flex-col gap-3 pt-2">
             {/* Relance CMA */}
             <button
+              disabled={relanceSending}
               onClick={() => {
-                toast.success(`Relance CMA enregistrée pour ${relanceModal?.stagiaireNom}`, {
-                  description: "Un rappel a été ajouté pour les documents manquants du dossier CMA.",
+                if (!relanceModal) return;
+                setRelanceSending(true);
+                envoyerRelanceMutation.mutate({
+                  stagiaireId: relanceModal.stagiaireId,
+                  inscriptionId: relanceModal.inscriptionId,
+                  type: "cma",
+                  stagiaireNom: relanceModal.stagiaireNom,
+                  stagiairePrenom: relanceModal.stagiairePrenom,
+                  stagiaireEmail: relanceModal.stagiaireEmail || "noreply@example.com",
+                  statutCMA: relanceModal.statutCMA,
                 });
-                setRelanceModal(null);
               }}
-              className="flex items-start gap-3 p-4 rounded-lg border text-left transition-colors hover:bg-muted/60"
+              className="flex items-start gap-3 p-4 rounded-lg border text-left transition-colors hover:bg-muted/60 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ borderColor: "var(--border)" }}
             >
               <Award className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: "oklch(0.38 0.15 145)" }} />
               <div>
                 <div className="font-semibold text-sm text-foreground">Relance CMA</div>
-                <div className="text-xs text-muted-foreground mt-0.5">Documents manquants du dossier CMA (carte professionnelle, justificatifs)</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Statut actuel : <span className="font-medium">{relanceModal?.statutCMA ?? "Non initié"}</span> — Documents manquants du dossier</div>
               </div>
             </button>
             {/* Relance Financement */}
             <button
+              disabled={relanceSending}
               onClick={() => {
-                toast.success(`Relance financement enregistrée pour ${relanceModal?.stagiaireNom}`, {
-                  description: "Un rappel de paiement a été ajouté pour ce stagiaire.",
+                if (!relanceModal) return;
+                setRelanceSending(true);
+                envoyerRelanceMutation.mutate({
+                  stagiaireId: relanceModal.stagiaireId,
+                  inscriptionId: relanceModal.inscriptionId,
+                  type: "financement",
+                  stagiaireNom: relanceModal.stagiaireNom,
+                  stagiairePrenom: relanceModal.stagiairePrenom,
+                  stagiaireEmail: relanceModal.stagiaireEmail || "noreply@example.com",
+                  montantTotal: relanceModal.montantTotal,
+                  montantPaye: relanceModal.montantPaye,
+                  resteDu: relanceModal.resteDu,
                 });
-                setRelanceModal(null);
               }}
-              className="flex items-start gap-3 p-4 rounded-lg border text-left transition-colors hover:bg-muted/60"
+              className="flex items-start gap-3 p-4 rounded-lg border text-left transition-colors hover:bg-muted/60 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ borderColor: "var(--border)" }}
             >
               <CreditCard className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: "oklch(0.35 0.15 270)" }} />

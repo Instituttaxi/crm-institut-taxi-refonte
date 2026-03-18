@@ -1,7 +1,7 @@
 import {
   Phone, Mail, MapPin, Edit2, Check, X,
   CalendarDays, Loader2, Receipt, Trash2, Plus, MessageSquare,
-  FileText, Download, ExternalLink,
+  FileText, Download, ExternalLink, Bell, Award, CreditCard, AlertCircle,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
@@ -74,7 +74,7 @@ const PRESENCE_CFG: Record<string, { bg: string; color: string }> = {
 // ─── Composant principal ──────────────────────────────────────────────────────
 
 export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessionId }: StagiaireSlideOverProps) {
-  const [activeTab, setActiveTab] = useState<"stagiaire" | "sessions" | "rdv" | "observations">("stagiaire");
+  const [activeTab, setActiveTab] = useState<"stagiaire" | "sessions" | "rdv" | "observations" | "relances">("stagiaire");
   const [generatingDoc, setGeneratingDoc] = useState<string | null>(null);
 
   // ── RDV
@@ -206,7 +206,14 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
     { id: "sessions" as const, label: "Sessions" },
     { id: "rdv" as const, label: "RDV" },
     { id: "observations" as const, label: "Observations" },
+    { id: "relances" as const, label: "Relances" },
   ];
+
+  // ── Query relances
+  const { data: relancesData, isLoading: loadingRelances } = trpc.relancesStagiaires.listRelances.useQuery(
+    { stagiaireId: stagiaire?.id ?? 0 },
+    { enabled: !!stagiaire?.id && activeTab === "relances" }
+  );
 
   return (
     <div className="flex flex-col h-full">
@@ -622,8 +629,76 @@ export default function StagiaireSlideOver({ stagiaire, onClose, openedFromSessi
           </div>
         )}
 
+        {/* ── RELANCES ── */}
+        {activeTab === "relances" && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4" style={{ color: "oklch(0.45 0.18 50)" }} />
+              <h4 className="text-sm font-semibold text-foreground">Historique des relances</h4>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Toutes les relances envoyées à ce stagiaire (CMA et financement).
+            </p>
+            {loadingRelances ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : !relancesData || relancesData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-3">
+                <Bell className="w-8 h-8 text-muted-foreground opacity-40" />
+                <p className="text-sm text-muted-foreground">Aucune relance envoyée pour ce stagiaire.</p>
+                <p className="text-xs text-muted-foreground">Utilisez le menu ⋯ dans le tableau de session pour envoyer une relance.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {relancesData.map((r) => (
+                  <div
+                    key={r.id}
+                    className="rounded-xl border p-4 space-y-2"
+                    style={{
+                      borderColor: r.statut === "erreur" ? "oklch(0.85 0.10 25)" : "var(--border)",
+                      backgroundColor: r.statut === "erreur" ? "oklch(0.97 0.03 25)" : "var(--muted)",
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {r.type === "cma" ? (
+                          <Award className="w-4 h-4 flex-shrink-0" style={{ color: "oklch(0.38 0.15 145)" }} />
+                        ) : (
+                          <CreditCard className="w-4 h-4 flex-shrink-0" style={{ color: "oklch(0.35 0.15 270)" }} />
+                        )}
+                        <span className="text-xs font-semibold text-foreground">
+                          {r.type === "cma" ? "Relance CMA" : "Relance financement"}
+                        </span>
+                      </div>
+                      <span
+                        className="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0"
+                        style={{
+                          backgroundColor: r.statut === "envoye" ? "oklch(0.93 0.06 145)" : "oklch(0.93 0.06 25)",
+                          color: r.statut === "envoye" ? "oklch(0.35 0.15 145)" : "oklch(0.40 0.18 25)",
+                        }}
+                      >
+                        {r.statut === "envoye" ? "✓ Envoyé" : "✗ Erreur"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">{r.sujet}</p>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Par {r.auteur} → {r.envoyeA}</span>
+                      <span>{new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                    </div>
+                    {r.statut === "erreur" && r.erreurMessage && (
+                      <div className="flex items-center gap-1.5 text-xs" style={{ color: "oklch(0.40 0.18 25)" }}>
+                        <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                        <span>{r.erreurMessage}</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-
       {/* ── Modal Modifier la fiche ── */}
       {showEditFiche && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>

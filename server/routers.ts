@@ -1624,11 +1624,79 @@ export const appRouter = router({
             badgeBg: cma.bg,
           };
         });
-
         return [...prospects, ...stagiaires];
       }),
   }),
+  // ─── Relances stagiaires (router séparé pour éviter la limite de types tRPC) ─────────────────────────────────────────────────
+  relancesStagiaires: router({
+    envoyer: protectedProcedure
+      .input(z.object({
+        stagiaireId: z.number(),
+        inscriptionId: z.number().optional(),
+        type: z.enum(["cma", "financement"]),
+        stagiaireNom: z.string(),
+        stagiairePrenom: z.string(),
+        stagiaireEmail: z.string().email(),
+        montantTotal: z.number().optional(),
+        montantPaye: z.number().optional(),
+        resteDu: z.number().optional(),
+        statutCMA: z.string().optional(),
+        sujetCustom: z.string().optional(),
+        corpsCustom: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { insertRelanceStagiaire, getOrganismeSettings } = await import("./db");
+        const org = await getOrganismeSettings();
+        const orgNom = org?.nom ?? "Institut Taxi";
+        const adminEmail = process.env.SMTP_USER ?? "taxi.institut@gmail.com";
+        const prenom = input.stagiairePrenom || input.stagiaireNom;
 
+        let sujet: string;
+        let corps: string;
+
+        if (input.type === "cma") {
+          sujet = input.sujetCustom ?? `[${orgNom}] Votre dossier CMA — Documents manquants`;
+          corps = input.corpsCustom ?? `Bonjour ${prenom},\n\nNous revenons vers vous concernant votre dossier CMA.\n\nStatut actuel : ${input.statutCMA ?? "En attente"}.\n\nAfin de finaliser votre dossier, nous vous invitons \u00e0 nous faire parvenir les documents manquants dans les meilleurs d\u00e9lais.\n\nPour toute question, n'h\u00e9sitez pas \u00e0 nous contacter.\n\nCordialement,\n${orgNom}`;
+        } else {
+          const reste = input.resteDu ?? ((input.montantTotal ?? 0) - (input.montantPaye ?? 0));
+          sujet = input.sujetCustom ?? `[${orgNom}] Rappel de paiement \u2014 Reste d\u00fb : ${reste} \u20ac`;
+          corps = input.corpsCustom ?? `Bonjour ${prenom},\n\nNous vous contactons au sujet du r\u00e8glement de votre formation.\n\nMontant total : ${input.montantTotal ?? 0} \u20ac\nMontant r\u00e9gl\u00e9 : ${input.montantPaye ?? 0} \u20ac\nReste d\u00fb : ${reste} \u20ac\n\nNous vous remercions de bien vouloir r\u00e9gulariser cette situation dans les meilleurs d\u00e9lais.\n\nPour toute question, n'h\u00e9sitez pas \u00e0 nous contacter.\n\nCordialement,\n${orgNom}`;
+        }
+
+        const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"></head><body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;"><div style="background: linear-gradient(135deg, #1e2d5a, #2a3f7a); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;"><h1 style="color: #f0b429; margin: 0; font-size: 22px;">${sujet.replace(/^\[.*?\]\s*/, '')}</h1><p style="color: rgba(255,255,255,0.8); margin: 8px 0 0; font-size: 14px;">${orgNom}</p></div><div style="background: #fff; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;"><div style="line-height: 1.7; white-space: pre-wrap;">${corps.replace(/\n/g, '<br>')}</div><p style="margin-top: 30px; color: #666; font-size: 14px;">Cordialement,<br><strong>${orgNom}</strong></p></div></body></html>`;
+
+        let statut: "envoye" | "erreur" = "envoye";
+        let erreurMessage: string | undefined;
+        try {
+          await sendEmail({ to: input.stagiaireEmail, subject: sujet, html, replyTo: adminEmail });
+        } catch (err: any) {
+          statut = "erreur";
+          erreurMessage = err?.message ?? "Erreur inconnue";
+        }
+
+        await insertRelanceStagiaire({
+          stagiaireId: input.stagiaireId,
+          inscriptionId: input.inscriptionId ?? null,
+          type: input.type,
+          sujet,
+          corps,
+          envoyeA: input.stagiaireEmail,
+          auteur: ctx.user.name || "Utilisateur",
+          statut,
+          erreurMessage: erreurMessage ?? null,
+        });
+
+        if (statut === "erreur") throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: erreurMessage });
+        return { success: true, sujet, corps };
+      }),
+
+    listRelances: protectedProcedure
+      .input(z.object({ stagiaireId: z.number() }))
+      .query(async ({ input }) => {
+        const { listRelancesByStagiaire } = await import("./db");
+        return listRelancesByStagiaire(input.stagiaireId);
+      }),
+  }),
   // ─── Factures ──────────────────────────────────────────────────────────────────────────────
   factures: router({
     list: protectedProcedure.query(async () => listFactures()),
